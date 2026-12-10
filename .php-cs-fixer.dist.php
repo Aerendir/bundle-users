@@ -31,4 +31,5 @@ return $config
     ->setUsingCache(true)
     ->setCacheFile(__DIR__.'/var/cache/.php_cs.cache')
     ->setRiskyAllowed(true)
+    ->registerCustomFixers(new PhpCsFixerCustomFixers\Fixers())
     ->setRules($rules);
