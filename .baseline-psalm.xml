@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<files psalm-version="6.15.1@28dc127af1b5aecd52314f6f645bafc10d0e11f9">
+<files psalm-version="6.20.5@e447b655502f2058630e6ee03f2ea1c3789fe166">
   <file src="src/Command/AbstractUserActivationCommand.php">
     <MissingOverrideAttribute>
       <code><![CDATA[protected function execute(InputInterface $input, OutputInterface $output): int]]></code>
@@ -573,8 +573,6 @@
       <code><![CDATA[$value]]></code>
     </UnusedClosureParam>
     <UnusedMethodCall>
-      <code><![CDATA[setAccessible]]></code>
-      <code><![CDATA[setAccessible]]></code>
       <code><![CDATA[setAccessible]]></code>
     </UnusedMethodCall>
   </file>
