@@ -20,8 +20,7 @@ final class PasswordResetTokenPublic
         private readonly string $publicToken,
         private readonly \DateTimeInterface $expiresAt,
         private readonly int $lifetime,
-    ) {
-    }
+    ) {}
 
     /**
      * Returns the full token the user should use.

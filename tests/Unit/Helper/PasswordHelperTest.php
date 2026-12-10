@@ -49,7 +49,7 @@ final class PasswordHelperTest extends TestCase
             $this->secUserProperty,
             $this->hasherFactory,
             $this->formFactory,
-            $this->router
+            $this->router,
         );
     }
 

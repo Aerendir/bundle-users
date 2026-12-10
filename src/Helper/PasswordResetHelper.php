@@ -33,8 +33,10 @@ final class PasswordResetHelper
 
     private SessionInterface $session;
 
-    public function __construct(private readonly PasswordResetTokenGeneratorInterface $passwordResetTokenGenerator, RequestStack $requestStack)
-    {
+    public function __construct(
+        private readonly PasswordResetTokenGeneratorInterface $passwordResetTokenGenerator,
+        RequestStack $requestStack,
+    ) {
         try {
             $this->session = $requestStack->getSession();
         } catch (\Throwable) {
@@ -90,7 +92,7 @@ final class PasswordResetHelper
         return new PasswordResetTokenPublic(
             $tokenComponents->getPublicToken(),
             $expiresAt,
-            self::RESET_TOKEN_LIFETIME
+            self::RESET_TOKEN_LIFETIME,
         );
     }
 }

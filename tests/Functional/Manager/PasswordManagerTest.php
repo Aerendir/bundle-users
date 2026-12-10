@@ -75,7 +75,7 @@ final class PasswordManagerTest extends KernelTestCase
         $tokenGenerator = new PasswordResetTokenGenerator(
             (string) $appSecret,
             $secUserProperty,
-            $propertyAccessor
+            $propertyAccessor,
         );
         $this->passwordResetHelper = new PasswordResetHelper($tokenGenerator, $requestStack);
     }
@@ -372,7 +372,7 @@ final class PasswordManagerTest extends KernelTestCase
             self::getContainer()->get('event_dispatcher'),
             $this->passwordHelper,
             $this->passwordResetHelper,
-            PasswordResetToken::class
+            PasswordResetToken::class,
         );
     }
 }

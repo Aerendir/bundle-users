@@ -34,9 +34,12 @@ final class PasswordHelper
     private const METHOD = 'method';
     private const POST   = 'POST';
 
-    public function __construct(private readonly string $secUserProperty, private readonly PasswordHasherFactoryInterface $hasherFactory, private readonly FormFactoryInterface $formFactory, private readonly RouterInterface $router)
-    {
-    }
+    public function __construct(
+        private readonly string $secUserProperty,
+        private readonly PasswordHasherFactoryInterface $hasherFactory,
+        private readonly FormFactoryInterface $formFactory,
+        private readonly RouterInterface $router,
+    ) {}
 
     public function createFormPasswordChange(HasPlainPasswordInterface $user): FormInterface
     {

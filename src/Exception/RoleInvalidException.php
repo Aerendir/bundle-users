@@ -18,8 +18,10 @@ final class RoleInvalidException extends RolesException
     /**
      * @param array<string,array<string>> $errors
      */
-    public function __construct(private readonly string $role, private readonly array $errors)
-    {
+    public function __construct(
+        private readonly string $role,
+        private readonly array $errors,
+    ) {
         parent::__construct();
     }
 
