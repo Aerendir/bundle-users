@@ -22,8 +22,7 @@ abstract class UserAbstractEvent extends Event
         private readonly UserInterface $user,
         /** @var string|null May be null when extended by custom events in implementing apps: they may not need to specify the provider. */
         private readonly ?string $provider = null,
-    ) {
-    }
+    ) {}
 
     public function getProvider(): ?string
     {

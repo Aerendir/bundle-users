@@ -122,7 +122,7 @@ final class PasswordResetHelperTest extends TestCase
             ->with(
                 $this->isInstanceOf(\DateTimeImmutable::class),
                 'selector',
-                'hashed-token'
+                'hashed-token',
             );
 
         $result = $this->helper->activateResetToken($resetToken);

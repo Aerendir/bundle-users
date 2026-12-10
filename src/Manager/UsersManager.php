@@ -31,9 +31,14 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 final class UsersManager implements UsersManagerInterface
 {
-    public function __construct(private readonly string $provider, private readonly string $secUserClass, private readonly string $secUserProperty, private readonly EventDispatcherInterface $dispatcher, private readonly EntityManagerInterface $entityManager, private readonly PropertyAccessor $propertyAccessor)
-    {
-    }
+    public function __construct(
+        private readonly string $provider,
+        private readonly string $secUserClass,
+        private readonly string $secUserProperty,
+        private readonly EventDispatcherInterface $dispatcher,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly PropertyAccessor $propertyAccessor,
+    ) {}
 
     public function create(string $unique, string $pass): UserInterface
     {

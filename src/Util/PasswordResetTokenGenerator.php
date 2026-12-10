@@ -27,9 +27,11 @@ use Symfony\Component\String\ByteString;
  */
 final class PasswordResetTokenGenerator implements PasswordResetTokenGeneratorInterface
 {
-    public function __construct(private readonly string $appSecret, private readonly string $userIdentifierProperty, private readonly PropertyAccessor $propertyAccessor)
-    {
-    }
+    public function __construct(
+        private readonly string $appSecret,
+        private readonly string $userIdentifierProperty,
+        private readonly PropertyAccessor $propertyAccessor,
+    ) {}
 
     /**
      * @todo The user was originally UserId: currently the Id is a field that may be not present.

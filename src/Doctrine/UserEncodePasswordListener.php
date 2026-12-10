@@ -27,9 +27,9 @@ use Symfony\Component\Security\Core\User\UserInterface;
  */
 final class UserEncodePasswordListener
 {
-    public function __construct(private readonly PasswordManager $passwordManager)
-    {
-    }
+    public function __construct(
+        private readonly PasswordManager $passwordManager,
+    ) {}
 
     public function preFlush(UserInterface $user): void
     {

@@ -173,7 +173,7 @@ final class PasswordManager
         $verifier = ResetPasswordTokenComponents::extractVerifierFromPublicToken($publicToken);
 
         $hashedVerifierToken = $this->getPasswordResetHelper()->getPasswordResetTokenGenerator()->createToken(
-            $token->getExpiresAt(), $user, $verifier
+            $token->getExpiresAt(), $user, $verifier,
         );
 
         if (false === \hash_equals($token->getHashedToken(), $hashedVerifierToken->getHashedToken())) {

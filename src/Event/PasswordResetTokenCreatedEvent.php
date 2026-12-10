@@ -22,9 +22,10 @@ use Symfony\Contracts\EventDispatcher\Event;
  */
 final class PasswordResetTokenCreatedEvent extends Event
 {
-    public function __construct(private readonly UserInterface $user, private readonly PasswordResetTokenPublic $token)
-    {
-    }
+    public function __construct(
+        private readonly UserInterface $user,
+        private readonly PasswordResetTokenPublic $token,
+    ) {}
 
     public function getToken(): PasswordResetTokenPublic
     {
