@@ -55,7 +55,7 @@ final class UserPasswordChangeTypeTest extends WebTestCase
         $this->assertTrue(
             str_contains($bodyText, 'This value should be the user\'s current password.')
             || str_contains($bodyText, 'form.error.old_password.passwords_mismatch'),
-            sprintf('The error message for old password was not found in body. Body content: "%s"', $bodyText)
+            sprintf('The error message for old password was not found in body. Body content: "%s"', $bodyText),
         );
 
         // Test password mismatch
@@ -71,7 +71,7 @@ final class UserPasswordChangeTypeTest extends WebTestCase
         $this->assertTrue(
             str_contains($bodyText, 'form.password_change.new_password.error.mismatch')
             || str_contains($bodyText, 'This value is not valid.'),
-            sprintf('The error message for password mismatch was not found in body. Body content: "%s"', $bodyText)
+            sprintf('The error message for password mismatch was not found in body. Body content: "%s"', $bodyText),
         );
 
         // Test valid submission

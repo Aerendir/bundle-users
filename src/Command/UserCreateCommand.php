@@ -32,8 +32,11 @@ final class UserCreateCommand extends AbstractUsersCommand
 
     protected static string $title = 'Create user';
 
-    public function __construct(EntityManagerInterface $entityManager, UsersManagerRegistry $usersManagerRegistry, private readonly ValidatorInterface $validator)
-    {
+    public function __construct(
+        EntityManagerInterface $entityManager,
+        UsersManagerRegistry $usersManagerRegistry,
+        private readonly ValidatorInterface $validator,
+    ) {
         parent::__construct($entityManager, $usersManagerRegistry);
     }
 

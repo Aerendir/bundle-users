@@ -125,7 +125,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
                             'event'                                  => Events::preFlush,
                             Configuration::SECURITY_PROVIDERS_ENTITY => $secUserClass,
                             'lazy'                                   => true,
-                        ]
+                        ],
                     );
                 $containerBuilder->setDefinition(UserEncodePasswordListener::class, $userEncodePasswordListenerDefinition);
             }

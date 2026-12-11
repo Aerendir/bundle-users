@@ -21,9 +21,9 @@ use Symfony\Contracts\EventDispatcher\Event;
  */
 final class PasswordResetTokenCreationFailedEvent extends Event
 {
-    public function __construct(private readonly PasswordResetException $resetPasswordException)
-    {
-    }
+    public function __construct(
+        private readonly PasswordResetException $resetPasswordException,
+    ) {}
 
     public function getThrowable(): PasswordResetException
     {

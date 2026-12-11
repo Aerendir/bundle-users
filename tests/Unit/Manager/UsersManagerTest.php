@@ -46,7 +46,7 @@ final class UsersManagerTest extends TestCase
             'email',
             $this->mockDispatcher,
             $this->mockEntityManager,
-            $this->mockPropertyAccessor
+            $this->mockPropertyAccessor,
         );
     }
 
@@ -59,7 +59,7 @@ final class UsersManagerTest extends TestCase
             'email',
             $this->mockDispatcher,
             $this->mockEntityManager,
-            $this->mockPropertyAccessor
+            $this->mockPropertyAccessor,
         );
 
         $this->expectException(UserClassMustImplementUserInterface::class);
@@ -76,7 +76,7 @@ final class UsersManagerTest extends TestCase
             'email',
             $this->mockDispatcher,
             $this->mockEntityManager,
-            $this->mockPropertyAccessor
+            $this->mockPropertyAccessor,
         );
 
         $this->mockPropertyAccessor->method('setValue')
@@ -100,7 +100,7 @@ final class UsersManagerTest extends TestCase
             'email',
             $this->mockDispatcher,
             $this->mockEntityManager,
-            $this->mockPropertyAccessor
+            $this->mockPropertyAccessor,
         );
 
         $this->mockDispatcher->expects($this->once())->method('dispatch');

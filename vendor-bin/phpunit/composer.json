@@ -1,10 +1,10 @@
 {
     "require-dev": {
-        "symfony/phpunit-bridge": "^8.1",
+        "symfony/phpunit-bridge": "^8.2",
         "phpunit/phpunit": "^11.5",
         "symfony/framework-bundle": "~7.4",
-        "vimeo/psalm": "6.20.0",
-        "psalm/plugin-phpunit": "^0.19.5",
+        "vimeo/psalm": "6.20.5",
+        "psalm/plugin-phpunit": "^0.22.1",
         "psalm/plugin-symfony": "^5.3",
         "weirdan/doctrine-psalm-plugin": "^2.10"
     },

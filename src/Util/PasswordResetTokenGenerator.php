@@ -18,8 +18,6 @@ use Symfony\Component\PropertyAccess\PropertyAccessor;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\String\ByteString;
 
-use function Safe\json_encode;
-
 /**
  * @author Jesse Rushlow <jr@rushlow.dev>
  * @author Ryan Weaver   <ryan@symfonycasts.com>
@@ -29,9 +27,11 @@ use function Safe\json_encode;
  */
 final class PasswordResetTokenGenerator implements PasswordResetTokenGeneratorInterface
 {
-    public function __construct(private readonly string $appSecret, private readonly string $userIdentifierProperty, private readonly PropertyAccessor $propertyAccessor)
-    {
-    }
+    public function __construct(
+        private readonly string $appSecret,
+        private readonly string $userIdentifierProperty,
+        private readonly PropertyAccessor $propertyAccessor,
+    ) {}
 
     /**
      * @todo The user was originally UserId: currently the Id is a field that may be not present.

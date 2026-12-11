@@ -36,8 +36,10 @@ abstract class AbstractUsersCommand extends Command
     protected string $provider;
     protected SymfonyStyle $io;
 
-    public function __construct(protected EntityManagerInterface $entityManager, protected UsersManagerRegistry $usersManagerRegistry)
-    {
+    public function __construct(
+        protected EntityManagerInterface $entityManager,
+        protected UsersManagerRegistry $usersManagerRegistry,
+    ) {
         parent::__construct();
     }
 

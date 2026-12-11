@@ -26,9 +26,11 @@ use Twig\Environment;
 
 final class TestController extends AbstractController
 {
-    public function __construct(private readonly TokenStorageInterface $tokenStorage, private readonly FormFactoryInterface $formFactory, private readonly Environment $twig)
-    {
-    }
+    public function __construct(
+        private readonly TokenStorageInterface $tokenStorage,
+        private readonly FormFactoryInterface $formFactory,
+        private readonly Environment $twig,
+    ) {}
 
     public function passwordChange(Request $request): Response
     {

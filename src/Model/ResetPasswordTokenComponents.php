@@ -27,8 +27,7 @@ final class ResetPasswordTokenComponents
         private readonly string $verifier,
         /** @var string The hashed non-public token used to validate reset password requests */
         private readonly string $hashedToken,
-    ) {
-    }
+    ) {}
 
     public static function extractSelectorFromPublicToken(string $publicToken): string
     {
