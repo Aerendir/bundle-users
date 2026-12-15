@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Tests\Unit\Manager;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Exception\UserClassMustImplementHasPlainPasswordInterface;
@@ -111,6 +112,57 @@ final class UsersManagerTest extends TestCase
         $this->assertInstanceOf(UserInterface::class, $user);
     }
 
+    /**
+     * The unique can be a value object, such as an email, as long as it is `Stringable`: it reaches the user as it is.
+     */
+    public function testCreateSetsAStringableUniqueAsItIs(): void
+    {
+        $userClass = get_class($this->createValidUser());
+        $unique    = $this->createStringableUnique();
+
+        $usersManager = new UsersManager(
+            'provider',
+            $userClass,
+            'email',
+            $this->mockDispatcher,
+            $this->mockEntityManager,
+            $this->mockPropertyAccessor,
+        );
+
+        $this->mockPropertyAccessor->expects($this->exactly(2))
+            ->method('setValue')
+            ->willReturnCallback(function (object $user, string $property, mixed $value) use ($unique): void {
+                if ('email' === $property) {
+                    $this->assertSame($unique, $value);
+                }
+            });
+
+        $usersManager->create($unique, 'password');
+    }
+
+    /**
+     * A `Stringable` unique is looked up as it is: the mapping of the property decides how it is stored.
+     */
+    public function testLoadLooksUpAStringableUniqueAsItIs(): void
+    {
+        $unique     = $this->createStringableUnique();
+        $user       = $this->createValidUser();
+        $repository = $this->createMock(EntityRepository::class);
+        $repository->expects($this->once())->method('findOneBy')->with(['email' => $unique])->willReturn($user);
+        $this->mockEntityManager->method('getRepository')->willReturn($repository);
+
+        $usersManager = new UsersManager(
+            'provider',
+            get_class($user),
+            'email',
+            $this->mockDispatcher,
+            $this->mockEntityManager,
+            $this->mockPropertyAccessor,
+        );
+
+        $this->assertSame($user, $usersManager->load($unique));
+    }
+
     public function testEnsureUserImplementsHasRolesInterfacesThrowsUserInterfaceException(): void
     {
         $invalidUser = new \stdClass();
@@ -185,4 +237,14 @@ final class UsersManagerTest extends TestCase
             }
         };
     }
+    private function createStringableUnique(): \Stringable
+    {
+        return new class implements \Stringable {
+            public function __toString(): string
+            {
+                return 'test@example.com';
+            }
+        };
+    }
+
 }

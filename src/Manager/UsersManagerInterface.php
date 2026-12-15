@@ -30,9 +30,9 @@ interface UsersManagerInterface
         PropertyAccessor $propertyAccessor,
     );
 
-    public function create(string $unique, string $pass): UserInterface;
+    public function create(string|\Stringable $unique, string $pass): UserInterface;
 
-    public function load(string $primaryProperty): ?UserInterface;
+    public function load(string|\Stringable $primaryProperty): ?UserInterface;
 
     /**
      * @param HasRolesInterface|UserInterface $user
