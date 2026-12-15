@@ -14,6 +14,7 @@
     <a href="https://github.com/Aerendir/bundle-users/actions?query=workflow%3APHPunit"><img src="https://img.shields.io/badge/PHP-8.3-8892BF?style=flat-square&logo=php" /></a>
     <a href="https://github.com/Aerendir/bundle-users/actions?query=workflow%3APHPunit"><img src="https://img.shields.io/badge/PHP-8.4-8892BF?style=flat-square&logo=php" /></a>
     <a href="https://github.com/Aerendir/bundle-users/actions?query=workflow%3APHPunit"><img src="https://img.shields.io/badge/PHP-8.5-8892BF?style=flat-square&logo=php" /></a>
+    <a href="https://github.com/Aerendir/bundle-users/actions?query=workflow%3APHPunit"><img src="https://img.shields.io/badge/PHP-8.6-8892BF?style=flat-square&logo=php" /></a>
 </p>
 <p>
     Supports:
