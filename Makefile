@@ -1,5 +1,5 @@
 # Supported PHP Versions
-PHP_VERSIONS := 8.2 8.3 8.4 8.5
+PHP_VERSIONS := 8.2 8.3 8.4 8.5 8.6
 SF_VERSIONS := 6.4 7.4 8.0
 
 # Versions (always use the lowest supported versions)

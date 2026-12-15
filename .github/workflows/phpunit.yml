@@ -18,7 +18,7 @@ jobs:
             matrix:
                 os: [ ubuntu-latest ]
                 # When you change a version here, change it also in the SonarCloud if condition
-                php: [ '8.2', '8.3', '8.4', '8.5' ]
+                php: [ '8.2', '8.3', '8.4', '8.5', '8.6' ]
                 symfony: [ '~6.4', '~7.4', '~8.0' ]
                 dependency-versions: [ lowest, highest ]
 
@@ -41,6 +41,9 @@ jobs:
                         symfony: '~6.4'
                         dependency-versions: 'lowest'
                     -   php: '8.5'
+                        symfony: '~6.4'
+                        dependency-versions: 'lowest'
+                    -   php: '8.6'
                         symfony: '~6.4'
                         dependency-versions: 'lowest'
                     # SF 8 requires PHP ^8.4
@@ -89,7 +92,7 @@ jobs:
                         # On PHP 8.4+ and Symfony 7.4/8.0, the "lowest" dependencies may install an incompatible version of phpstan/phpdoc-parser (2.x)
                         # that is not compatible with the installed version of symfony/property-info.
                         # We force phpstan/phpdoc-parser to ^1.33 to avoid the TypeError.
-                        if [[ "${{ matrix.php }}" == "8.4" || "${{ matrix.php }}" == "8.5" ]] && [[ "${{ matrix.symfony }}" == "~7.4" || "${{ matrix.symfony }}" == "~8.0" ]]; then
+                        if [[ "${{ matrix.php }}" == "8.4" || "${{ matrix.php }}" == "8.5" || "${{ matrix.php }}" == "8.6" ]] && [[ "${{ matrix.symfony }}" == "~7.4" || "${{ matrix.symfony }}" == "~8.0" ]]; then
                             composer update --no-interaction --no-scripts --prefer-lowest --with="phpstan/phpdoc-parser:^2"
                         else
                             composer update --no-interaction --no-scripts --prefer-lowest
@@ -102,6 +105,9 @@ jobs:
                 uses: ramsey/composer-install@v4
                 with:
                     working-directory: './vendor-bin/phpunit'
+                    # Psalm, which this namespace holds for its PHPUnit plugin, has no release for PHP 8.6 yet: this job
+                    # runs PHPUnit, not Psalm, so on 8.6 it installs without checking the version of PHP.
+                    composer-options: ${{ matrix.php == '8.6' && '--ignore-platform-req=php' || '' }}
 
             -   name: Run PHPunit
                 run: |
