@@ -237,14 +237,15 @@ final class UsersManagerTest extends TestCase
             }
         };
     }
+
     private function createStringableUnique(): \Stringable
     {
         return new class implements \Stringable {
+            #[\Override]
             public function __toString(): string
             {
                 return 'test@example.com';
             }
         };
     }
-
 }

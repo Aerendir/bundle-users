@@ -40,6 +40,7 @@ final class UsersManager implements UsersManagerInterface
         private readonly PropertyAccessor $propertyAccessor,
     ) {}
 
+    #[\Override]
     public function create(string|\Stringable $unique, string $pass): UserInterface
     {
         $user = new $this->secUserClass();
@@ -111,6 +112,7 @@ final class UsersManager implements UsersManagerInterface
         return $user;
     }
 
+    #[\Override]
     public function load(string|\Stringable $primaryProperty): ?UserInterface
     {
         return $this->entityManager->getRepository($this->secUserClass)->findOneBy([$this->secUserProperty => $primaryProperty]);

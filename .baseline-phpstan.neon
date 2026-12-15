@@ -861,19 +861,19 @@ parameters:
 		-
 			message: '#^Parameter \#4 \$dispatcher of class SerendipityHQ\\Bundle\\UsersBundle\\Manager\\UsersManager constructor expects Symfony\\Component\\EventDispatcher\\EventDispatcherInterface, PHPUnit\\Framework\\MockObject\\MockObject given\.$#'
 			identifier: argument.type
-			count: 3
+			count: 5
 			path: tests/Unit/Manager/UsersManagerTest.php
 
 		-
 			message: '#^Parameter \#5 \$entityManager of class SerendipityHQ\\Bundle\\UsersBundle\\Manager\\UsersManager constructor expects Doctrine\\ORM\\EntityManagerInterface, PHPUnit\\Framework\\MockObject\\MockObject given\.$#'
 			identifier: argument.type
-			count: 3
+			count: 5
 			path: tests/Unit/Manager/UsersManagerTest.php
 
 		-
 			message: '#^Parameter \#6 \$propertyAccessor of class SerendipityHQ\\Bundle\\UsersBundle\\Manager\\UsersManager constructor expects Symfony\\Component\\PropertyAccess\\PropertyAccessor, PHPUnit\\Framework\\MockObject\\MockObject given\.$#'
 			identifier: argument.type
-			count: 3
+			count: 5
 			path: tests/Unit/Manager/UsersManagerTest.php
 
 		-

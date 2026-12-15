@@ -201,8 +201,6 @@
     </InvalidReturnType>
     <MissingOverrideAttribute>
       <code><![CDATA[public function addRoles($user, $rolesToAdd)]]></code>
-      <code><![CDATA[public function create(string $unique, string $pass): UserInterface]]></code>
-      <code><![CDATA[public function load(string $primaryProperty): ?UserInterface]]></code>
       <code><![CDATA[public function removeRoles($user, $rolesToRemove)]]></code>
     </MissingOverrideAttribute>
     <MixedArgumentTypeCoercion>
@@ -550,9 +548,15 @@
       <code><![CDATA[$this->mockDispatcher]]></code>
       <code><![CDATA[$this->mockDispatcher]]></code>
       <code><![CDATA[$this->mockDispatcher]]></code>
+      <code><![CDATA[$this->mockDispatcher]]></code>
+      <code><![CDATA[$this->mockDispatcher]]></code>
       <code><![CDATA[$this->mockEntityManager]]></code>
       <code><![CDATA[$this->mockEntityManager]]></code>
       <code><![CDATA[$this->mockEntityManager]]></code>
+      <code><![CDATA[$this->mockEntityManager]]></code>
+      <code><![CDATA[$this->mockEntityManager]]></code>
+      <code><![CDATA[$this->mockPropertyAccessor]]></code>
+      <code><![CDATA[$this->mockPropertyAccessor]]></code>
       <code><![CDATA[$this->mockPropertyAccessor]]></code>
       <code><![CDATA[$this->mockPropertyAccessor]]></code>
       <code><![CDATA[$this->mockPropertyAccessor]]></code>
