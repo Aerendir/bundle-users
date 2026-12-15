@@ -847,13 +847,13 @@ parameters:
 			path: tests/Unit/Manager/UsersManagerTest.php
 
 		-
-			message: '#^Method Symfony\\Component\\Security\\Core\\User\\UserInterface@anonymous/tests/Unit/Manager/UsersManagerTest\.php\:153\:\:getPassword\(\) never returns string so it can be removed from the return type\.$#'
+			message: '#^Method Symfony\\Component\\Security\\Core\\User\\UserInterface@anonymous/tests/Unit/Manager/UsersManagerTest\.php\:205\:\:getPassword\(\) never returns string so it can be removed from the return type\.$#'
 			identifier: return.unusedType
 			count: 1
 			path: tests/Unit/Manager/UsersManagerTest.php
 
 		-
-			message: '#^Method Symfony\\Component\\Security\\Core\\User\\UserInterface@anonymous/tests/Unit/Manager/UsersManagerTest\.php\:153\:\:getSalt\(\) never returns string so it can be removed from the return type\.$#'
+			message: '#^Method Symfony\\Component\\Security\\Core\\User\\UserInterface@anonymous/tests/Unit/Manager/UsersManagerTest\.php\:205\:\:getSalt\(\) never returns string so it can be removed from the return type\.$#'
 			identifier: return.unusedType
 			count: 1
 			path: tests/Unit/Manager/UsersManagerTest.php
