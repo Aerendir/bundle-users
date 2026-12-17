@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity;
 
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationTrait;
@@ -47,7 +46,6 @@ class User implements UserInterface, HasPlainPasswordInterface, HasActivationInt
 
     #[Assert\Length(min: 8)]
     private ?string $plainPassword = null;
-
 
     public function getId(): ?int
     {
@@ -113,11 +111,8 @@ class User implements UserInterface, HasPlainPasswordInterface, HasActivationInt
         $this->plainPassword = $plainPassword;
     }
 
-
     public function eraseCredentials(): void
     {
         $this->plainPassword = null;
     }
-
-
 }

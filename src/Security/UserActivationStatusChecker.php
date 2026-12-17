@@ -25,7 +25,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
  * The bundle does not register it on any firewall: the app chooses to, with the firewall's `user_checker` option or,
  * when it has more checkers, with the tag `security.user_checker.<firewall>`.
  */
-final class ActivationUserChecker implements UserCheckerInterface
+final class UserActivationStatusChecker implements UserCheckerInterface
 {
     #[\Override]
     public function checkPreAuth(UserInterface $user): void

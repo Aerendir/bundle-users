@@ -15,18 +15,18 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Unit\Security;
 
 use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Exception\UserDeactivated;
-use SerendipityHQ\Bundle\UsersBundle\Security\ActivationUserChecker;
+use SerendipityHQ\Bundle\UsersBundle\Security\UserActivationStatusChecker;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\Activation;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 
-final class ActivationUserCheckerTest extends TestCase
+final class UserActivationStatusCheckerTest extends TestCase
 {
     public function testAnActiveUserPasses(): void
     {
         $user = new User();
 
-        new ActivationUserChecker()->checkPreAuth($user);
+        (new UserActivationStatusChecker())->checkPreAuth($user);
 
         $this->assertTrue($user->isActive());
     }
@@ -37,11 +37,11 @@ final class ActivationUserCheckerTest extends TestCase
         $user->setActivationState(Activation::PLACE_DEACTIVATED);
 
         try {
-            new ActivationUserChecker()->checkPreAuth($user);
+            (new UserActivationStatusChecker())->checkPreAuth($user);
             $this->fail('A deactivated user must be refused.');
         } catch (UserDeactivated $userDeactivated) {
             $this->assertSame($user, $userDeactivated->getUser());
-            $this->assertSame('The user is deactivated.', $userDeactivated->getMessageKey());
+            $this->assertSame(UserDeactivated::MESSAGE_KEY, $userDeactivated->getMessageKey());
         }
     }
 
@@ -52,8 +52,8 @@ final class ActivationUserCheckerTest extends TestCase
     {
         $user = new InMemoryUser('test', null);
 
-        new ActivationUserChecker()->checkPreAuth($user);
-        new ActivationUserChecker()->checkPostAuth($user);
+        (new UserActivationStatusChecker())->checkPreAuth($user);
+        (new UserActivationStatusChecker())->checkPostAuth($user);
 
         $this->assertSame('test', $user->getUserIdentifier());
     }

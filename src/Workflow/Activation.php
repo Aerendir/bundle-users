@@ -22,16 +22,14 @@ use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationInterface;
  */
 final class Activation
 {
-    public const string NAME = 'shq_users_activation';
-
-    public const string PLACE_ACTIVE      = 'active';
-    public const string PLACE_DEACTIVATED = 'deactivated';
-
-    public const string TRANSITION_ACTIVATE   = 'activate';
-    public const string TRANSITION_DEACTIVATE = 'deactivate';
+    public const NAME                  = 'shq_users_activation';
+    public const PLACE_ACTIVE          = 'active';
+    public const PLACE_DEACTIVATED     = 'deactivated';
+    public const TRANSITION_ACTIVATE   = 'activate';
+    public const TRANSITION_DEACTIVATE = 'deactivate';
 
     /** The property of the user that holds its current place. */
-    public const string PROPERTY = 'activationState';
+    public const PROPERTY = 'activationState';
 
     /**
      * @return array<string, mixed>

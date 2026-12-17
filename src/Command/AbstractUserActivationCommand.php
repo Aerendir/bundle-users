@@ -14,37 +14,58 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
+use SerendipityHQ\Bundle\UsersBundle\Manager\ActivationManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationInterface;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
-use Symfony\Component\Workflow\WorkflowInterface;
 
 abstract class AbstractUserActivationCommand extends AbstractUserCommand
 {
     /** @var HasActivationInterface|UserInterface */
     protected $user;
 
-    public function __construct(EntityManagerInterface $entityManager, UsersManagerRegistry $usersManagerRegistry, protected readonly WorkflowInterface $activation)
-    {
+    public function __construct(
+        EntityManagerInterface $entityManager,
+        UsersManagerRegistry $usersManagerRegistry,
+        protected readonly ActivationManager $activationManager,
+    ) {
         parent::__construct($entityManager, $usersManagerRegistry);
     }
 
     /**
-     * Applies the transition of the activation's state machine, and saves the user.
+     * The user, once `execute()` checked it has an activation.
      */
-    protected function applyActivationTransition(string $transition, string $done): int
+    protected function getUserWithActivation(): HasActivationInterface
     {
-        if (false === $this->activation->can($this->user, $transition)) {
-            $this->io->warning(sprintf('User %s is already %s.', $this->unique, $done));
-
-            return self::SUCCESS;
+        if ( ! $this->user instanceof HasActivationInterface) {
+            throw new \LogicException('The user was not checked: call execute() first.');
         }
 
-        $this->activation->apply($this->user, $transition);
-        $this->entityManager->flush();
+        return $this->user;
+    }
 
+    /**
+     * Says the user is already in the state asked, when it is.
+     */
+    protected function isAlreadyDone(bool $can, string $done): bool
+    {
+        if ($can) {
+            return false;
+        }
+
+        $this->io->warning(sprintf('User %s is already %s.', $this->unique, $done));
+
+        return true;
+    }
+
+    /**
+     * Saves the user changed by the manager, and says so.
+     */
+    protected function done(string $done): int
+    {
+        $this->entityManager->flush();
         $this->io->success(sprintf('User %s %s.', $this->unique, $done));
 
         return self::SUCCESS;
