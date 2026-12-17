@@ -20,9 +20,4 @@ use Symfony\Component\Security\Core\Exception\DisabledException;
  */
 final class UserDeactivated extends DisabledException
 {
-    #[\Override]
-    public function getMessageKey(): string
-    {
-        return 'USER_DEACTIVATED';
-    }
 }

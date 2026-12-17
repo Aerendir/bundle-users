@@ -23,7 +23,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 abstract class AbstractUserActivationCommand extends AbstractUserCommand
 {
-    /** @var HasActivationInterface|UserInterface */
+    /** @var HasActivationInterface&UserInterface Checked by execute() */
     protected $user;
 
     public function __construct(
@@ -41,6 +41,8 @@ abstract class AbstractUserActivationCommand extends AbstractUserCommand
             return (int) $initialized;
         }
 
+        // This check is what makes the type of `$user` true: AbstractUserCommand loads any UserInterface.
+        // @phpstan-ignore instanceof.alwaysTrue
         if ( ! $this->user instanceof HasActivationInterface) {
             $message = sprintf('User class "%s" must implement interface "%s".', $this->user::class, HasActivationInterface::class);
             $this->io->error($message);
