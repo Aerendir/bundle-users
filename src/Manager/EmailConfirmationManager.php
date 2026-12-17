@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the Serendipity HQ Users Bundle.
+ *
+ * Copyright (c) Adamo Aerendir Crespi <aerendir@serendipityhq.com>.
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace SerendipityHQ\Bundle\UsersBundle\Manager;
+
+use Doctrine\ORM\EntityManagerInterface;
+use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
+use SerendipityHQ\Bundle\UsersBundle\Mailer\UsersMailer;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasEmailConfirmationInterface;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Workflow\EmailConfirmation;
+use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
+use Symfony\Component\Workflow\WorkflowInterface;
+
+/**
+ * Creates the token of an email confirmation, sends it, and applies the transition of the state machine.
+ *
+ * It does not flush: whoever handles the input (a controller, a command) saves the user.
+ *
+ * @psalm-api
+ */
+final class EmailConfirmationManager
+{
+    /**
+     * @param class-string $secUserClass
+     */
+    public function __construct(
+        private readonly WorkflowInterface $emailConfirmation,
+        private readonly EmailConfirmationTokenGenerator $tokenGenerator,
+        private readonly UsersMailer $mailer,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly PropertyAccessorInterface $propertyAccessor,
+        private readonly string $secUserClass,
+        private readonly string $secUserProperty,
+        private readonly string $emailProperty,
+        private readonly string $lifespan,
+        private readonly string $template,
+    ) {}
+
+    public function createToken(HasEmailConfirmationInterface $user, ?\DateTimeImmutable $now = null): string
+    {
+        $now ??= new \DateTimeImmutable();
+
+        return $this->tokenGenerator->create($this->readUnique($user), $this->readEmail($user), $user->getEmailConfirmationState(), $now->modify($this->lifespan));
+    }
+
+    /**
+     * Sends the email with the link: the app builds the link, with the token from `createToken()`.
+     */
+    public function sendConfirmationEmail(HasEmailConfirmationInterface $user, string $confirmationUrl, string $locale = 'en'): void
+    {
+        $this->mailer->send($this->readEmail($user), 'email_confirmation.subject', $this->template, ['url' => $confirmationUrl], $locale);
+    }
+
+    public function canConfirm(HasEmailConfirmationInterface $user): bool
+    {
+        return $this->emailConfirmation->can($user, EmailConfirmation::TRANSITION_CONFIRM);
+    }
+
+    /**
+     * Confirms the email without a token: for the app that has its own proof of it.
+     */
+    public function confirm(HasEmailConfirmationInterface $user): void
+    {
+        $this->emailConfirmation->apply($user, EmailConfirmation::TRANSITION_CONFIRM);
+    }
+
+    /**
+     * Finds the user of the token, checks it and confirms its email.
+     */
+    public function confirmWithToken(string $token, ?\DateTimeImmutable $now = null): HasEmailConfirmationInterface
+    {
+        $unique = $this->tokenGenerator->readUnique($token, $now ?? new \DateTimeImmutable());
+        $user   = $this->entityManager->getRepository($this->secUserClass)->findOneBy([$this->secUserProperty => $unique]);
+
+        if ( ! $user instanceof HasEmailConfirmationInterface || false === $this->canConfirm($user)) {
+            throw new EmailConfirmationTokenInvalid('The token of the email confirmation is not valid.');
+        }
+
+        $this->tokenGenerator->verify($token, $this->readEmail($user), $user->getEmailConfirmationState());
+        $this->confirm($user);
+
+        return $user;
+    }
+
+    private function readUnique(HasEmailConfirmationInterface $user): string
+    {
+        return $this->readString($user, $this->secUserProperty);
+    }
+
+    private function readEmail(HasEmailConfirmationInterface $user): string
+    {
+        return $this->readString($user, $this->emailProperty);
+    }
+
+    private function readString(HasEmailConfirmationInterface $user, string $property): string
+    {
+        $value = $this->propertyAccessor->getValue($user, $property);
+
+        if ( ! is_string($value) && ! $value instanceof \Stringable) {
+            throw new \LogicException(sprintf('The property "%s" of the user must be a string or a Stringable.', $property));
+        }
+
+        return (string) $value;
+    }
+}

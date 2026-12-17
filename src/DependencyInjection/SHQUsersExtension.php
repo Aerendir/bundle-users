@@ -17,15 +17,20 @@ use Doctrine\ORM\Events;
 use SerendipityHQ\Bundle\UsersBundle\Doctrine\UserEncodePasswordListener;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordHelper;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
+use SerendipityHQ\Bundle\UsersBundle\Mailer\UsersMailer;
+use SerendipityHQ\Bundle\UsersBundle\Manager\EmailConfirmationManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordResetTokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\Activation;
+use SerendipityHQ\Bundle\UsersBundle\Workflow\EmailConfirmation;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
@@ -57,7 +62,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
 
         $containerBuilder->prependExtensionConfig(Configuration::BUNDLE_CONFIG_NAME, [Configuration::SECURITY_PROVIDERS => $providers]);
 
-        $containerBuilder->prependExtensionConfig('framework', ['workflows' => [Activation::NAME => Activation::definition()]]);
+        $containerBuilder->prependExtensionConfig('framework', ['workflows' => [Activation::NAME => Activation::definition(), EmailConfirmation::NAME => EmailConfirmation::definition()]]);
     }
 
     public function load(array $configs, ContainerBuilder $containerBuilder): void
@@ -93,6 +98,22 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $userPasswordHasherFactoryReference = new Reference('security.password_hasher_factory');
         $sessionReference                   = new Reference('request_stack');
 
+        /** @var array{from: string|null, email_property: string} $mailerConfig */
+        $mailerConfig        = $config[Configuration::BUNDLE_CONFIG_MAILER];
+        $mailerFrom          = $mailerConfig[Configuration::BUNDLE_CONFIG_MAILER_FROM];
+        $mailerEmailProperty = $mailerConfig[Configuration::BUNDLE_CONFIG_MAILER_EMAIL_PROPERTY];
+
+        /** @var array{lifespan: string, template: string} $emailConfirmationConfig */
+        $emailConfirmationConfig   = $config[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION];
+        $emailConfirmationLifespan = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN];
+        $emailConfirmationTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEMPLATE];
+
+        $usersMailerDefinition = new Definition(UsersMailer::class, [new Reference('mailer.mailer', ContainerInterface::NULL_ON_INVALID_REFERENCE), new Reference('translator', ContainerInterface::NULL_ON_INVALID_REFERENCE), $mailerFrom]);
+        $containerBuilder->setDefinition(UsersMailer::class, $usersMailerDefinition);
+
+        $emailConfirmationTokenGeneratorDefinition = new Definition(EmailConfirmationTokenGenerator::class, [$appSecret]);
+        $containerBuilder->setDefinition(EmailConfirmationTokenGenerator::class, $emailConfirmationTokenGeneratorDefinition);
+
         $managerRegistryDefinition = new Definition(UsersManagerRegistry::class);
         $containerBuilder->setDefinition(UsersManagerRegistry::class, $managerRegistryDefinition);
 
@@ -107,6 +128,20 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $managerDefinition = new Definition(UsersManager::class, [$provider, $secUserClass, $secUserProperty, $dispatcherReference, $entityManagerReference, $propertyAccessorReference]);
             $containerBuilder->setDefinition($manager, $managerRegistryDefinition);
             $managerRegistryDefinition->addMethodCall('addManager', [$provider, $managerDefinition]);
+
+            $emailConfirmationManagerDefinition = new Definition(EmailConfirmationManager::class, [
+                new Reference('state_machine.' . EmailConfirmation::NAME),
+                $emailConfirmationTokenGeneratorDefinition,
+                $usersMailerDefinition,
+                $entityManagerReference,
+                $propertyAccessorReference,
+                $secUserClass,
+                $secUserProperty,
+                $mailerEmailProperty,
+                $emailConfirmationLifespan,
+                $emailConfirmationTemplate,
+            ]);
+            $containerBuilder->setDefinition(EmailConfirmationManager::class, $emailConfirmationManagerDefinition)->setPublic(true);
 
             $passwordHelperDefinition  = new Definition(PasswordHelper::class, [$secUserProperty, $userPasswordHasherFactoryReference, $formFactoryReference, $routerReference]);
             $containerBuilder->setDefinition(PasswordHelper::class, $passwordHelperDefinition);

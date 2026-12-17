@@ -28,6 +28,12 @@ final class Configuration implements ConfigurationInterface
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN                           = 'lifespan';
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_AMOUNT_OF                 = 'amount_of';
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_UNIT                      = 'unit';
+    public const BUNDLE_CONFIG_MAILER                                        = 'mailer';
+    public const BUNDLE_CONFIG_MAILER_FROM                                   = 'from';
+    public const BUNDLE_CONFIG_MAILER_EMAIL_PROPERTY                         = 'email_property';
+    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION                            = 'email_confirmation';
+    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN                   = 'lifespan';
+    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEMPLATE                   = 'template';
     public const SECURITY_PROVIDERS                                          = 'providers';
     public const SECURITY_PROVIDERS_ENTITY                                   = 'entity';
     public const SECURITY_PROVIDERS_ENTITY_CLASS                             = 'class';
@@ -79,6 +85,32 @@ final class Configuration implements ConfigurationInterface
                                     ->end()
                                 ->end()
                             ->end()
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode(self::BUNDLE_CONFIG_MAILER)
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode(self::BUNDLE_CONFIG_MAILER_FROM)
+                            ->info('The sender of the emails of the bundle. Required only to send them.')
+                            ->defaultNull()
+                        ->end()
+                        ->scalarNode(self::BUNDLE_CONFIG_MAILER_EMAIL_PROPERTY)
+                            ->info('The property of the user that holds its email.')
+                            ->defaultValue('email')
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode(self::BUNDLE_CONFIG_EMAIL_CONFIRMATION)
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode(self::BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN)
+                            ->info('How long a confirmation link lasts, as a relative date format (https://www.php.net/manual/en/datetime.formats.php).')
+                            ->defaultValue('+1 day')
+                        ->end()
+                        ->scalarNode(self::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEMPLATE)
+                            ->info('The Twig template of the confirmation email, in plain text.')
+                            ->defaultValue('@SHQUsers/email/email_confirmation.txt.twig')
                         ->end()
                     ->end()
                 ->end()
