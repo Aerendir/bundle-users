@@ -16,6 +16,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Command;
 use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\ActivationManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -45,6 +46,10 @@ EOT);
         $initialized = parent::execute($input, $output);
         if (0 !== $initialized) {
             return (int) $initialized;
+        }
+
+        if ( ! $this->user instanceof HasActivationInterface) {
+            return self::FAILURE;
         }
 
         $canDeactivate = $this->activationManager->canDeactivate($this->user);
