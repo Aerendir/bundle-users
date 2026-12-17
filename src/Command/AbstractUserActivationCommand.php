@@ -34,43 +34,6 @@ abstract class AbstractUserActivationCommand extends AbstractUserCommand
         parent::__construct($entityManager, $usersManagerRegistry);
     }
 
-    /**
-     * The user, once `execute()` checked it has an activation.
-     */
-    protected function getUserWithActivation(): HasActivationInterface
-    {
-        if ( ! $this->user instanceof HasActivationInterface) {
-            throw new \LogicException('The user was not checked: call execute() first.');
-        }
-
-        return $this->user;
-    }
-
-    /**
-     * Says the user is already in the state asked, when it is.
-     */
-    protected function isAlreadyDone(bool $can, string $done): bool
-    {
-        if ($can) {
-            return false;
-        }
-
-        $this->io->warning(sprintf('User %s is already %s.', $this->unique, $done));
-
-        return true;
-    }
-
-    /**
-     * Saves the user changed by the manager, and says so.
-     */
-    protected function done(string $done): int
-    {
-        $this->entityManager->flush();
-        $this->io->success(sprintf('User %s %s.', $this->unique, $done));
-
-        return self::SUCCESS;
-    }
-
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $initialized = parent::execute($input, $output);

@@ -16,6 +16,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Command;
 use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\ActivationManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -47,12 +48,23 @@ EOT);
             return (int) $initialized;
         }
 
-        if ($this->isAlreadyDone($this->activationManager->canActivate($this->getUserWithActivation()), 'activated')) {
+        $user = $this->user;
+        if ( ! $user instanceof HasActivationInterface) {
+            return self::FAILURE;
+        }
+
+        $canActivate = $this->activationManager->canActivate($user);
+        if (false === $canActivate) {
+            $this->io->warning(sprintf('User %s is already activated.', $this->unique));
+
             return self::SUCCESS;
         }
 
-        $this->activationManager->activate($this->getUserWithActivation());
+        $this->activationManager->activate($user);
+        $this->entityManager->flush();
 
-        return $this->done('activated');
+        $this->io->success(sprintf('User %s activated.', $this->unique));
+
+        return self::SUCCESS;
     }
 }

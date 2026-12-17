@@ -41,7 +41,7 @@ final class UserActivationStatusCheckerTest extends TestCase
             $this->fail('A deactivated user must be refused.');
         } catch (UserDeactivated $userDeactivated) {
             $this->assertSame($user, $userDeactivated->getUser());
-            $this->assertSame(UserDeactivated::MESSAGE_KEY, $userDeactivated->getMessageKey());
+            $this->assertSame('USER_DEACTIVATED', $userDeactivated->getMessageKey());
         }
     }
 
