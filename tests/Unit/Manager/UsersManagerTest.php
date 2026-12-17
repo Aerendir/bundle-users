@@ -200,6 +200,33 @@ final class UsersManagerTest extends TestCase
         $this->assertTrue(true); // If no exception is thrown, the test passes
     }
 
+    /**
+     * Without a password, the user gets none: only its unique is set.
+     */
+    public function testCreateWithoutAPasswordSetsNone(): void
+    {
+        $userClass = get_class($this->createValidUser());
+
+        $usersManager = new UsersManager(
+            'provider',
+            $userClass,
+            'email',
+            $this->mockDispatcher,
+            $this->mockEntityManager,
+            $this->mockPropertyAccessor,
+        );
+
+        $this->mockPropertyAccessor->expects($this->once())
+            ->method('setValue')
+            ->with($this->isInstanceOf($userClass), 'email', 'test@example.com');
+        $this->mockDispatcher->expects($this->once())->method('dispatch');
+        $this->mockEntityManager->expects($this->once())->method('persist');
+
+        $user = $usersManager->create('test@example.com');
+
+        $this->assertInstanceOf($userClass, $user);
+    }
+
     private function createValidUser(): UserInterface
     {
         return new class implements UserInterface, HasRolesInterface {

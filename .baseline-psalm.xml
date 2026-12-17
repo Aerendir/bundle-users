@@ -550,11 +550,14 @@
       <code><![CDATA[$this->mockDispatcher]]></code>
       <code><![CDATA[$this->mockDispatcher]]></code>
       <code><![CDATA[$this->mockDispatcher]]></code>
+      <code><![CDATA[$this->mockDispatcher]]></code>
       <code><![CDATA[$this->mockEntityManager]]></code>
       <code><![CDATA[$this->mockEntityManager]]></code>
       <code><![CDATA[$this->mockEntityManager]]></code>
       <code><![CDATA[$this->mockEntityManager]]></code>
       <code><![CDATA[$this->mockEntityManager]]></code>
+      <code><![CDATA[$this->mockEntityManager]]></code>
+      <code><![CDATA[$this->mockPropertyAccessor]]></code>
       <code><![CDATA[$this->mockPropertyAccessor]]></code>
       <code><![CDATA[$this->mockPropertyAccessor]]></code>
       <code><![CDATA[$this->mockPropertyAccessor]]></code>

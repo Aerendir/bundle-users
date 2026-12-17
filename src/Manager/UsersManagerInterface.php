@@ -30,7 +30,10 @@ interface UsersManagerInterface
         PropertyAccessor $propertyAccessor,
     );
 
-    public function create(string|\Stringable $unique, string $pass): UserInterface;
+    /**
+     * Without a password the user has none: it signs in some other way, and the app decides which.
+     */
+    public function create(string|\Stringable $unique, ?string $pass = null): UserInterface;
 
     public function load(string|\Stringable $primaryProperty): ?UserInterface;
 
