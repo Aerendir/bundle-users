@@ -41,7 +41,6 @@ final class UserEmailConfirmationStatusCheckerTest extends TestCase
             $this->fail('A user with an unconfirmed email must be refused.');
         } catch (EmailNotConfirmed $emailNotConfirmed) {
             $this->assertSame($user, $emailNotConfirmed->getUser());
-            $this->assertSame(EmailNotConfirmed::MESSAGE_KEY, $emailNotConfirmed->getMessageKey());
         }
     }
 

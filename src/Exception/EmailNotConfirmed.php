@@ -20,11 +20,4 @@ use Symfony\Component\Security\Core\Exception\AccountStatusException;
  */
 final class EmailNotConfirmed extends AccountStatusException
 {
-    public const MESSAGE_KEY = 'EMAIL_NOT_CONFIRMED';
-
-    #[\Override]
-    public function getMessageKey(): string
-    {
-        return self::MESSAGE_KEY;
-    }
 }
