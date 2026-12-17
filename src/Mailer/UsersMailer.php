@@ -20,7 +20,7 @@ use Symfony\Component\Mime\Address;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Sends the emails of the bundle: plain text, from a Twig template the configuration can replace, in the locale asked.
+ * Sends the emails of the bundle from the Twig templates the configuration sets, text and/or HTML, in the locale asked.
  *
  * @internal
  *
@@ -39,8 +39,12 @@ final class UsersMailer
     /**
      * @param array<string, mixed> $context
      */
-    public function send(string $to, string $subjectKey, string $template, array $context, string $locale): void
+    public function send(string $to, string $subjectKey, ?string $textTemplate, ?string $htmlTemplate, array $context, string $locale): void
     {
+        if (null === $textTemplate && null === $htmlTemplate) {
+            throw new \LogicException('An email of the bundle needs a text template, an HTML one, or both.');
+        }
+
         if (null === $this->mailer) {
             throw new \LogicException('Install and configure symfony/mailer to let the bundle send its emails.');
         }
@@ -55,9 +59,16 @@ final class UsersMailer
             ->from(Address::create($this->from))
             ->to($to)
             ->subject($subject)
-            ->textTemplate($template)
             ->context(array_merge($context, ['locale' => $locale]))
             ->locale($locale);
+
+        if (null !== $textTemplate) {
+            $email->textTemplate($textTemplate);
+        }
+
+        if (null !== $htmlTemplate) {
+            $email->htmlTemplate($htmlTemplate);
+        }
 
         $this->mailer->send($email);
     }

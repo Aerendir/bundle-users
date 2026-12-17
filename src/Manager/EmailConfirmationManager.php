@@ -42,24 +42,35 @@ final class EmailConfirmationManager
         private readonly PropertyAccessorInterface $propertyAccessor,
         private readonly string $secUserClass,
         private readonly string $secUserProperty,
-        private readonly string $emailProperty,
         private readonly string $lifespan,
-        private readonly string $template,
+        private readonly ?string $textTemplate,
+        private readonly ?string $htmlTemplate,
     ) {}
 
-    public function createToken(HasEmailConfirmationInterface $user, ?\DateTimeImmutable $now = null): string
+    /**
+     * @param string $email The email to confirm: the app chooses it, as a user can have more than one
+     */
+    public function createToken(HasEmailConfirmationInterface $user, string $email, ?\DateTimeImmutable $now = null): string
     {
         $now ??= new \DateTimeImmutable();
 
-        return $this->tokenGenerator->create($this->readUnique($user), $this->readEmail($user), $user->getEmailConfirmationState(), $now->modify($this->lifespan));
+        return $this->tokenGenerator->create($this->readUnique($user), $email, $user->getEmailConfirmationState(), $now->modify($this->lifespan));
+    }
+
+    /**
+     * The email a token confirms, for the app to check it still belongs to its user.
+     */
+    public function readEmail(string $token): string
+    {
+        return $this->tokenGenerator->readEmail($token);
     }
 
     /**
      * Sends the email with the link: the app builds the link, with the token from `createToken()`.
      */
-    public function sendConfirmationEmail(HasEmailConfirmationInterface $user, string $confirmationUrl, string $locale = 'en'): void
+    public function sendConfirmationEmail(string $email, string $confirmationUrl, string $locale = 'en'): void
     {
-        $this->mailer->send($this->readEmail($user), 'email_confirmation.subject', $this->template, ['url' => $confirmationUrl], $locale);
+        $this->mailer->send($email, 'email_confirmation.subject', $this->textTemplate, $this->htmlTemplate, ['url' => $confirmationUrl], $locale);
     }
 
     public function canConfirm(HasEmailConfirmationInterface $user): bool
@@ -87,7 +98,7 @@ final class EmailConfirmationManager
             throw new EmailConfirmationTokenInvalid('The token of the email confirmation is not valid.');
         }
 
-        $this->tokenGenerator->verify($token, $this->readEmail($user), $user->getEmailConfirmationState());
+        $this->tokenGenerator->verify($token, $user->getEmailConfirmationState());
         $this->confirm($user);
 
         return $user;
@@ -96,11 +107,6 @@ final class EmailConfirmationManager
     private function readUnique(HasEmailConfirmationInterface $user): string
     {
         return $this->readString($user, $this->secUserProperty);
-    }
-
-    private function readEmail(HasEmailConfirmationInterface $user): string
-    {
-        return $this->readString($user, $this->emailProperty);
     }
 
     private function readString(HasEmailConfirmationInterface $user, string $property): string

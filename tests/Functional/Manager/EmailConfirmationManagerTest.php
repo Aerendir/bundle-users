@@ -40,7 +40,7 @@ final class EmailConfirmationManagerTest extends KernelTestCase
         $manager = $this->getManager();
         $user    = UserFactory::createOne(['email' => 'test@example.com']);
 
-        $confirmed = $manager->confirmWithToken($manager->createToken($user));
+        $confirmed = $manager->confirmWithToken($manager->createToken($user, 'test@example.com'));
 
         $this->assertSame($user, $confirmed);
         $this->assertTrue($user->isEmailConfirmed());
@@ -52,24 +52,20 @@ final class EmailConfirmationManagerTest extends KernelTestCase
         self::bootKernel();
         $manager = $this->getManager();
         $user    = UserFactory::createOne(['email' => 'test@example.com']);
-        $token   = $manager->createToken($user);
+        $token   = $manager->createToken($user, 'test@example.com');
         $manager->confirmWithToken($token);
 
         $this->expectException(EmailConfirmationTokenInvalid::class);
         $manager->confirmWithToken($token);
     }
 
-    public function testATokenOfAnotherEmailIsRefused(): void
+    public function testTheTokenSaysWhichEmailItConfirms(): void
     {
         self::bootKernel();
         $manager = $this->getManager();
         $user    = UserFactory::createOne(['email' => 'test@example.com']);
-        $token   = $manager->createToken($user);
-        $user->setEmail('other@example.com');
-        UserFactory::repository()->assert()->count(1);
 
-        $this->expectException(EmailConfirmationTokenInvalid::class);
-        $manager->confirmWithToken($token);
+        $this->assertSame('other@example.com', $manager->readEmail($manager->createToken($user, 'other@example.com')));
     }
 
     public function testAnExpiredTokenIsRefused(): void
@@ -77,7 +73,7 @@ final class EmailConfirmationManagerTest extends KernelTestCase
         self::bootKernel();
         $manager = $this->getManager();
         $user    = UserFactory::createOne(['email' => 'test@example.com']);
-        $token   = $manager->createToken($user, new \DateTimeImmutable('-2 days'));
+        $token   = $manager->createToken($user, 'test@example.com', new \DateTimeImmutable('-2 days'));
 
         $this->expectException(EmailConfirmationTokenExpired::class);
         $manager->confirmWithToken($token);
@@ -97,9 +93,9 @@ final class EmailConfirmationManagerTest extends KernelTestCase
     public function testTheConfirmationEmailCarriesTheLinkInTheLocaleAsked(): void
     {
         self::bootKernel();
-        $user = UserFactory::createOne(['email' => 'test@example.com']);
+        UserFactory::createOne(['email' => 'test@example.com']);
 
-        $this->getManager()->sendConfirmationEmail($user, 'https://example.com/confirm?token=abc', 'it');
+        $this->getManager()->sendConfirmationEmail('test@example.com', 'https://example.com/confirm?token=abc', 'it');
 
         $this->assertEmailCount(1);
         $email = $this->getMailerMessage();

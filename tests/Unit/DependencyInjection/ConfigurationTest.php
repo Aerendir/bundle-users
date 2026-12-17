@@ -42,12 +42,12 @@ final class ConfigurationTest extends TestCase
                 ],
             ],
             Configuration::BUNDLE_CONFIG_MAILER => [
-                Configuration::BUNDLE_CONFIG_MAILER_FROM           => null,
-                Configuration::BUNDLE_CONFIG_MAILER_EMAIL_PROPERTY => 'email',
+                Configuration::BUNDLE_CONFIG_MAILER_FROM => null,
             ],
             Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION => [
-                Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN => '+1 day',
-                Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEMPLATE => '@SHQUsers/email/email_confirmation.txt.twig',
+                Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN      => '+1 day',
+                Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE => '@SHQUsers/email/email_confirmation.txt.twig',
+                Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE => null,
             ],
             Configuration::SECURITY_PROVIDERS => [],
         ];
@@ -110,12 +110,12 @@ final class ConfigurationTest extends TestCase
                 ],
             ],
             Configuration::BUNDLE_CONFIG_MAILER => [
-                Configuration::BUNDLE_CONFIG_MAILER_FROM           => 'noreply@example.com',
-                Configuration::BUNDLE_CONFIG_MAILER_EMAIL_PROPERTY => 'email',
+                Configuration::BUNDLE_CONFIG_MAILER_FROM => 'noreply@example.com',
             ],
             Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION => [
-                Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN => '+1 day',
-                Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEMPLATE => '@SHQUsers/email/email_confirmation.txt.twig',
+                Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN      => '+1 day',
+                Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE => '@SHQUsers/email/email_confirmation.txt.twig',
+                Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE => null,
             ],
         ];
 

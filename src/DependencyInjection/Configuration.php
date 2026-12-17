@@ -30,10 +30,10 @@ final class Configuration implements ConfigurationInterface
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_UNIT                      = 'unit';
     public const BUNDLE_CONFIG_MAILER                                        = 'mailer';
     public const BUNDLE_CONFIG_MAILER_FROM                                   = 'from';
-    public const BUNDLE_CONFIG_MAILER_EMAIL_PROPERTY                         = 'email_property';
     public const BUNDLE_CONFIG_EMAIL_CONFIRMATION                            = 'email_confirmation';
     public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN                   = 'lifespan';
-    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEMPLATE                   = 'template';
+    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE              = 'text_template';
+    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE              = 'html_template';
     public const SECURITY_PROVIDERS                                          = 'providers';
     public const SECURITY_PROVIDERS_ENTITY                                   = 'entity';
     public const SECURITY_PROVIDERS_ENTITY_CLASS                             = 'class';
@@ -95,10 +95,6 @@ final class Configuration implements ConfigurationInterface
                             ->info('The sender of the emails of the bundle. Required only to send them.')
                             ->defaultNull()
                         ->end()
-                        ->scalarNode(self::BUNDLE_CONFIG_MAILER_EMAIL_PROPERTY)
-                            ->info('The property of the user that holds its email.')
-                            ->defaultValue('email')
-                        ->end()
                     ->end()
                 ->end()
                 ->arrayNode(self::BUNDLE_CONFIG_EMAIL_CONFIRMATION)
@@ -108,9 +104,13 @@ final class Configuration implements ConfigurationInterface
                             ->info('How long a confirmation link lasts, as a relative date format (https://www.php.net/manual/en/datetime.formats.php).')
                             ->defaultValue('+1 day')
                         ->end()
-                        ->scalarNode(self::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEMPLATE)
-                            ->info('The Twig template of the confirmation email, in plain text.')
+                        ->scalarNode(self::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE)
+                            ->info('The Twig template of the text part of the confirmation email; null for none.')
                             ->defaultValue('@SHQUsers/email/email_confirmation.txt.twig')
+                        ->end()
+                        ->scalarNode(self::BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE)
+                            ->info('The Twig template of the HTML part of the confirmation email; null for none.')
+                            ->defaultNull()
                         ->end()
                     ->end()
                 ->end()

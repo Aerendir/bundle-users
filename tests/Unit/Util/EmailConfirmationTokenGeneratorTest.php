@@ -28,7 +28,8 @@ final class EmailConfirmationTokenGeneratorTest extends TestCase
         $token     = $generator->create('test@example.com', 'test@example.com', 'unconfirmed', $now->modify('+1 day'));
 
         $this->assertSame('test@example.com', $generator->readUnique($token, $now));
-        $generator->verify($token, 'test@example.com', 'unconfirmed');
+        $this->assertSame('test@example.com', $generator->readEmail($token));
+        $generator->verify($token, 'unconfirmed');
     }
 
     public function testAnExpiredTokenIsRefused(): void
@@ -42,25 +43,24 @@ final class EmailConfirmationTokenGeneratorTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{0: string, 1: string, 2: string}>
+     * @return iterable<string, array{0: string, 1: string}>
      */
     public static function provideChangedUser(): iterable
     {
-        yield 'another secret' => ['other', 'test@example.com', 'unconfirmed'];
-        yield 'another email' => ['secret', 'other@example.com', 'unconfirmed'];
-        yield 'already confirmed' => ['secret', 'test@example.com', 'confirmed'];
+        yield 'another secret' => ['other', 'unconfirmed'];
+        yield 'already confirmed' => ['secret', 'confirmed'];
     }
 
     /**
      * @dataProvider provideChangedUser
      */
     #[DataProvider('provideChangedUser')]
-    public function testASignatureThatDoesNotMatchIsRefused(string $secret, string $email, string $state): void
+    public function testASignatureThatDoesNotMatchIsRefused(string $secret, string $state): void
     {
         $token = (new EmailConfirmationTokenGenerator('secret'))->create('test@example.com', 'test@example.com', 'unconfirmed', new \DateTimeImmutable('+1 day'));
 
         $this->expectException(EmailConfirmationTokenInvalid::class);
-        (new EmailConfirmationTokenGenerator($secret))->verify($token, $email, $state);
+        (new EmailConfirmationTokenGenerator($secret))->verify($token, $state);
     }
 
     /**
@@ -71,6 +71,7 @@ final class EmailConfirmationTokenGeneratorTest extends TestCase
         yield 'no dot' => ['abc'];
         yield 'not base64' => ['%%%.abc'];
         yield 'not the right data' => [rtrim(strtr(base64_encode('{"a":1}'), '+/', '-_'), '=') . '.abc'];
+        yield 'no email' => [rtrim(strtr(base64_encode('["test@example.com",1]'), '+/', '-_'), '=') . '.abc'];
     }
 
     /**

@@ -98,15 +98,15 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $userPasswordHasherFactoryReference = new Reference('security.password_hasher_factory');
         $sessionReference                   = new Reference('request_stack');
 
-        /** @var array{from: string|null, email_property: string} $mailerConfig */
-        $mailerConfig        = $config[Configuration::BUNDLE_CONFIG_MAILER];
-        $mailerFrom          = $mailerConfig[Configuration::BUNDLE_CONFIG_MAILER_FROM];
-        $mailerEmailProperty = $mailerConfig[Configuration::BUNDLE_CONFIG_MAILER_EMAIL_PROPERTY];
+        /** @var array{from: string|null} $mailerConfig */
+        $mailerConfig = $config[Configuration::BUNDLE_CONFIG_MAILER];
+        $mailerFrom   = $mailerConfig[Configuration::BUNDLE_CONFIG_MAILER_FROM];
 
-        /** @var array{lifespan: string, template: string} $emailConfirmationConfig */
-        $emailConfirmationConfig   = $config[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION];
-        $emailConfirmationLifespan = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN];
-        $emailConfirmationTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEMPLATE];
+        /** @var array{lifespan: string, text_template: string|null, html_template: string|null} $emailConfirmationConfig */
+        $emailConfirmationConfig       = $config[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION];
+        $emailConfirmationLifespan     = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN];
+        $emailConfirmationTextTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE];
+        $emailConfirmationHtmlTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE];
 
         $usersMailerDefinition = new Definition(UsersMailer::class, [new Reference('mailer.mailer', ContainerInterface::NULL_ON_INVALID_REFERENCE), new Reference('translator', ContainerInterface::NULL_ON_INVALID_REFERENCE), $mailerFrom]);
         $containerBuilder->setDefinition(UsersMailer::class, $usersMailerDefinition);
@@ -137,9 +137,9 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
                 $propertyAccessorReference,
                 $secUserClass,
                 $secUserProperty,
-                $mailerEmailProperty,
                 $emailConfirmationLifespan,
-                $emailConfirmationTemplate,
+                $emailConfirmationTextTemplate,
+                $emailConfirmationHtmlTemplate,
             ]);
             $containerBuilder->setDefinition(EmailConfirmationManager::class, $emailConfirmationManagerDefinition)->setPublic(true);
 

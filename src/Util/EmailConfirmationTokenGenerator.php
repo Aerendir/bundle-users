@@ -19,8 +19,8 @@ use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
 /**
  * Signs and reads the token of an email confirmation.
  *
- * The token carries the unique of the user and its expiry; its signature also covers the email and the state of its
- * confirmation, so it stops working when the user changes email or confirms it.
+ * The token carries the unique of the user, the email being confirmed and its expiry; its signature also covers the state
+ * of the confirmation, so it stops working once the email is confirmed.
  *
  * @internal
  */
@@ -32,9 +32,9 @@ final class EmailConfirmationTokenGenerator
 
     public function create(string $unique, string $email, string $state, \DateTimeImmutable $expiresAt): string
     {
-        $payload = self::encode(json_encode([$unique, $expiresAt->getTimestamp()], JSON_THROW_ON_ERROR));
+        $payload = self::encode(json_encode([$unique, $email, $expiresAt->getTimestamp()], JSON_THROW_ON_ERROR));
 
-        return $payload . '.' . $this->sign($payload, $email, $state);
+        return $payload . '.' . $this->sign($payload, $state);
     }
 
     /**
@@ -43,7 +43,7 @@ final class EmailConfirmationTokenGenerator
      */
     public function readUnique(string $token, \DateTimeImmutable $now): string
     {
-        [$unique, $expiresAt] = $this->decode($token);
+        [$unique, , $expiresAt] = $this->decode($token);
 
         if ($expiresAt <= $now->getTimestamp()) {
             throw new EmailConfirmationTokenExpired('The token of the email confirmation is expired.');
@@ -52,20 +52,28 @@ final class EmailConfirmationTokenGenerator
         return $unique;
     }
 
-    public function verify(string $token, string $email, string $state): void
+    /**
+     * Reads the email the token confirms.
+     */
+    public function readEmail(string $token): string
+    {
+        return $this->decode($token)[1];
+    }
+
+    public function verify(string $token, string $state): void
     {
         $this->decode($token);
         $parts     = explode('.', $token);
         $payload   = $parts[0];
         $signature = $parts[1] ?? '';
 
-        if (false === hash_equals($this->sign($payload, $email, $state), $signature)) {
+        if (false === hash_equals($this->sign($payload, $state), $signature)) {
             throw new EmailConfirmationTokenInvalid('The token of the email confirmation is not valid.');
         }
     }
 
     /**
-     * @return array{0: string, 1: int}
+     * @return array{0: string, 1: string, 2: int}
      */
     private function decode(string $token): array
     {
@@ -77,16 +85,16 @@ final class EmailConfirmationTokenGenerator
         $json = base64_decode(strtr($parts[0], '-_', '+/'), true);
         $data = false === $json ? null : json_decode($json, true);
 
-        if ( ! is_array($data) || ! isset($data[0], $data[1]) || ! is_string($data[0]) || ! is_int($data[1])) {
+        if ( ! is_array($data) || ! isset($data[0], $data[1], $data[2]) || ! is_string($data[0]) || ! is_string($data[1]) || ! is_int($data[2])) {
             throw new EmailConfirmationTokenInvalid('The token of the email confirmation is malformed.');
         }
 
-        return [$data[0], $data[1]];
+        return [$data[0], $data[1], $data[2]];
     }
 
-    private function sign(string $payload, string $email, string $state): string
+    private function sign(string $payload, string $state): string
     {
-        return self::encode(hash_hmac('sha256', json_encode([$payload, $email, $state], JSON_THROW_ON_ERROR), $this->appSecret, true));
+        return self::encode(hash_hmac('sha256', json_encode([$payload, $state], JSON_THROW_ON_ERROR), $this->appSecret, true));
     }
 
     private static function encode(string $value): string
