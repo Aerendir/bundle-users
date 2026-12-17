@@ -847,13 +847,13 @@ parameters:
 			path: tests/Unit/Manager/UsersManagerTest.php
 
 		-
-			message: '#^Method Symfony\\Component\\Security\\Core\\User\\UserInterface@anonymous/tests/Unit/Manager/UsersManagerTest\.php\:205\:\:getPassword\(\) never returns string so it can be removed from the return type\.$#'
+			message: '#^Method Symfony\\Component\\Security\\Core\\User\\UserInterface@anonymous/tests/Unit/Manager/UsersManagerTest\.php\:232\:\:getPassword\(\) never returns string so it can be removed from the return type\.$#'
 			identifier: return.unusedType
 			count: 1
 			path: tests/Unit/Manager/UsersManagerTest.php
 
 		-
-			message: '#^Method Symfony\\Component\\Security\\Core\\User\\UserInterface@anonymous/tests/Unit/Manager/UsersManagerTest\.php\:205\:\:getSalt\(\) never returns string so it can be removed from the return type\.$#'
+			message: '#^Method Symfony\\Component\\Security\\Core\\User\\UserInterface@anonymous/tests/Unit/Manager/UsersManagerTest\.php\:232\:\:getSalt\(\) never returns string so it can be removed from the return type\.$#'
 			identifier: return.unusedType
 			count: 1
 			path: tests/Unit/Manager/UsersManagerTest.php
@@ -861,19 +861,19 @@ parameters:
 		-
 			message: '#^Parameter \#4 \$dispatcher of class SerendipityHQ\\Bundle\\UsersBundle\\Manager\\UsersManager constructor expects Symfony\\Component\\EventDispatcher\\EventDispatcherInterface, PHPUnit\\Framework\\MockObject\\MockObject given\.$#'
 			identifier: argument.type
-			count: 5
+			count: 6
 			path: tests/Unit/Manager/UsersManagerTest.php
 
 		-
 			message: '#^Parameter \#5 \$entityManager of class SerendipityHQ\\Bundle\\UsersBundle\\Manager\\UsersManager constructor expects Doctrine\\ORM\\EntityManagerInterface, PHPUnit\\Framework\\MockObject\\MockObject given\.$#'
 			identifier: argument.type
-			count: 5
+			count: 6
 			path: tests/Unit/Manager/UsersManagerTest.php
 
 		-
 			message: '#^Parameter \#6 \$propertyAccessor of class SerendipityHQ\\Bundle\\UsersBundle\\Manager\\UsersManager constructor expects Symfony\\Component\\PropertyAccess\\PropertyAccessor, PHPUnit\\Framework\\MockObject\\MockObject given\.$#'
 			identifier: argument.type
-			count: 5
+			count: 6
 			path: tests/Unit/Manager/UsersManagerTest.php
 
 		-

@@ -41,7 +41,7 @@ final class UsersManager implements UsersManagerInterface
     ) {}
 
     #[\Override]
-    public function create(string|\Stringable $unique, string $pass): UserInterface
+    public function create(string|\Stringable $unique, ?string $pass = null): UserInterface
     {
         $user = new $this->secUserClass();
 
@@ -51,16 +51,18 @@ final class UsersManager implements UsersManagerInterface
 
         $this->propertyAccessor->setValue($user, $this->secUserProperty, $unique);
 
-        try {
-            $this->propertyAccessor->setValue($user, HasPlainPasswordInterface::FIELD_PLAIN_PASSWORD, $pass);
-        } catch (NoSuchPropertyException $noSuchPropertyException) {
-            $toThrow = $noSuchPropertyException;
+        if (null !== $pass) {
+            try {
+                $this->propertyAccessor->setValue($user, HasPlainPasswordInterface::FIELD_PLAIN_PASSWORD, $pass);
+            } catch (NoSuchPropertyException $noSuchPropertyException) {
+                $toThrow = $noSuchPropertyException;
 
-            if (str_contains($noSuchPropertyException->getMessage(), HasPlainPasswordInterface::FIELD_PLAIN_PASSWORD)) {
-                $toThrow = new UserClassMustImplementHasPlainPasswordInterface($this->secUserClass);
+                if (str_contains($noSuchPropertyException->getMessage(), HasPlainPasswordInterface::FIELD_PLAIN_PASSWORD)) {
+                    $toThrow = new UserClassMustImplementHasPlainPasswordInterface($this->secUserClass);
+                }
+
+                throw $toThrow;
             }
-
-            throw $toThrow;
         }
 
         $event = new UserCreatedEvent($user, $this->provider);
