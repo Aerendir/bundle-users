@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Factories;
 
+use SerendipityHQ\Bundle\UsersBundle\Workflow\Activation;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -34,7 +35,7 @@ final class UserFactory extends PersistentObjectFactory
         return [
             'email'    => self::faker()->unique()->safeEmail(),
             'password' => password_hash('password123', PASSWORD_BCRYPT),
-            'active'   => true,
+            'activationState' => Activation::PLACE_ACTIVE,
             'roles'    => [],
         ];
     }

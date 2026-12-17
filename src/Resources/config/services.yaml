@@ -7,10 +7,15 @@ services:
     SerendipityHQ\Bundle\UsersBundle\Command\UserCreateCommand:
         tags: ['console.command']
     SerendipityHQ\Bundle\UsersBundle\Command\UserActivateCommand:
+        arguments:
+            $activation: '@state_machine.shq_users_activation'
         tags: ['console.command']
     SerendipityHQ\Bundle\UsersBundle\Command\UserDeactivateCommand:
+        arguments:
+            $activation: '@state_machine.shq_users_activation'
         tags: ['console.command']
     SerendipityHQ\Bundle\UsersBundle\Command\RoleAddCommand:
         tags: ['console.command']
     SerendipityHQ\Bundle\UsersBundle\Command\RoleRemCommand:
         tags: ['console.command']
+    SerendipityHQ\Bundle\UsersBundle\Security\ActivationUserChecker: ~

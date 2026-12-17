@@ -15,18 +15,20 @@ namespace SerendipityHQ\Bundle\UsersBundle\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
+use SerendipityHQ\Bundle\UsersBundle\Workflow\Activation;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Workflow\WorkflowInterface;
 
 #[AsCommand('shq:user:deactivate', 'Deactivates a user.')]
 final class UserDeactivateCommand extends AbstractUserActivationCommand
 {
     protected static string $title = 'Deactivate user';
 
-    public function __construct(EntityManagerInterface $entityManager, UsersManagerRegistry $usersManagerRegistry)
+    public function __construct(EntityManagerInterface $entityManager, UsersManagerRegistry $usersManagerRegistry, WorkflowInterface $activation)
     {
-        parent::__construct($entityManager, $usersManagerRegistry);
+        parent::__construct($entityManager, $usersManagerRegistry, $activation);
     }
 
     protected function configure(): void
@@ -46,12 +48,6 @@ EOT);
             return (int) $initialized;
         }
 
-        $this->user->activate(false);
-        $this->entityManager->flush();
-
-        $message = sprintf('User %s deactivated.', $this->unique);
-        $this->io->success($message);
-
-        return (int) self::SUCCESS;
+        return $this->applyActivationTransition(Activation::TRANSITION_DEACTIVATE, 'deactivated');
     }
 }

@@ -19,15 +19,35 @@ use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationInterface;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Workflow\WorkflowInterface;
 
 abstract class AbstractUserActivationCommand extends AbstractUserCommand
 {
     /** @var HasActivationInterface|UserInterface */
     protected $user;
 
-    public function __construct(EntityManagerInterface $entityManager, UsersManagerRegistry $usersManagerRegistry)
+    public function __construct(EntityManagerInterface $entityManager, UsersManagerRegistry $usersManagerRegistry, protected readonly WorkflowInterface $activation)
     {
         parent::__construct($entityManager, $usersManagerRegistry);
+    }
+
+    /**
+     * Applies the transition of the activation's state machine, and saves the user.
+     */
+    protected function applyActivationTransition(string $transition, string $done): int
+    {
+        if (false === $this->activation->can($this->user, $transition)) {
+            $this->io->warning(sprintf('User %s is already %s.', $this->unique, $done));
+
+            return self::SUCCESS;
+        }
+
+        $this->activation->apply($this->user, $transition);
+        $this->entityManager->flush();
+
+        $this->io->success(sprintf('User %s %s.', $this->unique, $done));
+
+        return self::SUCCESS;
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int

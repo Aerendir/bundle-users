@@ -16,6 +16,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationTrait;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasRolesInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -25,6 +26,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Table(name: 'users')]
 class User implements UserInterface, HasPlainPasswordInterface, HasActivationInterface, HasRolesInterface
 {
+    use HasActivationTrait;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -45,8 +48,6 @@ class User implements UserInterface, HasPlainPasswordInterface, HasActivationInt
     #[Assert\Length(min: 8)]
     private ?string $plainPassword = null;
 
-    #[ORM\Column(type: Types::BOOLEAN)]
-    private bool $active = false;
 
     public function getId(): ?int
     {
@@ -112,25 +113,11 @@ class User implements UserInterface, HasPlainPasswordInterface, HasActivationInt
         $this->plainPassword = $plainPassword;
     }
 
-    public function setActive(bool $active): self
-    {
-        $this->active = $active;
-
-        return $this;
-    }
 
     public function eraseCredentials(): void
     {
         $this->plainPassword = null;
     }
 
-    public function activate(bool $activate = true): void
-    {
-        $this->active = $activate;
-    }
 
-    public function isActive(): bool
-    {
-        return $this->active;
-    }
 }

@@ -23,6 +23,7 @@ use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordResetTokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Workflow\Activation;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
@@ -55,6 +56,8 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         }
 
         $containerBuilder->prependExtensionConfig(Configuration::BUNDLE_CONFIG_NAME, [Configuration::SECURITY_PROVIDERS => $providers]);
+
+        $containerBuilder->prependExtensionConfig('framework', ['workflows' => [Activation::NAME => Activation::definition()]]);
     }
 
     public function load(array $configs, ContainerBuilder $containerBuilder): void

@@ -15,27 +15,27 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Unit\Model\Property;
 
 use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationTrait;
+use SerendipityHQ\Bundle\UsersBundle\Workflow\Activation;
 
 final class HasActivationTraitTest extends TestCase
 {
+    /**
+     * A new user is active; the state the marking store writes decides whether it still is.
+     */
     public function testHasActivationTrait(): void
     {
         $mock = new class {
             use HasActivationTrait;
         };
 
-        $this->assertFalse($mock->isActive());
-
-        $mock->activate();
         $this->assertTrue($mock->isActive());
+        $this->assertSame(Activation::PLACE_ACTIVE, $mock->getActivationState());
 
-        $mock->activate(false);
+        $mock->setActivationState(Activation::PLACE_DEACTIVATED);
         $this->assertFalse($mock->isActive());
+        $this->assertSame(Activation::PLACE_DEACTIVATED, $mock->getActivationState());
 
-        $mock->activate(true);
+        $mock->setActivationState(Activation::PLACE_ACTIVE);
         $this->assertTrue($mock->isActive());
-
-        $mock->deactivate();
-        $this->assertFalse($mock->isActive());
     }
 }

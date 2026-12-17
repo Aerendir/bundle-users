@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Tests\Functional\Command;
 
+use SerendipityHQ\Bundle\UsersBundle\Workflow\Activation;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Factories\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -27,7 +28,7 @@ final class UserActivateCommandTest extends KernelTestCase
     {
         $kernel = self::bootKernel();
 
-        $user = UserFactory::createOne(['email' => 'test@example.com', 'active' => false]);
+        $user = UserFactory::createOne(['email' => 'test@example.com', 'activationState' => Activation::PLACE_DEACTIVATED]);
         $this->assertFalse($user->isActive());
 
         $application   = new Application($kernel);
