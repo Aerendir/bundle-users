@@ -50,4 +50,12 @@ final class UserRoleRemCommandTest extends KernelTestCase
         $this->assertNotContains('ROLE_MANAGER', $user->getRoles());
         $this->assertContains('ROLE_USER', $user->getRoles());
     }
+
+    public function testDescriptionSaysItRemovesRoles(): void
+    {
+        $kernel  = self::bootKernel();
+        $command = (new Application($kernel))->find('shq:user:role:rem');
+
+        $this->assertSame('Removes one or more roles from a user.', $command->getDescription());
+    }
 }
