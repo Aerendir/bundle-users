@@ -6,6 +6,7 @@ A user of the app is a Doctrine entity that implements Symfony's `UserInterface`
 |---|---|---|
 | `HasPlainPasswordInterface` | `HasPlainPasswordTrait` | Automatic hashing of the password, creating users with a password, changing and resetting it. |
 | `HasRolesInterface` | — | Adding and removing roles with the manager and the commands. |
+| `HasEmailConfirmationInterface` | `HasEmailConfirmationTrait` | The [email confirmation](email-confirmation.md), and refusing the login of a user that did not confirm it. |
 | `HasActivationInterface` | `HasActivationTrait` | The [activation](activation.md): activating and deactivating a user, and refusing the login of a deactivated one. |
 
 All of them are in the namespace `SerendipityHQ\Bundle\UsersBundle\Model\Property`.
@@ -27,6 +28,10 @@ It asks for `getActivationState()` and `setActivationState()`, used by the state
 The state changes only through the state machine, with `ActivationManager`: see [Activation](activation.md).
 
 Before this, the trait had a boolean column `active`, `false` by default, and the methods `activate()` and `deactivate()`. An app that used it moves the values to `activationState` (`active` or `deactivated`) with a migration of its own.
+
+## `HasEmailConfirmationInterface`
+
+It asks for `getEmailConfirmationState()` and `setEmailConfirmationState()`, used by the state machine `shq_users_email_confirmation`, and `isEmailConfirmed()`. `HasEmailConfirmationTrait` maps the column `emailConfirmationState`, a string, `unconfirmed` by default. See [Email confirmation](email-confirmation.md).
 
 ## A complete example
 

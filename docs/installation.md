@@ -6,6 +6,7 @@
 - Symfony 6.4, 7.4 or 8.
 - Doctrine ORM 2.7 or later.
 - Symfony's Workflow component, installed with the bundle: the states of a user are its state machines.
+- Symfony's Mailer and Twig, installed with the bundle, to send its emails; a mailer transport configured by the app.
 - An app whose users are Doctrine entities, read by an `entity` user provider of Symfony's security.
 
 ## Install the package

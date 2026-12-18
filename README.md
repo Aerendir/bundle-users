@@ -58,11 +58,12 @@
 - Hashes the password of a user automatically when it is saved.
 - Adds and removes roles, checking their names.
 - Activates and deactivates users, and refuses the login of a deactivated one.
+- Confirms the email of a user with a signed link, and sends the email in six languages.
 - Changes the password with a ready-made form.
 - Resets a forgotten password with a token, with throttling.
 - Dispatches events at every step, so the app can act on them.
 
-The bundle offers tools and takes no decision for the app: it never flushes, never sends an email by itself and puts nothing on a firewall.
+The bundle offers tools and takes no decision for the app: it never flushes, never sends an email unless asked and puts nothing on a firewall.
 
 ## Installation
 
@@ -82,6 +83,7 @@ The bundle needs an `entity` user provider in `security.yaml`: see [Installation
 - [Commands](docs/commands.md)
 - [Roles](docs/roles.md)
 - [Activation](docs/activation.md)
+- [Email confirmation](docs/email-confirmation.md)
 - [Passwords](docs/password.md)
 - [Password reset](docs/password-reset.md)
 - [Events](docs/events.md)
