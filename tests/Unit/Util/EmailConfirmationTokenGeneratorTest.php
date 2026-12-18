@@ -13,10 +13,10 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Tests\Unit\Util;
 
-use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
+use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenDecoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenValidator;
