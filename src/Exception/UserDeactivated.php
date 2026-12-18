@@ -14,10 +14,16 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Exception;
 
 use Symfony\Component\Security\Core\Exception\DisabledException;
+use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
  * Thrown at login when the user is deactivated.
  */
 final class UserDeactivated extends DisabledException
 {
+    public function __construct(UserInterface $user)
+    {
+        parent::__construct();
+        $this->setUser($user);
+    }
 }

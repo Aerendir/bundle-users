@@ -22,10 +22,7 @@ interface HasActivationInterface
 {
     public function getActivationState(): string;
 
-    /**
-     * @param array<array-key, mixed> $context
-     */
-    public function setActivationState(string $activationState, array $context = []): void;
+    public function setActivationState(string $activationState): void;
 
     public function isActive(): bool;
 }

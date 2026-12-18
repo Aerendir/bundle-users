@@ -30,10 +30,7 @@ trait HasActivationTrait
         return $this->activationState;
     }
 
-    /**
-     * @param array<array-key, mixed> $context
-     */
-    public function setActivationState(string $activationState, array $context = []): void
+    public function setActivationState(string $activationState): void
     {
         $this->activationState = $activationState;
     }

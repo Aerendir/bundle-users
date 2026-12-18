@@ -31,10 +31,7 @@ final class UserActivationStatusChecker implements UserCheckerInterface
     public function checkPreAuth(UserInterface $user): void
     {
         if ($user instanceof HasActivationInterface && false === $user->isActive()) {
-            $exception = new UserDeactivated();
-            $exception->setUser($user);
-
-            throw $exception;
+            throw new UserDeactivated($user);
         }
     }
 
