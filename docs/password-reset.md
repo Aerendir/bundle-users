@@ -1,0 +1,230 @@
+# Password reset
+
+A user who forgot the password asks for a reset, receives a link with a token, opens it and sets a new password. The bundle creates, checks and deletes the token; the app owns the pages, the routes and the email.
+
+The flow needs:
+
+1. an entity for the tokens;
+2. three pages: the request, the "check your email" page, the new password;
+3. a listener that sends the link.
+
+## 1. The token entity
+
+It implements `PasswordResetTokenInterface`, uses `PasswordResetTokenTrait` (selector, hashed token, request and expiry dates) and must use the bundle's `PasswordResetTokenRepository`. Its class is `App\Entity\PasswordResetToken` unless `shq_users.password.reset_request.token_class` says otherwise (see [Configuration](configuration.md)).
+
+```php
+// src/Entity/PasswordResetToken.php
+namespace App\Entity;
+
+use Doctrine\ORM\Mapping as ORM;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenTrait;
+use SerendipityHQ\Bundle\UsersBundle\Repository\PasswordResetTokenRepository;
+use Symfony\Component\Security\Core\User\UserInterface;
+
+#[ORM\Entity(repositoryClass: PasswordResetTokenRepository::class)]
+#[ORM\Table(name: 'users_password_reset_tokens')]
+class PasswordResetToken implements PasswordResetTokenInterface
+{
+    use PasswordResetTokenTrait;
+
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    public function __construct(
+        #[ORM\ManyToOne(targetEntity: User::class)]
+        #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+        private UserInterface $user,
+    ) {
+    }
+
+    public function getUser(): UserInterface
+    {
+        return $this->user;
+    }
+}
+```
+
+Without this entity the flow is off: its methods throw `PasswordResetTokenClassNotImplemented`.
+
+## 2. The pages
+
+The forms come from `PasswordHelper` and post to routes with fixed names (`SerendipityHQ\Bundle\UsersBundle\Routes`): `user_password_reset_request` (`Routes::PASSWORD_RESET_REQUEST`) and `user_password_reset_reset_password` (`Routes::PASSWORD_RESET_RESET`). The bundle uses the session to remember a request and the token between pages.
+
+```php
+// src/Controller/PasswordResetController.php
+namespace App\Controller;
+
+use Doctrine\ORM\EntityManagerInterface;
+use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetException;
+use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
+use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
+use SerendipityHQ\Bundle\UsersBundle\Routes;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+final class PasswordResetController extends AbstractController
+{
+    public function __construct(
+        private readonly PasswordManager $passwordManager,
+        private readonly EntityManagerInterface $entityManager,
+    ) {
+    }
+
+    #[Route('/password-reset', name: Routes::PASSWORD_RESET_REQUEST)]
+    public function request(Request $request): Response
+    {
+        $form = $this->passwordManager->getPasswordHelper()->createFormPasswordResetRequest();
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                // False when no user has that identifier: say nothing different, to not disclose who is registered.
+                $this->passwordManager->handleResetRequest($form);
+                $this->entityManager->flush();
+            } catch (PasswordResetException) {
+                // Too many requests: see "Throttling" below.
+            }
+
+            return $this->redirectToRoute('user_password_reset_check_email');
+        }
+
+        return $this->render('password_reset/request.html.twig', ['form' => $form]);
+    }
+
+    #[Route('/password-reset/check-email', name: 'user_password_reset_check_email')]
+    public function checkEmail(): Response
+    {
+        if (false === $this->passwordManager->getPasswordResetHelper()->canAccessPageCheckYourEmail()) {
+            return $this->redirectToRoute(Routes::PASSWORD_RESET_REQUEST);
+        }
+
+        return $this->render('password_reset/check_email.html.twig', [
+            'tokenLifetime' => PasswordResetHelper::RESET_TOKEN_LIFETIME,
+        ]);
+    }
+
+    #[Route('/password-reset/reset/{token}', name: Routes::PASSWORD_RESET_RESET)]
+    public function reset(Request $request, ?string $token = null): Response
+    {
+        $helper = $this->passwordManager->getPasswordResetHelper();
+
+        if (null !== $token) {
+            // Keep the token out of the URL, so that the page cannot leak it.
+            $helper->storeTokenInSession($token);
+
+            return $this->redirectToRoute(Routes::PASSWORD_RESET_RESET);
+        }
+
+        $token = $helper->getTokenFromSession();
+
+        try {
+            /** @var HasPlainPasswordInterface $user */
+            $user = $this->passwordManager->findUserByPublicToken($token);
+        } catch (PasswordResetException) {
+            $this->addFlash('error', 'The link is not valid any more: ask for a new one.');
+
+            return $this->redirectToRoute(Routes::PASSWORD_RESET_REQUEST);
+        }
+
+        $form = $this->passwordManager->getPasswordHelper()->createFormPasswordReset();
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            // Deletes the token, cleans the session and sets the new plain password: the flush hashes it.
+            $this->passwordManager->handleReset($token, $user, $form);
+            $this->entityManager->flush();
+
+            return $this->redirectToRoute('app_login');
+        }
+
+        return $this->render('password_reset/reset.html.twig', ['form' => $form]);
+    }
+}
+```
+
+The request form has one field, named after the provider's property (`email` in the examples); the reset form has `plainPassword`, the new password twice.
+
+```twig
+{# templates/password_reset/request.html.twig #}
+{{ form_start(form) }}
+    {{ form_row(form.email) }}
+    <button>Send me the link</button>
+{{ form_end(form) }}
+```
+
+## 3. Sending the link
+
+`handleResetRequest()` dispatches `PasswordResetTokenCreatedEvent` with the user and the public token, the only place where the token is in clear. A listener sends it:
+
+```php
+// src/EventListener/SendPasswordResetLink.php
+namespace App\EventListener;
+
+use SerendipityHQ\Bundle\UsersBundle\Event\PasswordResetTokenCreatedEvent;
+use SerendipityHQ\Bundle\UsersBundle\Routes;
+use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+
+#[AsEventListener]
+final class SendPasswordResetLink
+{
+    public function __construct(
+        private readonly MailerInterface $mailer,
+        private readonly UrlGeneratorInterface $urlGenerator,
+    ) {
+    }
+
+    public function __invoke(PasswordResetTokenCreatedEvent $event): void
+    {
+        $token = $event->getToken();
+        $url   = $this->urlGenerator->generate(Routes::PASSWORD_RESET_RESET, ['token' => $token->getPublicToken()], UrlGeneratorInterface::ABSOLUTE_URL);
+
+        $this->mailer->send((new TemplatedEmail())
+            ->to($event->getUser()->getEmail())
+            ->subject('Reset your password')
+            ->htmlTemplate('password_reset/email.html.twig')
+            ->context(['url' => $url, 'expiresAt' => $token->getExpiresAt()]));
+    }
+}
+```
+
+When the token cannot be created, `PasswordResetTokenCreationFailedEvent` carries the exception instead, and `handleResetRequest()` returns `false`.
+
+## Throttling
+
+Before creating a token, `handleResetRequest()` checks the tokens of the user still valid:
+
+- with `max_active_tokens` of them or more, it throws `PasswordResetTokenTooMuchStillActive`;
+- when the last request is younger than `min_time_between_tokens` seconds, it throws `PasswordResetTokenTooMuchFastRequests`.
+
+Both extend `PasswordResetRequestException`. The message never says how long to wait, to disclose nothing.
+
+## Cleaning the old tokens
+
+A used token is deleted by `handleReset()`. The expired ones stay until `PasswordManager::cleanExpiredTokens()` deletes those expired longer ago than `lifespan` (see [Configuration](configuration.md)); it returns how many it deleted. Call it from a scheduled job, for example a command run by a cron:
+
+```php
+#[AsCommand('app:password-reset:clean')]
+final class CleanPasswordResetTokensCommand extends Command
+{
+    public function __construct(private readonly PasswordManager $passwordManager)
+    {
+        parent::__construct();
+    }
+
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $output->writeln(sprintf('%d tokens deleted.', $this->passwordManager->cleanExpiredTokens()));
+
+        return self::SUCCESS;
+    }
+}
+```

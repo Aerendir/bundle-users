@@ -1,0 +1,82 @@
+# The users manager
+
+`UsersManager` creates and loads the users of one provider of `security.yaml`. The bundle creates one for each `entity` provider and collects them in `UsersManagerRegistry`.
+
+The manager never flushes the entity manager: the controller or the command that uses it decides when to save.
+
+## Getting a manager
+
+With a single provider, inject `UsersManagerInterface`:
+
+```php
+use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerInterface;
+
+final class RegistrationController
+{
+    public function __construct(private readonly UsersManagerInterface $usersManager)
+    {
+    }
+}
+```
+
+With more providers, inject `UsersManagerRegistry` and ask for the provider by its name:
+
+```php
+use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
+
+$manager = $usersManagerRegistry->getManager('admins');
+```
+
+`getManager()` without a name works only when there is one provider; otherwise it throws `UsersManagerException`, which also says which providers exist. `hasProvider()` and `getManagers()` tell which ones are there.
+
+## Creating a user
+
+```php
+$user = $usersManager->create('jane@example.com', 'a-strong-password');
+$entityManager->flush();
+```
+
+`create(string|\Stringable $unique, ?string $pass = null)`:
+
+1. instantiates the user class of the provider;
+2. writes `$unique` in the provider's property (`email` above) through PropertyAccess, as it is: a value object that is `\Stringable`, such as an `Email`, reaches the user's setter unchanged;
+3. when `$pass` is given, sets it as the plain password, which is hashed at flush (see [Passwords](password.md)); without it the user has no password, for example because it signs in some other way;
+4. dispatches `UserCreatedEvent`;
+5. persists the user, unless a listener stopped the event's propagation.
+
+It throws `UserClassMustImplementUserInterface` when the class is not a user, and `UserClassMustImplementHasPlainPasswordInterface` when a password is given to a user without a plain password.
+
+### Deciding yourself whether to persist
+
+```php
+use SerendipityHQ\Bundle\UsersBundle\Event\UserCreatedEvent;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+
+#[AsEventListener]
+final class OnlyInvitedUsers
+{
+    public function __invoke(UserCreatedEvent $event): void
+    {
+        if (false === $this->isInvited($event->getUser())) {
+            // The manager returns the user, but does not persist it.
+            $event->stopPropagation();
+        }
+    }
+}
+```
+
+## Loading a user
+
+```php
+$user = $usersManager->load('jane@example.com'); // null when there is none
+```
+
+`load(string|\Stringable $primaryProperty)` looks the user up by the provider's property, passing the value as it is: the mapping of the property decides how it is compared.
+
+## Roles
+
+`addRoles()` and `removeRoles()` are described in [Roles](roles.md).
+
+## Telling the app what changed
+
+`updated(UserInterface $user)` dispatches `UserUpdatedEvent`, `passwordChanged(UserInterface $user)` dispatches `UserPasswordChangedEvent`: call them where the app changes a user, so its listeners know. See [Events](events.md).

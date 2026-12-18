@@ -1,0 +1,108 @@
+# The user entity
+
+A user of the app is a Doctrine entity that implements Symfony's `UserInterface`. Each interface of the bundle it also implements turns on a feature; each has a trait that implements it.
+
+| Interface | Trait | Enables |
+|---|---|---|
+| `HasPlainPasswordInterface` | `HasPlainPasswordTrait` | Automatic hashing of the password, creating users with a password, changing and resetting it. |
+| `HasRolesInterface` | — | Adding and removing roles with the manager and the commands. |
+| `HasActivationInterface` | `HasActivationTrait` | `shq:user:activate` and `shq:user:deactivate`. |
+
+All of them are in the namespace `SerendipityHQ\Bundle\UsersBundle\Model\Property`.
+
+## `HasPlainPasswordInterface`
+
+It extends Symfony's `PasswordAuthenticatedUserInterface` and adds `getPlainPassword()`, `setPlainPassword()` and `setPassword()`. `HasPlainPasswordTrait` adds the property `plainPassword`, which is not mapped: it lives only in memory.
+
+When the entity is flushed with a plain password set, the bundle hashes it and sets the result with `setPassword()`: see [Passwords](password.md). The bundle never calls `eraseCredentials()`: clearing the plain password is the app's job, after it no longer needs it.
+
+## `HasRolesInterface`
+
+It asks for `getRoles()`, from `UserInterface`, and `setRoles(array $roles)`. There is no trait: the roles are usually a JSON column, as in the example below. See [Roles](roles.md).
+
+## `HasActivationInterface`
+
+It asks for `activate(bool $activate = true)` and `isActive()`. `HasActivationTrait` maps a boolean column `active`, `false` by default, and adds `deactivate()`.
+
+The bundle only stores the flag: it does not read it at login.
+
+## A complete example
+
+```php
+// src/Entity/User.php
+namespace App\Entity;
+
+use Doctrine\ORM\Mapping as ORM;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationTrait;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordTrait;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasRolesInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
+
+#[ORM\Entity]
+#[ORM\Table(name: 'users')]
+class User implements UserInterface, HasPlainPasswordInterface, HasRolesInterface, HasActivationInterface
+{
+    use HasPlainPasswordTrait;
+    use HasActivationTrait;
+
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(length: 180, unique: true)]
+    private string $email;
+
+    /** @var list<string> */
+    #[ORM\Column]
+    private array $roles = [];
+
+    #[ORM\Column]
+    private ?string $password = null;
+
+    public function getEmail(): string
+    {
+        return $this->email;
+    }
+
+    // The bundle's UsersManager sets the unique through this setter.
+    public function setEmail(string $email): void
+    {
+        $this->email = $email;
+    }
+
+    public function getUserIdentifier(): string
+    {
+        return $this->email;
+    }
+
+    public function getRoles(): array
+    {
+        return array_values(array_unique([...$this->roles, 'ROLE_USER']));
+    }
+
+    public function setRoles(array $roles): void
+    {
+        $this->roles = $roles;
+    }
+
+    public function getPassword(): ?string
+    {
+        return $this->password;
+    }
+
+    public function setPassword(string $password): void
+    {
+        $this->password = $password;
+    }
+
+    public function eraseCredentials(): void
+    {
+        $this->plainPassword = null;
+    }
+}
+```
+
+The property named in `security.yaml` (`email` here) needs a setter: the [users manager](users-manager.md) writes it through Symfony's PropertyAccess when it creates a user.
