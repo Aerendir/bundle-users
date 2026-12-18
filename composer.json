@@ -62,6 +62,10 @@
         "symfony/yaml": "^6.4 || ^7.4 || ^8.0",
         "zenstruck/foundry": "^2.9"
     },
+    "suggest": {
+        "symfony/mime": "To build the emails of the bundle with EmailConfirmationEmailFactory (with egulias/email-validator).",
+        "symfony/twig-bridge": "To build the emails of the bundle with EmailConfirmationEmailFactory (with symfony/mime and twig/twig)."
+    },
     "autoload": {
         "psr-4": {
             "SerendipityHQ\\Bundle\\UsersBundle\\": "src"
@@ -211,9 +215,5 @@
             "@val:phpcs",
             "@val:cn"
         ]
-    },
-    "suggest": {
-        "symfony/twig-bridge": "To build the emails of the bundle with EmailConfirmationEmailFactory (with symfony/mime and twig/twig).",
-        "symfony/mime": "To build the emails of the bundle with EmailConfirmationEmailFactory (with egulias/email-validator)."
     }
 }
