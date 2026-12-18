@@ -74,12 +74,16 @@ final class CreateAdminCommand extends Command
 
 ## `shq:user:activate` and `shq:user:deactivate`
 
-The user class must implement `HasActivationInterface`.
+The user class must implement `HasActivationInterface`. The commands apply the transitions of the [activation](activation.md) state machine and save the user; when the user is already in the state asked, they say so and change nothing.
 
 ```console
 $ bin/console shq:user:deactivate jane@example.com
 
  [OK] User jane@example.com deactivated.
+
+$ bin/console shq:user:deactivate jane@example.com
+
+ [WARNING] User jane@example.com is already deactivated.
 ```
 
 ## `shq:user:role:add` and `shq:user:role:rem`

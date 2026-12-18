@@ -12,6 +12,7 @@ It offers tools, and takes no decision for the app: it never flushes the entity 
 - [The users manager](users-manager.md): creating and loading users from code, with one or more providers.
 - [Commands](commands.md): the console commands, and how to extend them.
 - [Roles](roles.md): adding and removing roles, and the rules a role name follows.
+- [Activation](activation.md): activating and deactivating users, and refusing the login of a deactivated one.
 - [Passwords](password.md): how passwords are hashed, and how a user changes its own.
 - [Password reset](password-reset.md): the whole flow to reset a forgotten password.
 - [Events](events.md): every event the bundle dispatches, and when.
