@@ -43,10 +43,11 @@ final class UserPasswordRenewalStatusChecker implements UserCheckerInterface
             return;
         }
 
-        $exception = PasswordRenewal::PLACE_RENEWAL_FORCED === $user->getPasswordRenewalState() ? new PasswordRenewalForced() : new PasswordExpired();
-        $exception->setUser($user);
+        if (PasswordRenewal::PLACE_RENEWAL_FORCED === $user->getPasswordRenewalState()) {
+            throw new PasswordRenewalForced($user);
+        }
 
-        throw $exception;
+        throw new PasswordExpired($user);
     }
 
     #[\Override]

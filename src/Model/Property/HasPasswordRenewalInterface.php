@@ -22,10 +22,7 @@ interface HasPasswordRenewalInterface
 {
     public function getPasswordRenewalState(): string;
 
-    /**
-     * @param array<array-key, mixed> $context
-     */
-    public function setPasswordRenewalState(string $passwordRenewalState, array $context = []): void;
+    public function setPasswordRenewalState(string $passwordRenewalState): void;
 
     /**
      * When the password was set or last changed: null only for a user that never had one.

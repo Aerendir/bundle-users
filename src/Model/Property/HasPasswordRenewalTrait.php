@@ -36,10 +36,7 @@ trait HasPasswordRenewalTrait
         return $this->passwordRenewalState;
     }
 
-    /**
-     * @param array<array-key, mixed> $context
-     */
-    public function setPasswordRenewalState(string $passwordRenewalState, array $context = []): void
+    public function setPasswordRenewalState(string $passwordRenewalState): void
     {
         $this->passwordRenewalState = $passwordRenewalState;
     }
