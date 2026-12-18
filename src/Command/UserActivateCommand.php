@@ -14,7 +14,9 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
+use SerendipityHQ\Bundle\UsersBundle\Manager\ActivationManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -24,9 +26,9 @@ final class UserActivateCommand extends AbstractUserActivationCommand
 {
     protected static string $title = 'Activate user';
 
-    public function __construct(EntityManagerInterface $entityManager, UsersManagerRegistry $usersManagerRegistry)
+    public function __construct(EntityManagerInterface $entityManager, UsersManagerRegistry $usersManagerRegistry, ActivationManager $activationManager)
     {
-        parent::__construct($entityManager, $usersManagerRegistry);
+        parent::__construct($entityManager, $usersManagerRegistry, $activationManager);
     }
 
     protected function configure(): void
@@ -46,12 +48,22 @@ EOT);
             return (int) $initialized;
         }
 
-        $this->user->activate();
+        if ( ! $this->user instanceof HasActivationInterface) {
+            return self::FAILURE;
+        }
+
+        $canActivate = $this->activationManager->canActivate($this->user);
+        if (false === $canActivate) {
+            $this->io->warning(sprintf('User %s is already activated.', $this->unique));
+
+            return self::SUCCESS;
+        }
+
+        $this->activationManager->activate($this->user);
         $this->entityManager->flush();
 
-        $message = sprintf('User %s activated.', $this->unique);
-        $this->io->success($message);
+        $this->io->success(sprintf('User %s activated.', $this->unique));
 
-        return (int) self::SUCCESS;
+        return self::SUCCESS;
     }
 }

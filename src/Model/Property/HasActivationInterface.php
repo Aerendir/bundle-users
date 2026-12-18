@@ -14,11 +14,15 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Model\Property;
 
 /**
- * This trait MUST be implemented by all UserInterface in the app to use activation.
+ * A user whose activation is tracked by the state machine `shq_users_activation`.
+ *
+ * Change the state through the state machine, never by setting it: the setter is for its marking store.
  */
 interface HasActivationInterface
 {
-    public function activate(bool $activate = true): void;
+    public function getActivationState(): string;
+
+    public function setActivationState(string $activationState): void;
 
     public function isActive(): bool;
 }

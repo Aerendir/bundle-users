@@ -14,3 +14,7 @@ services:
         tags: ['console.command']
     SerendipityHQ\Bundle\UsersBundle\Command\RoleRemCommand:
         tags: ['console.command']
+    SerendipityHQ\Bundle\UsersBundle\Security\UserActivationStatusChecker: ~
+    SerendipityHQ\Bundle\UsersBundle\Manager\ActivationManager:
+        arguments:
+            $activation: '@state_machine.shq_users_activation'

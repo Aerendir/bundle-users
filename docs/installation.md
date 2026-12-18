@@ -5,6 +5,7 @@
 - PHP 8.2 or later.
 - Symfony 6.4, 7.4 or 8.
 - Doctrine ORM 2.7 or later.
+- Symfony's Workflow component, installed with the bundle: the states of a user are its state machines.
 - An app whose users are Doctrine entities, read by an `entity` user provider of Symfony's security.
 
 ## Install the package

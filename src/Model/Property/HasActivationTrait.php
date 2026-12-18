@@ -15,27 +15,28 @@ namespace SerendipityHQ\Bundle\UsersBundle\Model\Property;
 
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use SerendipityHQ\Bundle\UsersBundle\Workflow\Activation;
 
 /**
- * @suppress PhanUnreferencedClass
+ * Implements HasActivationInterface: a new user is active.
  */
 trait HasActivationTrait
 {
-    #[ORM\Column(type: Types::BOOLEAN)]
-    private bool $active = false;
+    #[ORM\Column(type: Types::STRING, length: 20)]
+    private string $activationState = Activation::PLACE_ACTIVE;
 
-    public function activate(bool $activate = true): void
+    public function getActivationState(): string
     {
-        $this->active = $activate;
+        return $this->activationState;
+    }
+
+    public function setActivationState(string $activationState): void
+    {
+        $this->activationState = $activationState;
     }
 
     public function isActive(): bool
     {
-        return $this->active;
-    }
-
-    public function deactivate(): void
-    {
-        $this->activate(false);
+        return Activation::PLACE_ACTIVE === $this->activationState;
     }
 }
