@@ -9,6 +9,8 @@ Every command takes the user's unique (the value of the provider's property) and
 | `shq:user:deactivate` | `<unique>` | Deactivates the user. |
 | `shq:user:role:add` | `<unique> <roles>...` | Adds one or more roles to the user. |
 | `shq:user:role:rem` | `<unique> <roles>...` | Removes one or more roles from the user. |
+| `shq:user:password:expire` | — | Expires the passwords older than `shq_users.password.max_age`. |
+| `shq:user:password:force-renew` | — | Asks every user to renew its password. |
 
 The commands save the user themselves: they are the ones that receive the input.
 
@@ -94,4 +96,29 @@ The user class must implement `HasRolesInterface`. Each role must follow the rul
 $ bin/console shq:user:role:add jane@example.com ROLE_ADMIN ROLE_EDITOR
 
  [OK] Roles added to user jane@example.com.
+```
+
+## `shq:user:password:expire` and `shq:user:password:force-renew`
+
+They act on every user at once, so they take no unique. See [Password renewal](password-renewal.md).
+
+- `shq:user:password:expire` expires the valid passwords older than `shq_users.password.max_age`. **Run it from a cron**, for example once a day: passwords do not expire by themselves, only when this command finds them.
+- `shq:user:password:force-renew` asks every user to renew its password, whatever its age: for example after a data breach. Run it by hand, when it is needed.
+
+| Option | What it does |
+|---|---|
+| `-g`, `--grace` | How long the users can still log in, as a relative date format (`+7 days`). Without it, they cannot log in until they renew their password. |
+| `-a`, `--notify` | Dispatches `PasswordRenewalRequestedEvent` for each user: the app sends the email, to the address it chooses. |
+| `--locale` | The locale of the email, `en` by default, passed to the event. |
+| `--url` | The page of the app where the password is renewed, passed to the event. |
+
+```
+# crontab
+0 3 * * * cd /srv/app && bin/console shq:user:password:expire -g "+7 days" -a --url=https://acme.example/password/renew
+```
+
+```console
+$ bin/console shq:user:password:force-renew -a
+
+ [OK] 1250 users have to renew their password.
 ```

@@ -15,11 +15,12 @@ namespace SerendipityHQ\Bundle\UsersBundle\Doctrine;
 
 use SerendipityHQ\Bundle\UsersBundle\Exception\UserClassMustImplementHasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
- * Encodes the password of the user if required.
+ * Encodes the password of the user if required, and records when it changed.
  *
  * This is implemented as a lazy listener, so the overhead on the app is practically null.
  *
@@ -46,5 +47,9 @@ final class UserEncodePasswordListener
         $encodedPassword = $this->passwordManager->getPasswordHelper()->encodePlainPassword($user);
 
         $user->setPassword($encodedPassword);
+
+        if ($user instanceof HasPasswordRenewalInterface) {
+            $user->setPasswordChangedAt(new \DateTimeImmutable());
+        }
     }
 }
