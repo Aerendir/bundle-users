@@ -32,10 +32,7 @@ final class UserEmailConfirmationStatusChecker implements UserCheckerInterface
     public function checkPreAuth(UserInterface $user): void
     {
         if ($user instanceof HasEmailConfirmationInterface && false === $user->isEmailConfirmed()) {
-            $exception = new EmailNotConfirmed();
-            $exception->setUser($user);
-
-            throw $exception;
+            throw new EmailNotConfirmed($user);
         }
     }
 

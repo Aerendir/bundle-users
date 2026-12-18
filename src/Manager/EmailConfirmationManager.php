@@ -14,8 +14,11 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Manager;
 
 use Doctrine\ORM\EntityManagerInterface;
+use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenExpired;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
+use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasEmailConfirmationInterface;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenDecoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\EmailConfirmation;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
@@ -37,6 +40,7 @@ final class EmailConfirmationManager
     public function __construct(
         private readonly WorkflowInterface $emailConfirmation,
         private readonly EmailConfirmationTokenGenerator $tokenGenerator,
+        private readonly EmailConfirmationTokenDecoder $tokenDecoder,
         private readonly EntityManagerInterface $entityManager,
         private readonly PropertyAccessorInterface $propertyAccessor,
         private readonly string $secUserClass,
@@ -55,11 +59,12 @@ final class EmailConfirmationManager
     }
 
     /**
-     * The email a token confirms, for the app to check it still belongs to its user.
+     * Reads a token without checking it: for example, the email it confirms, for the app to check it still belongs to
+     * its user.
      */
-    public function readEmail(string $token): string
+    public function readToken(string $token): EmailConfirmationToken
     {
-        return $this->tokenGenerator->readEmail($token);
+        return $this->tokenDecoder->decode($token);
     }
 
     public function canConfirm(HasEmailConfirmationInterface $user): bool
@@ -80,14 +85,18 @@ final class EmailConfirmationManager
      */
     public function confirmWithToken(string $token, ?\DateTimeImmutable $now = null): HasEmailConfirmationInterface
     {
-        $unique = $this->tokenGenerator->readUnique($token, $now ?? new \DateTimeImmutable());
-        $user   = $this->entityManager->getRepository($this->secUserClass)->findOneBy([$this->secUserProperty => $unique]);
+        $decoded = $this->tokenDecoder->decode($token);
+        if ($decoded->isExpired($now ?? new \DateTimeImmutable())) {
+            throw new EmailConfirmationTokenExpired('The token of the email confirmation is expired.');
+        }
+
+        $user = $this->entityManager->getRepository($this->secUserClass)->findOneBy([$this->secUserProperty => $decoded->getUnique()]);
 
         if ( ! $user instanceof HasEmailConfirmationInterface || false === $this->canConfirm($user)) {
             throw new EmailConfirmationTokenInvalid('The token of the email confirmation is not valid.');
         }
 
-        $this->tokenGenerator->verify($token, $user->getEmailConfirmationState());
+        $this->tokenGenerator->verify($decoded, $user->getEmailConfirmationState());
         $this->confirm($user);
 
         return $user;

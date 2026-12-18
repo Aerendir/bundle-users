@@ -22,10 +22,7 @@ interface HasEmailConfirmationInterface
 {
     public function getEmailConfirmationState(): string;
 
-    /**
-     * @param array<array-key, mixed> $context
-     */
-    public function setEmailConfirmationState(string $emailConfirmationState, array $context = []): void;
+    public function setEmailConfirmationState(string $emailConfirmationState): void;
 
     public function isEmailConfirmed(): bool;
 }

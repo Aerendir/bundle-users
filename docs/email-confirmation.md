@@ -50,7 +50,7 @@ public function confirm(string $token): Response
     }
 
     // The token says which email it confirms: check it is still the user's.
-    $email = $this->emailConfirmationManager->readEmail($token);
+    $email = $this->emailConfirmationManager->readToken($token)->getEmail();
 
     $this->entityManager->flush();
 
@@ -58,7 +58,11 @@ public function confirm(string $token): Response
 }
 ```
 
-The token stops working once the email is confirmed, and when it expires. Whether the email of the token still belongs to its user is for the app to check, with `readEmail($token)`: the bundle does not know where the app keeps the emails of a user.
+The token stops working once the email is confirmed, and when it expires. Whether the email of the token still belongs to its user is for the app to check: the bundle does not know where the app keeps the emails of a user.
+
+### Reading a token
+
+`readToken($token)` returns an `EmailConfirmationToken` with what the token carries — `getUnique()`, `getEmail()`, `getExpiresAt()`, `isExpired($now)` — without checking its expiry nor its signature: reading a token is not trusting it. `EmailConfirmationTokenDecoder`, a service of its own, does the decoding, and has the values checked by `EmailConfirmationTokenValidator` (a user, a valid email, a signature): an app can inject the decoder to read tokens for its own needs, and replace the validator to check more.
 
 ### Confirming without a token
 

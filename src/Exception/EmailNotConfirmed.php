@@ -14,10 +14,16 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Exception;
 
 use Symfony\Component\Security\Core\Exception\AccountStatusException;
+use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
  * Thrown at login when the user has not confirmed its email yet.
  */
 final class EmailNotConfirmed extends AccountStatusException
 {
+    public function __construct(UserInterface $user)
+    {
+        parent::__construct();
+        $this->setUser($user);
+    }
 }

@@ -24,7 +24,9 @@ use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenDecoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenValidator;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordResetTokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\Activation;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\EmailConfirmation;
@@ -115,6 +117,12 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $emailConfirmationTokenGeneratorDefinition = new Definition(EmailConfirmationTokenGenerator::class, [$appSecret]);
         $containerBuilder->setDefinition(EmailConfirmationTokenGenerator::class, $emailConfirmationTokenGeneratorDefinition);
 
+        $emailConfirmationTokenValidatorDefinition = new Definition(EmailConfirmationTokenValidator::class);
+        $containerBuilder->setDefinition(EmailConfirmationTokenValidator::class, $emailConfirmationTokenValidatorDefinition);
+
+        $emailConfirmationTokenDecoderDefinition = new Definition(EmailConfirmationTokenDecoder::class, [new Reference(EmailConfirmationTokenValidator::class)]);
+        $containerBuilder->setDefinition(EmailConfirmationTokenDecoder::class, $emailConfirmationTokenDecoderDefinition)->setPublic(true);
+
         $managerRegistryDefinition = new Definition(UsersManagerRegistry::class);
         $containerBuilder->setDefinition(UsersManagerRegistry::class, $managerRegistryDefinition);
 
@@ -133,6 +141,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $emailConfirmationManagerDefinition = new Definition(EmailConfirmationManager::class, [
                 new Reference('state_machine.' . EmailConfirmation::NAME),
                 $emailConfirmationTokenGeneratorDefinition,
+                new Reference(EmailConfirmationTokenDecoder::class),
                 $entityManagerReference,
                 $propertyAccessorReference,
                 $secUserClass,

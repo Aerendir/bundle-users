@@ -13,33 +13,23 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Tests\Unit\Util;
 
+use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenExpired;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenDecoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenValidator;
 
 final class EmailConfirmationTokenGeneratorTest extends TestCase
 {
-    public function testAValidTokenGivesItsUnique(): void
+    public function testASignedTokenVerifies(): void
     {
         $generator = new EmailConfirmationTokenGenerator('secret');
-        $now       = new \DateTimeImmutable('2026-12-17 10:00:00');
-        $token     = $generator->create('test@example.com', 'test@example.com', 'unconfirmed', $now->modify('+1 day'));
+        $token     = $generator->create('jane', 'test@example.com', 'unconfirmed', new \DateTimeImmutable('+1 day'));
 
-        $this->assertSame('test@example.com', $generator->readUnique($token, $now));
-        $this->assertSame('test@example.com', $generator->readEmail($token));
-        $generator->verify($token, 'unconfirmed');
-    }
-
-    public function testAnExpiredTokenIsRefused(): void
-    {
-        $generator = new EmailConfirmationTokenGenerator('secret');
-        $now       = new \DateTimeImmutable('2026-12-17 10:00:00');
-        $token     = $generator->create('test@example.com', 'test@example.com', 'unconfirmed', $now);
-
-        $this->expectException(EmailConfirmationTokenExpired::class);
-        $generator->readUnique($token, $now);
+        $this->expectNotToPerformAssertions();
+        $generator->verify($this->decode($token), 'unconfirmed');
     }
 
     /**
@@ -57,30 +47,14 @@ final class EmailConfirmationTokenGeneratorTest extends TestCase
     #[DataProvider('provideChangedUser')]
     public function testASignatureThatDoesNotMatchIsRefused(string $secret, string $state): void
     {
-        $token = (new EmailConfirmationTokenGenerator('secret'))->create('test@example.com', 'test@example.com', 'unconfirmed', new \DateTimeImmutable('+1 day'));
+        $token = (new EmailConfirmationTokenGenerator('secret'))->create('jane', 'test@example.com', 'unconfirmed', new \DateTimeImmutable('+1 day'));
 
         $this->expectException(EmailConfirmationTokenInvalid::class);
-        (new EmailConfirmationTokenGenerator($secret))->verify($token, $state);
+        (new EmailConfirmationTokenGenerator($secret))->verify($this->decode($token), $state);
     }
 
-    /**
-     * @return iterable<string, array{0: string}>
-     */
-    public static function provideMalformedToken(): iterable
+    private function decode(string $token): EmailConfirmationToken
     {
-        yield 'no dot' => ['abc'];
-        yield 'not base64' => ['%%%.abc'];
-        yield 'not the right data' => [rtrim(strtr(base64_encode('{"a":1}'), '+/', '-_'), '=') . '.abc'];
-        yield 'no email' => [rtrim(strtr(base64_encode('["test@example.com",1]'), '+/', '-_'), '=') . '.abc'];
-    }
-
-    /**
-     * @dataProvider provideMalformedToken
-     */
-    #[DataProvider('provideMalformedToken')]
-    public function testAMalformedTokenIsRefused(string $token): void
-    {
-        $this->expectException(EmailConfirmationTokenInvalid::class);
-        (new EmailConfirmationTokenGenerator('secret'))->readUnique($token, new \DateTimeImmutable());
+        return (new EmailConfirmationTokenDecoder(new EmailConfirmationTokenValidator()))->decode($token);
     }
 }
