@@ -17,6 +17,7 @@ use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\DependencyInjection\Configuration;
 use SerendipityHQ\Bundle\UsersBundle\DependencyInjection\SHQUsersExtension;
 use SerendipityHQ\Bundle\UsersBundle\Doctrine\UserEncodePasswordListener;
+use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
@@ -110,10 +111,12 @@ final class SHQUsersExtensionTest extends TestCase
         self::assertTrue($this->container->hasDefinition('shq_users.managers.main'));
 
         $managerDefinition = $this->container->getDefinition('shq_users.managers.main');
-        self::assertSame(UsersManagerRegistry::class, $managerDefinition->getClass());
+        self::assertSame(UsersManager::class, $managerDefinition->getClass());
 
-        // When only one provider, UsersManagerInterface should be an alias/definition to the manager
-        self::assertTrue($this->container->hasDefinition(UsersManagerInterface::class));
+        // With a single provider, UsersManagerInterface is its manager.
+        self::assertTrue($this->container->hasAlias(UsersManagerInterface::class));
+        self::assertSame('shq_users.managers.main', (string) $this->container->getAlias(UsersManagerInterface::class));
+        self::assertSame('shq_users.managers.main', (string) $this->container->getAlias(UsersManagerInterface::class . ' $mainManager'));
     }
 
     public function testLoadWithMultipleProviders(): void
@@ -138,8 +141,13 @@ final class SHQUsersExtensionTest extends TestCase
         self::assertTrue($this->container->hasDefinition('shq_users.managers.main'));
         self::assertTrue($this->container->hasDefinition('shq_users.managers.other'));
 
-        // When multiple providers, UsersManagerInterface should NOT be defined
+        self::assertSame(UsersManager::class, $this->container->getDefinition('shq_users.managers.other')->getClass());
+
+        // With more providers, UsersManagerInterface is not defined: each manager is autowired by the name of the argument.
         self::assertFalse($this->container->hasDefinition(UsersManagerInterface::class));
+        self::assertFalse($this->container->hasAlias(UsersManagerInterface::class));
+        self::assertSame('shq_users.managers.main', (string) $this->container->getAlias(UsersManagerInterface::class . ' $mainManager'));
+        self::assertSame('shq_users.managers.other', (string) $this->container->getAlias(UsersManagerInterface::class . ' $otherManager'));
     }
 
     public function testLoadWithHasPlainPasswordInterface(): void

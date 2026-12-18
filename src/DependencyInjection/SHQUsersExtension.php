@@ -137,18 +137,21 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $managerRegistryDefinition = new Definition(UsersManagerRegistry::class);
         $containerBuilder->setDefinition(UsersManagerRegistry::class, $managerRegistryDefinition);
 
-        /** @var string $provider */
-        foreach ($config[Configuration::SECURITY_PROVIDERS] as $provider => $providerConfig) {
-            /** @var string $secUserClass */
+        /** @var array<string, array{class: string, property: string}> $providers */
+        $providers = $config[Configuration::SECURITY_PROVIDERS];
+
+        foreach ($providers as $provider => $providerConfig) {
             $secUserClass = $providerConfig[Configuration::SECURITY_PROVIDERS_ENTITY_CLASS];
 
-            /** @var string $secUserProperty */
             $secUserProperty = $providerConfig[Configuration::SECURITY_PROVIDERS_ENTITY_PROPERTY];
 
             $manager           = 'shq_users.managers.' . $provider;
             $managerDefinition = new Definition(UsersManager::class, [$provider, $secUserClass, $secUserProperty, $dispatcherReference, $entityManagerReference, $propertyAccessorReference]);
-            $containerBuilder->setDefinition($manager, $managerRegistryDefinition);
-            $managerRegistryDefinition->addMethodCall('addManager', [$provider, $managerDefinition]);
+            $containerBuilder->setDefinition($manager, $managerDefinition);
+            $managerRegistryDefinition->addMethodCall('addManager', [$provider, new Reference($manager)]);
+
+            // Autowires the manager of a provider by the name of the argument: UsersManagerInterface $adminsManager.
+            $containerBuilder->registerAliasForArgument($manager, UsersManagerInterface::class, $provider . 'Manager');
 
             // One generator and one validator per provider, as the property holding the unique belongs to the provider: an app decorates them by these ids.
             $emailConfirmationTokenGenerator           = 'shq_users.email_confirmation.token_generator.' . $provider;
@@ -206,8 +209,9 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             }
         }
 
-        if (isset($manager) && \is_string($manager) && isset($managerDefinition) && $managerDefinition instanceof Definition && 1 === (\is_countable($config[Configuration::SECURITY_PROVIDERS]) ? \count($config[Configuration::SECURITY_PROVIDERS]) : 0)) {
-            $containerBuilder->setDefinition(UsersManagerInterface::class, $managerDefinition)->setPublic(true);
+        // With a single provider, UsersManagerInterface is its manager.
+        if (1 === \count($providers)) {
+            $containerBuilder->setAlias(UsersManagerInterface::class, 'shq_users.managers.' . array_key_first($providers))->setPublic(true);
         }
     }
 }
