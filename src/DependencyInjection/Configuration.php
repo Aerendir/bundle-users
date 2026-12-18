@@ -28,8 +28,6 @@ final class Configuration implements ConfigurationInterface
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN                           = 'lifespan';
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_AMOUNT_OF                 = 'amount_of';
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_UNIT                      = 'unit';
-    public const BUNDLE_CONFIG_MAILER                                        = 'mailer';
-    public const BUNDLE_CONFIG_MAILER_FROM                                   = 'from';
     public const BUNDLE_CONFIG_EMAIL_CONFIRMATION                            = 'email_confirmation';
     public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN                   = 'lifespan';
     public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE              = 'text_template';
@@ -88,15 +86,6 @@ final class Configuration implements ConfigurationInterface
                         ->end()
                     ->end()
                 ->end()
-                ->arrayNode(self::BUNDLE_CONFIG_MAILER)
-                    ->addDefaultsIfNotSet()
-                    ->children()
-                        ->scalarNode(self::BUNDLE_CONFIG_MAILER_FROM)
-                            ->info('The sender of the emails of the bundle. Required only to send them.')
-                            ->defaultNull()
-                        ->end()
-                    ->end()
-                ->end()
                 ->arrayNode(self::BUNDLE_CONFIG_EMAIL_CONFIRMATION)
                     ->addDefaultsIfNotSet()
                     ->children()
@@ -105,11 +94,11 @@ final class Configuration implements ConfigurationInterface
                             ->defaultValue('+1 day')
                         ->end()
                         ->scalarNode(self::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE)
-                            ->info('The Twig template of the text part of the confirmation email; null for none.')
+                            ->info('The Twig template of the text part of the email EmailConfirmationEmailFactory builds; null for none.')
                             ->defaultValue('@SHQUsers/email/email_confirmation.txt.twig')
                         ->end()
                         ->scalarNode(self::BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE)
-                            ->info('The Twig template of the HTML part of the confirmation email; null for none.')
+                            ->info('The Twig template of the HTML part of the email EmailConfirmationEmailFactory builds; null for none.')
                             ->defaultNull()
                         ->end()
                     ->end()

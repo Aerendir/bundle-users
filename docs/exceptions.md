@@ -23,7 +23,6 @@ Every exception of the bundle extends `UsersException`, so an app can catch them
     - `EmailConfirmationException`
         - `EmailConfirmationTokenInvalid` — the token is malformed, not signed by this app, of no user, or its email is already confirmed.
         - `EmailConfirmationTokenExpired`
-    - `MailerSenderNotConfigured` — an email was to be sent, but `shq_users.mailer.from` is not set.
     - `RolesException`
         - `RoleInvalidException` — `getRole()` and `getErrors()` say which role and why.
 

@@ -66,7 +66,6 @@ final class SHQBundleUsersTestKernel extends BaseKernel
             'validation'           => ['enabled' => true],
             'property_access'      => ['enabled' => true],
             'csrf_protection'      => ['enabled' => false],
-            'mailer'               => ['dsn' => 'null://null'],
         ]);
 
         $container->loadFromExtension('twig', [
@@ -122,10 +121,6 @@ final class SHQBundleUsersTestKernel extends BaseKernel
         $container->loadFromExtension('doctrine', [
             'dbal' => ['url' => 'sqlite:///%kernel.project_dir%/var/data.db'],
             'orm'  => $ormConfig,
-        ]);
-
-        $container->loadFromExtension('shq_users', [
-            'mailer' => ['from' => 'noreply@example.com'],
         ]);
 
         $zenstruckFoundryConfig = [];

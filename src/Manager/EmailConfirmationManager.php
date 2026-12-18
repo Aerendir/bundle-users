@@ -15,7 +15,6 @@ namespace SerendipityHQ\Bundle\UsersBundle\Manager;
 
 use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
-use SerendipityHQ\Bundle\UsersBundle\Mailer\UsersMailer;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasEmailConfirmationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\EmailConfirmation;
@@ -23,7 +22,8 @@ use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
 
 /**
- * Creates the token of an email confirmation, sends it, and applies the transition of the state machine.
+ * Creates the token of an email confirmation and applies the transition of the state machine: the app builds the link and
+ * sends it, for example with `EmailConfirmationEmailFactory`.
  *
  * It does not flush: whoever handles the input (a controller, a command) saves the user.
  *
@@ -37,14 +37,11 @@ final class EmailConfirmationManager
     public function __construct(
         private readonly WorkflowInterface $emailConfirmation,
         private readonly EmailConfirmationTokenGenerator $tokenGenerator,
-        private readonly UsersMailer $mailer,
         private readonly EntityManagerInterface $entityManager,
         private readonly PropertyAccessorInterface $propertyAccessor,
         private readonly string $secUserClass,
         private readonly string $secUserProperty,
         private readonly string $lifespan,
-        private readonly ?string $textTemplate,
-        private readonly ?string $htmlTemplate,
     ) {}
 
     /**
@@ -63,14 +60,6 @@ final class EmailConfirmationManager
     public function readEmail(string $token): string
     {
         return $this->tokenGenerator->readEmail($token);
-    }
-
-    /**
-     * Sends the email with the link: the app builds the link, with the token from `createToken()`.
-     */
-    public function sendConfirmationEmail(string $email, string $confirmationUrl, string $locale = 'en'): void
-    {
-        $this->mailer->send($email, 'email_confirmation.subject', $this->textTemplate, $this->htmlTemplate, ['url' => $confirmationUrl], $locale);
     }
 
     public function canConfirm(HasEmailConfirmationInterface $user): bool

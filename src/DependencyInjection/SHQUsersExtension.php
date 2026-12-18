@@ -15,9 +15,9 @@ namespace SerendipityHQ\Bundle\UsersBundle\DependencyInjection;
 
 use Doctrine\ORM\Events;
 use SerendipityHQ\Bundle\UsersBundle\Doctrine\UserEncodePasswordListener;
+use SerendipityHQ\Bundle\UsersBundle\Email\EmailConfirmationEmailFactory;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordHelper;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
-use SerendipityHQ\Bundle\UsersBundle\Mailer\UsersMailer;
 use SerendipityHQ\Bundle\UsersBundle\Manager\EmailConfirmationManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManager;
@@ -28,6 +28,7 @@ use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordResetTokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\Activation;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\EmailConfirmation;
+use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -36,6 +37,7 @@ use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpKernel\DependencyInjection\Extension;
+use Symfony\Component\Mime\Email;
 
 final class SHQUsersExtension extends Extension implements PrependExtensionInterface
 {
@@ -98,18 +100,17 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $userPasswordHasherFactoryReference = new Reference('security.password_hasher_factory');
         $sessionReference                   = new Reference('request_stack');
 
-        /** @var array{from: string|null} $mailerConfig */
-        $mailerConfig = $config[Configuration::BUNDLE_CONFIG_MAILER];
-        $mailerFrom   = $mailerConfig[Configuration::BUNDLE_CONFIG_MAILER_FROM];
-
         /** @var array{lifespan: string, text_template: string|null, html_template: string|null} $emailConfirmationConfig */
         $emailConfirmationConfig       = $config[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION];
         $emailConfirmationLifespan     = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN];
         $emailConfirmationTextTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE];
         $emailConfirmationHtmlTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE];
 
-        $usersMailerDefinition = new Definition(UsersMailer::class, [new Reference('mailer.mailer', ContainerInterface::NULL_ON_INVALID_REFERENCE), new Reference('translator', ContainerInterface::NULL_ON_INVALID_REFERENCE), $mailerFrom]);
-        $containerBuilder->setDefinition(UsersMailer::class, $usersMailerDefinition);
+        // Optional: only when the app can build templated emails.
+        if (class_exists(Email::class) && class_exists(TemplatedEmail::class)) {
+            $emailConfirmationEmailFactoryDefinition = new Definition(EmailConfirmationEmailFactory::class, [new Reference('translator', ContainerInterface::NULL_ON_INVALID_REFERENCE), $emailConfirmationTextTemplate, $emailConfirmationHtmlTemplate]);
+            $containerBuilder->setDefinition(EmailConfirmationEmailFactory::class, $emailConfirmationEmailFactoryDefinition)->setPublic(true);
+        }
 
         $emailConfirmationTokenGeneratorDefinition = new Definition(EmailConfirmationTokenGenerator::class, [$appSecret]);
         $containerBuilder->setDefinition(EmailConfirmationTokenGenerator::class, $emailConfirmationTokenGeneratorDefinition);
@@ -132,14 +133,11 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $emailConfirmationManagerDefinition = new Definition(EmailConfirmationManager::class, [
                 new Reference('state_machine.' . EmailConfirmation::NAME),
                 $emailConfirmationTokenGeneratorDefinition,
-                $usersMailerDefinition,
                 $entityManagerReference,
                 $propertyAccessorReference,
                 $secUserClass,
                 $secUserProperty,
                 $emailConfirmationLifespan,
-                $emailConfirmationTextTemplate,
-                $emailConfirmationHtmlTemplate,
             ]);
             $containerBuilder->setDefinition(EmailConfirmationManager::class, $emailConfirmationManagerDefinition)->setPublic(true);
 

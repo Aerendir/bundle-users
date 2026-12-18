@@ -24,15 +24,17 @@ The user implements `HasEmailConfirmationInterface` and uses `HasEmailConfirmati
 `EmailConfirmationManager` does the work and never flushes:
 
 1. `createToken($user, $email)` signs a token with the user's unique, the email to confirm and its expiry (`shq_users.email_confirmation.lifespan`, `+1 day` by default). The app chooses the email: a user can have more than one.
-2. The app builds the link with the token, and `sendConfirmationEmail($email, $url, $locale)` sends it.
+2. The app builds the link with the token and sends it, the way it sends its emails. The bundle never sends anything; `EmailConfirmationEmailFactory` can write the email for it (see [The email](#the-email)).
 3. When the link is opened, `confirmWithToken($token)` finds the user, checks the token and confirms the email.
 
 ```php
 // After the registration
 $token = $emailConfirmationManager->createToken($user, $user->getEmail());
 $url   = $urlGenerator->generate('app_confirm_email', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL);
-$emailConfirmationManager->sendConfirmationEmail($user->getEmail(), $url, $request->getLocale());
 $entityManager->flush();
+
+// The app sends the link as it likes: here with the bundle's email and Symfony's mailer.
+$mailer->send($emailFactory->create($user->getEmail(), $url, $request->getLocale())->from('noreply@acme.example'));
 ```
 
 ```php
@@ -77,7 +79,20 @@ services:
 
 ## The email
 
-The bundle sends it with Symfony's mailer, from `shq_users.mailer.from`, which is required to send it. It has a text part and an HTML part, each from a Twig template the configuration can replace, and each optional:
+The bundle does not send the email: every app sends its emails its own way — Symfony's mailer, Messenger, a provider's API with its own templates. It gives the app what the email needs (the token, the email it confirms) and, optionally, the email itself, written but not sent.
+
+`EmailConfirmationEmailFactory::create($email, $url, $locale)` returns a Symfony `TemplatedEmail` addressed to `$email`, with the subject and the body in the locale asked and no sender: the app adds the sender and sends it, or ignores the factory altogether. The bundle registers it only when `symfony/twig-bridge` and `symfony/mime` (with `egulias/email-validator`) are installed.
+
+```php
+use SerendipityHQ\Bundle\UsersBundle\Email\EmailConfirmationEmailFactory;
+
+$email = $emailFactory->create('jane@example.com', $url, 'it')
+    ->from(new Address('noreply@acme.example', 'Acme'));
+
+$bus->dispatch(new SendEmailMessage($email)); // or $mailer->send($email)
+```
+
+Its text part and its HTML part come from Twig templates the configuration can replace, each optional:
 
 | Option | Default |
 |---|---|
@@ -99,10 +114,8 @@ The bundle's template is plain text and has no layout: an app with its own desig
 ```yaml
 # config/packages/shq_users.yaml
 shq_users:
-    mailer:
-        from: 'Acme <noreply@acme.example>'
     email_confirmation:
         html_template: emails/confirm_email.html.twig
 ```
 
-The subject and the bundle's text are translated in English (the default), Italian, French, Spanish, German and Portuguese, in the domain `shq_users`: the key `email_confirmation.subject` and `email_confirmation.body`. An app overrides them with a file `translations/shq_users.<locale>.yaml` of its own.
+The subject and the bundle's text are translated in English (the default), Italian, French, Spanish, German and Portuguese, in the domain `shq_users`: the keys `email_confirmation.subject` and `email_confirmation.body`. An app overrides them with a file `translations/shq_users.<locale>.yaml` of its own.

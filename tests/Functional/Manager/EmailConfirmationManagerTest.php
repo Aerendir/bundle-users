@@ -18,14 +18,11 @@ use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Manager\EmailConfirmationManager;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Factories\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Bundle\FrameworkBundle\Test\MailerAssertionsTrait;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 #[ResetDatabase]
 final class EmailConfirmationManagerTest extends KernelTestCase
 {
-    use MailerAssertionsTrait;
-
     public function testANewUserHasItsEmailUnconfirmed(): void
     {
         self::bootKernel();
@@ -88,22 +85,6 @@ final class EmailConfirmationManagerTest extends KernelTestCase
         $manager->confirm($user);
 
         $this->assertTrue($user->isEmailConfirmed());
-    }
-
-    public function testTheConfirmationEmailCarriesTheLinkInTheLocaleAsked(): void
-    {
-        self::bootKernel();
-        UserFactory::createOne(['email' => 'test@example.com']);
-
-        $this->getManager()->sendConfirmationEmail('test@example.com', 'https://example.com/confirm?token=abc', 'it');
-
-        $this->assertEmailCount(1);
-        $email = $this->getMailerMessage();
-        $this->assertNotNull($email);
-        $this->assertEmailAddressContains($email, 'To', 'test@example.com');
-        $this->assertEmailHeaderSame($email, 'Subject', 'Conferma la tua email');
-        $this->assertEmailTextBodyContains($email, 'https://example.com/confirm?token=abc');
-        $this->assertEmailTextBodyContains($email, 'Conferma la tua email aprendo questo link');
     }
 
     private function getManager(): EmailConfirmationManager

@@ -58,12 +58,12 @@
 - Hashes the password of a user automatically when it is saved.
 - Adds and removes roles, checking their names.
 - Activates and deactivates users, and refuses the login of a deactivated one.
-- Confirms the email of a user with a signed link, and sends the email in six languages.
+- Confirms the email of a user with a signed link, and can write the email in six languages for the app to send.
 - Changes the password with a ready-made form.
 - Resets a forgotten password with a token, with throttling.
 - Dispatches events at every step, so the app can act on them.
 
-The bundle offers tools and takes no decision for the app: it never flushes, never sends an email unless asked and puts nothing on a firewall.
+The bundle offers tools and takes no decision for the app: it never flushes, never sends an email and puts nothing on a firewall.
 
 ## Installation
 
