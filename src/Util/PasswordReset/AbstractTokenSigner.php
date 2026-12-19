@@ -25,6 +25,14 @@ use Symfony\Component\Security\Core\User\UserInterface;
  */
 abstract class AbstractTokenSigner extends BaseTokenSigner
 {
+    public const PURPOSE = 'password_reset';
+
+    #[\Override]
+    protected function getPurpose(): string
+    {
+        return self::PURPOSE;
+    }
+
     protected function hash(UserInterface $user, \DateTimeInterface $expiresAt, string $verifier): string
     {
         $unique    = $this->readUnique($user);
