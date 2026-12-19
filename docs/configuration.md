@@ -25,6 +25,7 @@ shq_users:
     email_confirmation:
         # How long a confirmation link lasts, as a relative date format.
         lifespan: '+1 day'
+        token_class: SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken
         # The Twig templates of the email EmailConfirmationEmailFactory builds: text, HTML, or both. Null for none.
         text_template: '@SHQUsers/email/email_confirmation.txt.twig'
         html_template: ~
@@ -39,6 +40,7 @@ shq_users:
 | `password.reset_request.lifespan.unit` | `week` | A unit of PHP's relative date formats. |
 
 | `email_confirmation.lifespan` | `+1 day` | How long a [confirmation](email-confirmation.md) link lasts. |
+| `email_confirmation.token_class` | `EmailConfirmationToken` | The class of the confirmation tokens: an app that puts more data in them extends `EmailConfirmationToken`. It must implement `EmailConfirmationTokenInterface`. |
 | `email_confirmation.text_template` | `@SHQUsers/email/email_confirmation.txt.twig` | The text part of the email `EmailConfirmationEmailFactory` builds; null for none. |
 | `email_confirmation.html_template` | none | The HTML part of that email; null for none. |
 

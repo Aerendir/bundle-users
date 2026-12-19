@@ -11,30 +11,38 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
+namespace SerendipityHQ\Bundle\UsersBundle\Model;
+
 namespace SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation;
 
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
-use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
+use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationTokenInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasEmailConfirmationInterface;
 
 /**
- * Checks the values a decoded email confirmation token carries.
+ * Checks that a token was created for the user, and that its signature matches its data and the current state of the
+ * confirmation of the user.
+ *
+ * An app that needs more checks extends it or decorates it.
  *
  * @psalm-api
  */
-class TokenValidator
+class TokenValidator extends AbstractTokenSigner implements TokenValidatorInterface
 {
-    public function validate(EmailConfirmationToken $token): void
+    #[\Override]
+    public function validate(HasEmailConfirmationInterface $user, EmailConfirmationTokenInterface $token): void
     {
-        if ('' === trim($token->getUnique())) {
-            throw new EmailConfirmationTokenInvalid('The token of the email confirmation has no user.');
+        $unique = $this->readUnique($user);
+
+        if ($unique !== $token->getUnique()) {
+            throw new EmailConfirmationTokenInvalid('The token of the email confirmation was not created for this user.');
         }
 
-        if (false === filter_var($token->getEmail(), FILTER_VALIDATE_EMAIL)) {
-            throw new EmailConfirmationTokenInvalid('The token of the email confirmation does not carry a valid email.');
-        }
+        $data      = $token->getData();
+        $signature = $this->sign($data, $user);
 
-        if ('' === $token->getSignature()) {
-            throw new EmailConfirmationTokenInvalid('The token of the email confirmation is not signed.');
+        if (false === hash_equals($signature, $token->getSignature())) {
+            throw new EmailConfirmationTokenInvalid('The token of the email confirmation is not valid.');
         }
     }
 }

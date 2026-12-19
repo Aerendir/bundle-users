@@ -16,10 +16,11 @@ namespace SerendipityHQ\Bundle\UsersBundle\Manager;
 use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenExpired;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
-use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
+use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationTokenInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasEmailConfirmationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenEncoder;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGeneratorInterface;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenValidatorInterface;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\EmailConfirmation;
 use Symfony\Component\Workflow\WorkflowInterface;
 
@@ -38,8 +39,9 @@ final class EmailConfirmationManager
      */
     public function __construct(
         private readonly WorkflowInterface $emailConfirmation,
-        private readonly TokenGenerator $tokenGenerator,
+        private readonly TokenGeneratorInterface $tokenGenerator,
         private readonly TokenEncoder $tokenEncoder,
+        private readonly TokenValidatorInterface $tokenValidator,
         private readonly EntityManagerInterface $entityManager,
         private readonly string $secUserClass,
         private readonly string $secUserProperty,
@@ -64,7 +66,7 @@ final class EmailConfirmationManager
      * Reads a token without checking it: for example, the email it confirms, for the app to check it still belongs to
      * its user.
      */
-    public function readToken(string $token): EmailConfirmationToken
+    public function readToken(string $token): EmailConfirmationTokenInterface
     {
         return $this->tokenEncoder->decode($token);
     }
@@ -98,7 +100,7 @@ final class EmailConfirmationManager
             throw new EmailConfirmationTokenInvalid('The token of the email confirmation is not valid.');
         }
 
-        $this->tokenGenerator->verify($decoded, $user);
+        $this->tokenValidator->validate($user, $decoded);
         $this->confirm($user);
 
         return $user;

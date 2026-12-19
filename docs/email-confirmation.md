@@ -62,7 +62,26 @@ The token stops working once the email is confirmed, and when it expires. Whethe
 
 ### Reading a token
 
-`readToken($token)` returns an `EmailConfirmationToken` with what the token carries — `getUnique()`, `getEmail()`, `getExpiresAt()`, `isExpired($now)` — without checking its expiry nor its signature: reading a token is not trusting it. `EmailConfirmation\TokenEncoder`, a service of its own, holds the format of the token: `encode()` turns an `EmailConfirmationToken` into the string put in the link, `decode()` turns the string back into a token and has its values checked by `EmailConfirmation\TokenValidator` (a user, a valid email, a signature). An app can inject the encoder to read tokens for its own needs, and replace the validator to check more.
+`readToken($token)` returns an `EmailConfirmationTokenInterface` with what the token carries — `getUnique()`, `getEmail()`, `getExpiresAt()`, `isExpired($now)` — without checking its expiry nor its signature: reading a token is not trusting it. A token cannot exist when it is not formally correct (a user, a valid email, a signature): the constructor of `EmailConfirmationToken` refuses it with `EmailConfirmationTokenInvalid`. `EmailConfirmation\TokenEncoder`, a service of its own, holds the format of the token: `encode()` turns a token into the string put in the link, `decode()` turns the string back into a token. An app can inject it to read tokens for its own needs.
+
+### Extending the token
+
+The bundle splits the work in three services, each replaceable or decorable:
+
+- `EmailConfirmation\TokenGenerator` (`TokenGeneratorInterface`) creates the token and signs its data with the state of the confirmation of the user;
+- `EmailConfirmation\TokenValidator` (`TokenValidatorInterface`) checks that a token was created for the user and that its signature matches;
+- `EmailConfirmation\TokenEncoder` turns it into a string and back.
+
+The generator and the validator exist once per provider, as `shq_users.email_confirmation.token_generator.<provider>` and `shq_users.email_confirmation.token_validator.<provider>`: decorate them by these ids.
+
+To put more data in the token, extend `EmailConfirmationToken`, add the data to `getData()` and read them back in `fromData()`, set the class in `shq_users.email_confirmation.token_class`, and extend `TokenGenerator` to add them in `createData()`. The signature covers every key of `getData()`, so nobody can change them in the link.
+
+```php
+final class InvitationToken extends EmailConfirmationToken
+{
+    // getData() adds 'team', fromData() reads it back
+}
+```
 
 ### Confirming without a token
 

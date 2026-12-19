@@ -15,6 +15,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Unit\DependencyInjection;
 
 use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\DependencyInjection\Configuration;
+use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
 
@@ -43,6 +44,7 @@ final class ConfigurationTest extends TestCase
             ],
             Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION => [
                 Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN      => '+1 day',
+                Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TOKEN_CLASS   => EmailConfirmationToken::class,
                 Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE => '@SHQUsers/email/email_confirmation.txt.twig',
                 Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE => null,
             ],
@@ -105,6 +107,7 @@ final class ConfigurationTest extends TestCase
             ],
             Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION => [
                 Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN      => '+1 day',
+                Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TOKEN_CLASS   => EmailConfirmationToken::class,
                 Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE => '@SHQUsers/email/email_confirmation.txt.twig',
                 Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE => null,
             ],

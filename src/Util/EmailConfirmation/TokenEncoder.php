@@ -11,54 +11,73 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
+namespace SerendipityHQ\Bundle\UsersBundle\Model;
+
 namespace SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation;
 
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
-use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
+use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationTokenInterface;
 
 /**
- * The format of an email confirmation token: turns an `EmailConfirmationToken` into the string put in the link, and the
- * string back into a token, whose values it has validated.
+ * The format of an email confirmation token: turns a token into the string put in the link, and the string back into a
+ * token. The data and the signature travel in base64url, separated by a dot.
  *
  * Decoding does not check the expiry nor the signature: an app can use it to read a token for its own needs.
  *
  * @psalm-api
  */
-final class TokenEncoder
+class TokenEncoder
 {
+    /**
+     * @param class-string<EmailConfirmationTokenInterface> $tokenFqn The fully qualified namespace of the class of the tokens it decodes
+     */
     public function __construct(
-        private readonly TokenValidator $validator,
+        protected readonly string $tokenFqn,
     ) {}
 
-    public function encode(EmailConfirmationToken $token): string
+    public function encode(EmailConfirmationTokenInterface $token): string
     {
-        $expiresAt = $token->getExpiresAt();
-        $json      = json_encode([$token->getUnique(), $token->getEmail(), $expiresAt->getTimestamp()], JSON_THROW_ON_ERROR);
-        $payload   = rtrim(strtr(base64_encode($json), '+/', '-_'), '=');
+        $data      = $token->getData();
+        $json      = json_encode($data, JSON_THROW_ON_ERROR);
+        $payload   = self::toBase64Url($json);
+        $signature = self::toBase64Url($token->getSignature());
 
-        return $payload . '.' . $token->getSignature();
+        return $payload . '.' . $signature;
     }
 
-    public function decode(string $token): EmailConfirmationToken
+    public function decode(string $token): EmailConfirmationTokenInterface
     {
         $parts = explode('.', $token);
         if (2 !== count($parts)) {
             throw new EmailConfirmationTokenInvalid('The token of the email confirmation is malformed.');
         }
 
-        [$payload, $signature] = $parts;
+        [$payload, $encodedSignature] = $parts;
 
-        $json = base64_decode(strtr($payload, '-_', '+/'), true);
-        $data = false === $json ? null : json_decode($json, true);
+        $json      = self::fromBase64Url($payload);
+        $signature = self::fromBase64Url($encodedSignature);
+        $data      = null === $json ? null : json_decode($json, true);
 
-        if ( ! is_array($data) || ! isset($data[0], $data[1], $data[2]) || ! is_string($data[0]) || ! is_string($data[1]) || ! is_int($data[2])) {
+        if ( ! is_array($data) || null === $signature) {
             throw new EmailConfirmationTokenInvalid('The token of the email confirmation is malformed.');
         }
 
-        $expiresAt = (new \DateTimeImmutable())->setTimestamp($data[2]);
-        $decoded   = new EmailConfirmationToken($data[0], $data[1], $expiresAt, $signature);
-        $this->validator->validate($decoded);
+        /** @var array<string, mixed> $data */
+        return $this->tokenFqn::fromData($data, $signature);
+    }
 
-        return $decoded;
+    private static function toBase64Url(string $value): string
+    {
+        $base64 = base64_encode($value);
+
+        return rtrim(strtr($base64, '+/', '-_'), '=');
+    }
+
+    private static function fromBase64Url(string $value): ?string
+    {
+        $base64  = strtr($value, '-_', '+/');
+        $decoded = base64_decode($base64, true);
+
+        return false === $decoded ? null : $decoded;
     }
 }

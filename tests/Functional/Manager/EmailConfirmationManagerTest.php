@@ -62,7 +62,7 @@ final class EmailConfirmationManagerTest extends KernelTestCase
         $manager = $this->getManager();
         $user    = UserFactory::createOne(['email' => 'test@example.com']);
 
-        $this->assertSame('other@example.com', $manager->readToken($manager->createToken($user, 'other@example.com'))->getEmail());
+        $this->assertSame('other@example.com', $manager->readToken($manager->createToken($user, 'other@example.com'))->getConfirmingEmail());
     }
 
     public function testAnExpiredTokenIsRefused(): void

@@ -18,7 +18,6 @@ use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenEncoder;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenValidator;
 
 final class EmailConfirmationTokenEncoderTest extends TestCase
 {
@@ -26,17 +25,15 @@ final class EmailConfirmationTokenEncoderTest extends TestCase
     {
         $expiresAt = new \DateTimeImmutable('2026-12-24 10:00:00');
         $token     = new EmailConfirmationToken('jane@example.com', 'test@example.com', $expiresAt, 'signature');
-        $encoder   = $this->createEncoder();
+        $encoder   = new TokenEncoder(EmailConfirmationToken::class);
         $string    = $encoder->encode($token);
 
         $decoded = $encoder->decode($string);
 
         $this->assertSame('jane@example.com', $decoded->getUnique());
-        $this->assertSame('test@example.com', $decoded->getEmail());
+        $this->assertSame('test@example.com', $decoded->getConfirmingEmail());
         $this->assertSame($expiresAt->getTimestamp(), $decoded->getExpiresAt()->getTimestamp());
         $this->assertSame('signature', $decoded->getSignature());
-        $this->assertFalse($decoded->isExpired(new \DateTimeImmutable('2026-12-24 09:59:59')));
-        $this->assertTrue($decoded->isExpired(new \DateTimeImmutable('2026-12-24 10:00:00')));
         $this->assertSame($string, $encoder->encode($decoded));
     }
 
@@ -45,13 +42,15 @@ final class EmailConfirmationTokenEncoderTest extends TestCase
      */
     public static function provideInvalidToken(): iterable
     {
+        $signature = self::encode('signature');
+
         yield 'no dot' => ['abc'];
-        yield 'not base64' => ['%%%.abc'];
-        yield 'not the right data' => [self::encode('{"a":1}') . '.abc'];
-        yield 'no email' => [self::encode('["jane",1]') . '.abc'];
-        yield 'no user' => [self::encode('[" ","test@example.com",1]') . '.abc'];
-        yield 'not an email' => [self::encode('["jane","not-an-email",1]') . '.abc'];
-        yield 'not signed' => [self::encode('["jane","test@example.com",1]') . '.'];
+        yield 'not base64' => ['%%%.' . $signature];
+        yield 'not the right data' => [self::encode('{"a":1}') . '.' . $signature];
+        yield 'no email' => [self::encode('{"unique":"jane","expiresAt":1}') . '.' . $signature];
+        yield 'no user' => [self::encode('{"unique":" ","email":"test@example.com","expiresAt":1}') . '.' . $signature];
+        yield 'not an email' => [self::encode('{"unique":"jane","email":"not-an-email","expiresAt":1}') . '.' . $signature];
+        yield 'not signed' => [self::encode('{"unique":"jane","email":"test@example.com","expiresAt":1}') . '.'];
     }
 
     /**
@@ -60,15 +59,10 @@ final class EmailConfirmationTokenEncoderTest extends TestCase
     #[DataProvider('provideInvalidToken')]
     public function testRefusesAnInvalidToken(string $token): void
     {
+        $encoder = new TokenEncoder(EmailConfirmationToken::class);
+
         $this->expectException(EmailConfirmationTokenInvalid::class);
-        $this->createEncoder()->decode($token);
-    }
-
-    private function createEncoder(): TokenEncoder
-    {
-        $validator = new TokenValidator();
-
-        return new TokenEncoder($validator);
+        $encoder->decode($token);
     }
 
     private static function encode(string $value): string
