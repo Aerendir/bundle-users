@@ -14,7 +14,9 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
-use SerendipityHQ\Bundle\UsersBundle\Command\Arguments\PassCommandArgument;
+use SerendipityHQ\Bundle\UsersBundle\Command\Params\Arguments\PassCommandArgument;
+use SerendipityHQ\Bundle\UsersBundle\Command\Params\Arguments\UniqueCommandArgument;
+use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\ProviderCommandOption;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -28,22 +30,23 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 #[AsCommand('shq:user:create', 'Creates a user.')]
 final class UserCreateCommand extends AbstractUsersCommand
 {
-    use PassCommandArgument;
-
     protected static string $title = 'Create user';
 
     public function __construct(
         EntityManagerInterface $entityManager,
         UsersManagerRegistry $usersManagerRegistry,
+        UniqueCommandArgument $uniqueCommandArgument,
+        ProviderCommandOption $providerCommandOption,
+        private readonly PassCommandArgument $passCommandArgument,
         private readonly ValidatorInterface $validator,
     ) {
-        parent::__construct($entityManager, $usersManagerRegistry);
+        parent::__construct($entityManager, $usersManagerRegistry, $uniqueCommandArgument, $providerCommandOption);
     }
 
     protected function configure(): void
     {
         parent::configure();
-        $this->addArgument(self::ARG_PASS, InputArgument::REQUIRED, 'The password to assign to the user.')
+        $this->addArgument(PassCommandArgument::NAME, InputArgument::REQUIRED, 'The password to assign to the user.')
             ->setHelp(
                 <<<'EOT'
 The <info>%command.name%</info> command creates a user:
@@ -72,7 +75,7 @@ EOT);
             return $initialized;
         }
 
-        $pass = $this->getArgumentPass($input);
+        $pass = $this->passCommandArgument->getValue($input);
 
         /** @var HasPlainPasswordInterface|UserInterface $user */
         $user   = $this->create($pass);

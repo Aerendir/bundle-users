@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
-use SerendipityHQ\Bundle\UsersBundle\Command\Arguments\UniqueCommandArgument;
-use SerendipityHQ\Bundle\UsersBundle\Command\Options\ProviderCommandOption;
+use SerendipityHQ\Bundle\UsersBundle\Command\Params\Arguments\UniqueCommandArgument;
+use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\ProviderCommandOption;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -26,9 +26,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 abstract class AbstractUsersCommand extends Command
 {
-    use UniqueCommandArgument;
-    use ProviderCommandOption;
-
     /** @var string The title to print when starting the command */
     protected static string $title;
 
@@ -39,6 +36,8 @@ abstract class AbstractUsersCommand extends Command
     public function __construct(
         protected EntityManagerInterface $entityManager,
         protected UsersManagerRegistry $usersManagerRegistry,
+        protected readonly UniqueCommandArgument $uniqueCommandArgument,
+        protected readonly ProviderCommandOption $providerCommandOption,
     ) {
         parent::__construct();
     }
@@ -46,8 +45,8 @@ abstract class AbstractUsersCommand extends Command
     protected function configure(): void
     {
         $this
-            ->addArgument(self::ARG_UNIQUE, InputArgument::REQUIRED, 'The value to use with the unique field.')
-            ->addOption(self::OPT_PROVIDER, 'p', InputOption::VALUE_OPTIONAL);
+            ->addArgument(UniqueCommandArgument::NAME, InputArgument::REQUIRED, 'The value to use with the unique field.')
+            ->addOption(ProviderCommandOption::NAME, ProviderCommandOption::SHORTCUT, InputOption::VALUE_REQUIRED, 'The provider of "security.providers" to use, when there is more than one.');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -56,11 +55,11 @@ abstract class AbstractUsersCommand extends Command
 
         $this->io->title(static::$title);
 
-        $unique = $this->getArgumentUnique($input);
+        $unique = $this->uniqueCommandArgument->getValue($input);
 
         $this->unique = $unique;
 
-        $provider          = $this->getOptionProviderOrNull($input);
+        $provider          = $this->providerCommandOption->getValueOrNull($input);
         $availableManagers = \array_keys($this->usersManagerRegistry->getManagers());
         if (null === $provider) {
             if (1 < \count($availableManagers)) {
