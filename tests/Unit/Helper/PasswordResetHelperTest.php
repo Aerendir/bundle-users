@@ -53,7 +53,7 @@ final class PasswordResetHelperTest extends TestCase
     {
         $this->session->expects($this->once())
             ->method('set')
-            ->with(PasswordResetHelper::RESET_PASSWORD_1_CHECK_EMAIL, true);
+            ->with(PasswordResetHelper::SESSION_CHECK_EMAIL_ALLOWED, true);
 
         $this->helper->allowAccessToPageCheckYourEmail();
     }
@@ -62,7 +62,7 @@ final class PasswordResetHelperTest extends TestCase
     {
         $this->session->expects($this->once())
             ->method('has')
-            ->with(PasswordResetHelper::RESET_PASSWORD_1_CHECK_EMAIL)
+            ->with(PasswordResetHelper::SESSION_CHECK_EMAIL_ALLOWED)
             ->willReturn(true);
 
         $this->assertTrue($this->helper->canAccessPageCheckYourEmail());
@@ -72,7 +72,7 @@ final class PasswordResetHelperTest extends TestCase
     {
         $this->session->expects($this->once())
             ->method('set')
-            ->with(PasswordResetHelper::RESET_PASSWORD_2_PUBLIC_TOKEN, 'some-token');
+            ->with(PasswordResetHelper::SESSION_PUBLIC_TOKEN, 'some-token');
 
         $this->helper->storeTokenInSession('some-token');
     }
@@ -81,7 +81,7 @@ final class PasswordResetHelperTest extends TestCase
     {
         $this->session->expects($this->once())
             ->method('get')
-            ->with(PasswordResetHelper::RESET_PASSWORD_2_PUBLIC_TOKEN)
+            ->with(PasswordResetHelper::SESSION_PUBLIC_TOKEN)
             ->willReturn('some-token');
 
         $this->assertSame('some-token', $this->helper->getTokenFromSession());
@@ -94,7 +94,7 @@ final class PasswordResetHelperTest extends TestCase
     {
         $this->session->expects($this->once())
             ->method('get')
-            ->with(PasswordResetHelper::RESET_PASSWORD_2_PUBLIC_TOKEN)
+            ->with(PasswordResetHelper::SESSION_PUBLIC_TOKEN)
             ->willReturn(null);
 
         $this->assertNull($this->helper->getTokenFromSession());
@@ -107,8 +107,8 @@ final class PasswordResetHelperTest extends TestCase
             ->with($this->callback(function ($argument): bool {
                 static $count = 0;
                 $expected     = [
-                    PasswordResetHelper::RESET_PASSWORD_1_CHECK_EMAIL,
-                    PasswordResetHelper::RESET_PASSWORD_2_PUBLIC_TOKEN,
+                    PasswordResetHelper::SESSION_CHECK_EMAIL_ALLOWED,
+                    PasswordResetHelper::SESSION_PUBLIC_TOKEN,
                 ];
 
                 return $argument === $expected[$count++];
