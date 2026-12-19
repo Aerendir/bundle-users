@@ -20,6 +20,9 @@ services:
             $activation: '@state_machine.shq_users_activation'
     SerendipityHQ\Bundle\UsersBundle\Security\UserEmailConfirmationStatusChecker: ~
     SerendipityHQ\Bundle\UsersBundle\Security\UserPasswordRenewalStatusChecker: ~
+    SerendipityHQ\Bundle\UsersBundle\Security\MagicLink\MagicLinkLogin:
+        tags: [{ name: 'kernel.reset', method: 'reset' }]
+    SerendipityHQ\Bundle\UsersBundle\Security\MagicLink\MagicLinkLoginListener: ~
     SerendipityHQ\Bundle\UsersBundle\Command\Params\Arguments\PassCommandArgument: ~
     SerendipityHQ\Bundle\UsersBundle\Command\Params\Arguments\RolesCommandArgument: ~
     SerendipityHQ\Bundle\UsersBundle\Command\Params\Arguments\UniqueCommandArgument: ~
