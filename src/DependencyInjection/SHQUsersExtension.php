@@ -24,10 +24,10 @@ use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\EmailConfirmationTokenDecoder;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\EmailConfirmationTokenGenerator;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\EmailConfirmationTokenValidator;
-use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\PasswordResetTokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenDecoder;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenValidator;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGenerator as PasswordResetTokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\Activation;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\EmailConfirmation;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -114,14 +114,14 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $containerBuilder->setDefinition(EmailConfirmationEmailFactory::class, $emailConfirmationEmailFactoryDefinition)->setPublic(true);
         }
 
-        $emailConfirmationTokenGeneratorDefinition = new Definition(EmailConfirmationTokenGenerator::class, [$appSecret]);
-        $containerBuilder->setDefinition(EmailConfirmationTokenGenerator::class, $emailConfirmationTokenGeneratorDefinition);
+        $emailConfirmationTokenGeneratorDefinition = new Definition(TokenGenerator::class, [$appSecret]);
+        $containerBuilder->setDefinition(TokenGenerator::class, $emailConfirmationTokenGeneratorDefinition);
 
-        $emailConfirmationTokenValidatorDefinition = new Definition(EmailConfirmationTokenValidator::class);
-        $containerBuilder->setDefinition(EmailConfirmationTokenValidator::class, $emailConfirmationTokenValidatorDefinition);
+        $emailConfirmationTokenValidatorDefinition = new Definition(TokenValidator::class);
+        $containerBuilder->setDefinition(TokenValidator::class, $emailConfirmationTokenValidatorDefinition);
 
-        $emailConfirmationTokenDecoderDefinition = new Definition(EmailConfirmationTokenDecoder::class, [new Reference(EmailConfirmationTokenValidator::class)]);
-        $containerBuilder->setDefinition(EmailConfirmationTokenDecoder::class, $emailConfirmationTokenDecoderDefinition)->setPublic(true);
+        $emailConfirmationTokenDecoderDefinition = new Definition(TokenDecoder::class, [new Reference(TokenValidator::class)]);
+        $containerBuilder->setDefinition(TokenDecoder::class, $emailConfirmationTokenDecoderDefinition)->setPublic(true);
 
         $managerRegistryDefinition = new Definition(UsersManagerRegistry::class);
         $containerBuilder->setDefinition(UsersManagerRegistry::class, $managerRegistryDefinition);
@@ -141,7 +141,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $emailConfirmationManagerDefinition = new Definition(EmailConfirmationManager::class, [
                 new Reference('state_machine.' . EmailConfirmation::NAME),
                 $emailConfirmationTokenGeneratorDefinition,
-                new Reference(EmailConfirmationTokenDecoder::class),
+                new Reference(TokenDecoder::class),
                 $entityManagerReference,
                 $propertyAccessorReference,
                 $secUserClass,

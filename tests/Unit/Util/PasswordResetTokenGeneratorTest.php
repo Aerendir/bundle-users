@@ -16,19 +16,19 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Unit\Util;
 use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Model\ResetPasswordTokenComponents;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
-use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\PasswordResetTokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGenerator;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 
 final class PasswordResetTokenGeneratorTest extends TestCase
 {
     private string $appSecret              = 'test_secret';
     private string $userIdentifierProperty = 'email';
-    private PasswordResetTokenGenerator $generator;
+    private TokenGenerator $generator;
 
     protected function setUp(): void
     {
         $propertyAccessor = PropertyAccess::createPropertyAccessor();
-        $this->generator  = new PasswordResetTokenGenerator($this->appSecret, $this->userIdentifierProperty, $propertyAccessor);
+        $this->generator  = new TokenGenerator($this->appSecret, $this->userIdentifierProperty, $propertyAccessor);
     }
 
     public function testCreateTokenWithVerifier(): void

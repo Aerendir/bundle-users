@@ -23,7 +23,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
  *
  * @internal
  */
-interface PasswordResetTokenGeneratorInterface
+interface TokenGeneratorInterface
 {
     /**
      * Get a cryptographically secure token with it's non-hashed components.

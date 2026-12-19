@@ -16,16 +16,16 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Unit\Util;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\EmailConfirmationTokenDecoder;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\EmailConfirmationTokenGenerator;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\EmailConfirmationTokenValidator;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenDecoder;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenValidator;
 
 final class EmailConfirmationTokenDecoderTest extends TestCase
 {
     public function testReadsWhatTheTokenCarries(): void
     {
         $expiresAt = new \DateTimeImmutable('2026-12-24 10:00:00');
-        $string    = (new EmailConfirmationTokenGenerator('secret'))->create('jane', 'test@example.com', 'unconfirmed', $expiresAt);
+        $string    = (new TokenGenerator('secret'))->create('jane', 'test@example.com', 'unconfirmed', $expiresAt);
 
         $token = $this->createDecoder()->decode($string);
 
@@ -61,9 +61,9 @@ final class EmailConfirmationTokenDecoderTest extends TestCase
         $this->createDecoder()->decode($token);
     }
 
-    private function createDecoder(): EmailConfirmationTokenDecoder
+    private function createDecoder(): TokenDecoder
     {
-        return new EmailConfirmationTokenDecoder(new EmailConfirmationTokenValidator());
+        return new TokenDecoder(new TokenValidator());
     }
 
     private static function encode(string $value): string

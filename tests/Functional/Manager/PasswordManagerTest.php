@@ -25,7 +25,7 @@ use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\PasswordResetToken;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
-use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\PasswordResetTokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGenerator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -72,7 +72,7 @@ final class PasswordManagerTest extends KernelTestCase
 
         $this->passwordHelper = new PasswordHelper($secUserProperty, $passwordHasherFactory, $formFactory, $router);
 
-        $tokenGenerator = new PasswordResetTokenGenerator(
+        $tokenGenerator = new TokenGenerator(
             (string) $appSecret,
             $secUserProperty,
             $propertyAccessor,

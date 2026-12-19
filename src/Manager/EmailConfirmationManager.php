@@ -18,8 +18,8 @@ use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenExpired;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasEmailConfirmationInterface;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\EmailConfirmationTokenDecoder;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\EmailConfirmationTokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenDecoder;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\EmailConfirmation;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
@@ -39,8 +39,8 @@ final class EmailConfirmationManager
      */
     public function __construct(
         private readonly WorkflowInterface $emailConfirmation,
-        private readonly EmailConfirmationTokenGenerator $tokenGenerator,
-        private readonly EmailConfirmationTokenDecoder $tokenDecoder,
+        private readonly TokenGenerator $tokenGenerator,
+        private readonly TokenDecoder $tokenDecoder,
         private readonly EntityManagerInterface $entityManager,
         private readonly PropertyAccessorInterface $propertyAccessor,
         private readonly string $secUserClass,

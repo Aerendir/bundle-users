@@ -17,15 +17,15 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\EmailConfirmationTokenDecoder;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\EmailConfirmationTokenGenerator;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\EmailConfirmationTokenValidator;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenDecoder;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenValidator;
 
 final class EmailConfirmationTokenGeneratorTest extends TestCase
 {
     public function testASignedTokenVerifies(): void
     {
-        $generator = new EmailConfirmationTokenGenerator('secret');
+        $generator = new TokenGenerator('secret');
         $token     = $generator->create('jane', 'test@example.com', 'unconfirmed', new \DateTimeImmutable('+1 day'));
 
         $this->expectNotToPerformAssertions();
@@ -47,14 +47,14 @@ final class EmailConfirmationTokenGeneratorTest extends TestCase
     #[DataProvider('provideChangedUser')]
     public function testASignatureThatDoesNotMatchIsRefused(string $secret, string $state): void
     {
-        $token = (new EmailConfirmationTokenGenerator('secret'))->create('jane', 'test@example.com', 'unconfirmed', new \DateTimeImmutable('+1 day'));
+        $token = (new TokenGenerator('secret'))->create('jane', 'test@example.com', 'unconfirmed', new \DateTimeImmutable('+1 day'));
 
         $this->expectException(EmailConfirmationTokenInvalid::class);
-        (new EmailConfirmationTokenGenerator($secret))->verify($this->decode($token), $state);
+        (new TokenGenerator($secret))->verify($this->decode($token), $state);
     }
 
     private function decode(string $token): EmailConfirmationToken
     {
-        return (new EmailConfirmationTokenDecoder(new EmailConfirmationTokenValidator()))->decode($token);
+        return (new TokenDecoder(new TokenValidator()))->decode($token);
     }
 }

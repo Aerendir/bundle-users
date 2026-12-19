@@ -62,7 +62,7 @@ The token stops working once the email is confirmed, and when it expires. Whethe
 
 ### Reading a token
 
-`readToken($token)` returns an `EmailConfirmationToken` with what the token carries — `getUnique()`, `getEmail()`, `getExpiresAt()`, `isExpired($now)` — without checking its expiry nor its signature: reading a token is not trusting it. `EmailConfirmationTokenDecoder`, a service of its own, does the decoding, and has the values checked by `EmailConfirmationTokenValidator` (a user, a valid email, a signature): an app can inject the decoder to read tokens for its own needs, and replace the validator to check more.
+`readToken($token)` returns an `EmailConfirmationToken` with what the token carries — `getUnique()`, `getEmail()`, `getExpiresAt()`, `isExpired($now)` — without checking its expiry nor its signature: reading a token is not trusting it. `EmailConfirmation\TokenDecoder`, a service of its own, does the decoding, and has the values checked by `EmailConfirmation\TokenValidator` (a user, a valid email, a signature): an app can inject the decoder to read tokens for its own needs, and replace the validator to check more.
 
 ### Confirming without a token
 

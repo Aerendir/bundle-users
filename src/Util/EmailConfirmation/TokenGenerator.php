@@ -24,7 +24,7 @@ use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
  *
  * @internal
  */
-final class EmailConfirmationTokenGenerator
+final class TokenGenerator
 {
     public function __construct(
         private readonly string $appSecret,

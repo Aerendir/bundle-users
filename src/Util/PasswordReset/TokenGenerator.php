@@ -25,7 +25,7 @@ use Symfony\Component\String\ByteString;
  *
  * @internal
  */
-final class PasswordResetTokenGenerator implements PasswordResetTokenGeneratorInterface
+final class TokenGenerator implements TokenGeneratorInterface
 {
     public function __construct(
         private readonly string $appSecret,

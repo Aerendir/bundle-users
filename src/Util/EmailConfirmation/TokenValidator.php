@@ -21,7 +21,7 @@ use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
  *
  * @psalm-api
  */
-class EmailConfirmationTokenValidator
+class TokenValidator
 {
     public function validate(EmailConfirmationToken $token): void
     {

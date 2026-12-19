@@ -23,10 +23,10 @@ use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
  *
  * @psalm-api
  */
-final class EmailConfirmationTokenDecoder
+final class TokenDecoder
 {
     public function __construct(
-        private readonly EmailConfirmationTokenValidator $validator,
+        private readonly TokenValidator $validator,
     ) {}
 
     public function decode(string $token): EmailConfirmationToken
