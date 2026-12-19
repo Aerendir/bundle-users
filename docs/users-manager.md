@@ -19,7 +19,17 @@ final class RegistrationController
 }
 ```
 
-With more providers, inject `UsersManagerRegistry` and ask for the provider by its name:
+With more providers, name the argument after the provider, followed by `Manager`: the bundle registers an alias for each one.
+
+```php
+public function __construct(
+    private readonly UsersManagerInterface $adminsManager,    // the provider "admins"
+    private readonly UsersManagerInterface $customersManager, // the provider "customers"
+) {
+}
+```
+
+The manager of a provider is also the service `shq_users.managers.<provider>`. To choose the provider at runtime, inject `UsersManagerRegistry` and ask for it by its name:
 
 ```php
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;

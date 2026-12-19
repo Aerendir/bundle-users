@@ -137,18 +137,21 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $managerRegistryDefinition = new Definition(UsersManagerRegistry::class);
         $containerBuilder->setDefinition(UsersManagerRegistry::class, $managerRegistryDefinition);
 
-        /** @var string $provider */
-        foreach ($config[Configuration::SECURITY_PROVIDERS] as $provider => $providerConfig) {
-            /** @var string $secUserClass */
+        /** @var array<string, array{class: string, property: string}> $providers */
+        $providers = $config[Configuration::SECURITY_PROVIDERS];
+
+        foreach ($providers as $provider => $providerConfig) {
             $secUserClass = $providerConfig[Configuration::SECURITY_PROVIDERS_ENTITY_CLASS];
 
-            /** @var string $secUserProperty */
             $secUserProperty = $providerConfig[Configuration::SECURITY_PROVIDERS_ENTITY_PROPERTY];
 
             $manager           = 'shq_users.managers.' . $provider;
             $managerDefinition = new Definition(UsersManager::class, [$provider, $secUserClass, $secUserProperty, $dispatcherReference, $entityManagerReference, $propertyAccessorReference]);
-            $containerBuilder->setDefinition($manager, $managerRegistryDefinition);
-            $managerRegistryDefinition->addMethodCall('addManager', [$provider, $managerDefinition]);
+            $containerBuilder->setDefinition($manager, $managerDefinition);
+            $managerRegistryDefinition->addMethodCall('addManager', [$provider, new Reference($manager)]);
+
+            // Autowires the manager of a provider by the name of the argument: UsersManagerInterface $adminsManager.
+            $containerBuilder->registerAliasForArgument($manager, UsersManagerInterface::class, $provider . 'Manager');
 
             // One generator and one validator per provider, as the property holding the unique belongs to the provider: an app decorates them by these ids.
             $emailConfirmationTokenGenerator           = 'shq_users.email_confirmation.token_generator.' . $provider;
@@ -186,10 +189,13 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $passwordResetTokenGeneratorDefinition = new Definition(PasswordResetTokenGenerator::class, [$appSecret, $secUserProperty, $propertyAccessorReference]);
             $containerBuilder->setDefinition(PasswordResetTokenGenerator::class, $passwordResetTokenGeneratorDefinition);
 
-            $passwordResetHelperDefinition  = new Definition(PasswordResetHelper::class, [$passwordResetTokenGeneratorDefinition, $sessionReference, $passResetTokenLifetime]);
-            $containerBuilder->setDefinition(PasswordResetHelper::class, $passwordResetHelperDefinition);
+            // Like the manager, the helper is a service of each provider, autowired by the name of the argument: PasswordResetHelper $adminsPasswordResetHelper.
+            $passwordResetHelper           = 'shq_users.password_reset.helper.' . $provider;
+            $passwordResetHelperDefinition = new Definition(PasswordResetHelper::class, [$passwordResetTokenGeneratorDefinition, $sessionReference, $passResetTokenLifetime]);
+            $containerBuilder->setDefinition($passwordResetHelper, $passwordResetHelperDefinition);
+            $containerBuilder->registerAliasForArgument($passwordResetHelper, PasswordResetHelper::class, $provider . 'PasswordResetHelper');
 
-            $passwordManagerDefinition = new Definition(PasswordManager::class, [$passResetThrottlingMaxActiveTokens, $passResetThrottlingMinTimeBetweenTokens, $passResetLifespanAmountOf, $passResetLifespanUnit, $secUserClass, $secUserProperty, $entityManagerReference, $dispatcherReference, $passwordHelperDefinition, $passwordResetHelperDefinition, $passResetTokenClass, $passwordRenewalManagerDefinition]);
+            $passwordManagerDefinition = new Definition(PasswordManager::class, [$passResetThrottlingMaxActiveTokens, $passResetThrottlingMinTimeBetweenTokens, $passResetLifespanAmountOf, $passResetLifespanUnit, $secUserClass, $secUserProperty, $entityManagerReference, $dispatcherReference, $passwordHelperDefinition, new Reference($passwordResetHelper), $passResetTokenClass, $passwordRenewalManagerDefinition]);
             $containerBuilder->setDefinition(PasswordManager::class, $passwordManagerDefinition);
 
             if (\is_subclass_of($secUserClass, HasPlainPasswordInterface::class)) {
@@ -206,8 +212,11 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             }
         }
 
-        if (isset($manager) && \is_string($manager) && isset($managerDefinition) && $managerDefinition instanceof Definition && 1 === (\is_countable($config[Configuration::SECURITY_PROVIDERS]) ? \count($config[Configuration::SECURITY_PROVIDERS]) : 0)) {
-            $containerBuilder->setDefinition(UsersManagerInterface::class, $managerDefinition)->setPublic(true);
+        // With a single provider, UsersManagerInterface is its manager and PasswordResetHelper its helper.
+        if (1 === \count($providers)) {
+            $provider = array_key_first($providers);
+            $containerBuilder->setAlias(UsersManagerInterface::class, 'shq_users.managers.' . $provider)->setPublic(true);
+            $containerBuilder->setAlias(PasswordResetHelper::class, 'shq_users.password_reset.helper.' . $provider)->setPublic(true);
         }
     }
 }
