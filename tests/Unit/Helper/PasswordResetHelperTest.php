@@ -87,6 +87,19 @@ final class PasswordResetHelperTest extends TestCase
         $this->assertSame('some-token', $this->helper->getTokenFromSession());
     }
 
+    /**
+     * Without a token in the session the app gets null, not an error: it decides where to send the user.
+     */
+    public function testGetTokenFromSessionWithoutAToken(): void
+    {
+        $this->session->expects($this->once())
+            ->method('get')
+            ->with(PasswordResetHelper::RESET_PASSWORD_2_PUBLIC_TOKEN)
+            ->willReturn(null);
+
+        $this->assertNull($this->helper->getTokenFromSession());
+    }
+
     public function testCleanSessionAfterReset(): void
     {
         $this->session->expects($this->exactly(2))

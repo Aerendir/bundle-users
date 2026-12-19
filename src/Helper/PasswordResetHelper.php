@@ -68,10 +68,15 @@ final class PasswordResetHelper
         $this->session->set(self::RESET_PASSWORD_2_PUBLIC_TOKEN, $token);
     }
 
-    public function getTokenFromSession(): string
+    /**
+     * The token stored by `storeTokenInSession()`, or null when there is none: the page was opened without a token, the
+     * reset is already done, or the session expired.
+     */
+    public function getTokenFromSession(): ?string
     {
-        /** @psalm-suppress MixedReturnStatement */
-        return $this->session->get(self::RESET_PASSWORD_2_PUBLIC_TOKEN);
+        $token = $this->session->get(self::RESET_PASSWORD_2_PUBLIC_TOKEN);
+
+        return \is_string($token) ? $token : null;
     }
 
     public function cleanSessionAfterReset(): void

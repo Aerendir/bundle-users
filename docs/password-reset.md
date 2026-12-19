@@ -121,6 +121,10 @@ final class PasswordResetController extends AbstractController
         }
 
         $token = $helper->getTokenFromSession();
+        if (null === $token) {
+            // Opened without a token, after the reset was done, or with an expired session.
+            return $this->redirectToRoute(Routes::PASSWORD_RESET_REQUEST);
+        }
 
         try {
             /** @var HasPlainPasswordInterface $user */
