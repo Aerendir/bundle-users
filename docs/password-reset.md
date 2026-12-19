@@ -209,6 +209,8 @@ Both extend `PasswordResetRequestException`. The message never says how long to 
 
 ## Cleaning the old tokens
 
+A password set by `handleReset()` is a valid one: when the user implements `HasPasswordRenewalInterface`, the reset also ends a [renewal](password-renewal.md) it was asked for.
+
 A used token is deleted by `handleReset()`. The expired ones stay until `PasswordManager::cleanExpiredTokens()` deletes those expired longer ago than `lifespan` (see [Configuration](configuration.md)); it returns how many it deleted. Call it from a scheduled job, for example a command run by a cron:
 
 ```php

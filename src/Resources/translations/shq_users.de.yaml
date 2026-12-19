@@ -6,3 +6,10 @@ email_confirmation:
         %url%
 
         Wenn du kein Konto erstellt hast, ignoriere diese E-Mail.
+password_renewal:
+    subject: 'Erneuere dein Passwort'
+    body:
+        expired: 'Dein Passwort ist abgelaufen: erneuere es.'
+        renewal_forced: 'Dein Passwort muss erneuert werden: erneuere es.'
+    deadline: 'Du kannst dich noch bis %deadline% anmelden.'
+    url: 'Erneuere es hier: %url%'

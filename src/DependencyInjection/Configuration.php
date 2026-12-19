@@ -30,6 +30,9 @@ final class Configuration implements ConfigurationInterface
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN                           = 'lifespan';
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_AMOUNT_OF                 = 'amount_of';
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_UNIT                      = 'unit';
+    public const BUNDLE_CONFIG_PASS_MAX_AGE                                  = 'max_age';
+    public const BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE                    = 'renewal_text_template';
+    public const BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE                    = 'renewal_html_template';
     public const BUNDLE_CONFIG_EMAIL_CONFIRMATION                            = 'email_confirmation';
     public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN                   = 'lifespan';
     public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_TOKEN_CLASS                = 'token_class';
@@ -50,6 +53,18 @@ final class Configuration implements ConfigurationInterface
                 ->arrayNode(self::BUNDLE_CONFIG_PASS)
                 ->addDefaultsIfNotSet()
                     ->children()
+                        ->scalarNode(self::BUNDLE_CONFIG_PASS_MAX_AGE)
+                            ->info('How old a password can get before it expires, as a relative date format ("90 days"). Null: passwords do not expire.')
+                            ->defaultNull()
+                        ->end()
+                        ->scalarNode(self::BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE)
+                            ->info('The Twig template of the text part of the email PasswordRenewalEmailFactory builds; null for none.')
+                            ->defaultValue('@SHQUsers/email/password_renewal.txt.twig')
+                        ->end()
+                        ->scalarNode(self::BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE)
+                            ->info('The Twig template of the HTML part of the email PasswordRenewalEmailFactory builds; null for none.')
+                            ->defaultNull()
+                        ->end()
                         ->arrayNode(self::BUNDLE_CONFIG_PASS_RESET)
                             ->addDefaultsIfNotSet()
                             ->children()

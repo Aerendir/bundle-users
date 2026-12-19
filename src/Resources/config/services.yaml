@@ -19,3 +19,12 @@ services:
         arguments:
             $activation: '@state_machine.shq_users_activation'
     SerendipityHQ\Bundle\UsersBundle\Security\UserEmailConfirmationStatusChecker: ~
+    SerendipityHQ\Bundle\UsersBundle\Security\UserPasswordRenewalStatusChecker: ~
+    SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\GraceCommandOption: ~
+    SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\NotifyCommandOption: ~
+    SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\LocaleCommandOption: ~
+    SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\UrlCommandOption: ~
+    SerendipityHQ\Bundle\UsersBundle\Command\UserPasswordExpireCommand:
+        tags: ['console.command']
+    SerendipityHQ\Bundle\UsersBundle\Command\UserPasswordForceRenewCommand:
+        tags: ['console.command']

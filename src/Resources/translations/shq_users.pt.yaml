@@ -6,3 +6,10 @@ email_confirmation:
         %url%
 
         Se não criou uma conta, ignore este e-mail.
+password_renewal:
+    subject: 'Renove a sua palavra-passe'
+    body:
+        expired: 'A sua palavra-passe expirou: renove-a.'
+        renewal_forced: 'A sua palavra-passe tem de ser renovada: renove-a.'
+    deadline: 'Ainda pode iniciar sessão até %deadline%.'
+    url: 'Renove-a aqui: %url%'

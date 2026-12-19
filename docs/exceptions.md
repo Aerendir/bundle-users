@@ -11,6 +11,8 @@ Every exception of the bundle extends `UsersException`, so an app can catch them
     - `PasswordException`
         - `PasswordRequired` — a password was to be hashed, but there is none.
         - `PasswordEncodingError` — the hash does not verify against the password.
+        - `CurrentPasswordInvalid` — the current password given to renew it is not the user's.
+        - `PasswordMaxAgeNotConfigured` — passwords were asked to expire, but `shq_users.password.max_age` is not set.
         - `PasswordResetException` — anything of the [password reset](password-reset.md).
             - `PasswordResetRequestException` — a request refused by the throttling.
                 - `PasswordResetTokenTooMuchStillActive`
@@ -32,6 +34,8 @@ The exceptions the [user checkers](activation.md#refusing-the-login-of-a-deactiv
 
 - `UserDeactivated` extends `DisabledException`: the user is deactivated.
 - `EmailNotConfirmed` extends `AccountStatusException`: the user did not confirm its email.
+- `PasswordExpired` extends `AccountStatusException`: the password expired and its grace period is over.
+- `PasswordRenewalForced` extends `AccountStatusException`: the renewal was forced and its grace period is over.
 
 ## Example
 

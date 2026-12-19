@@ -6,3 +6,10 @@ email_confirmation:
         %url%
 
         Si no has creado una cuenta, ignora este correo.
+password_renewal:
+    subject: 'Renueva tu contraseña'
+    body:
+        expired: 'Tu contraseña ha caducado: renuévala.'
+        renewal_forced: 'Tu contraseña debe renovarse: renuévala.'
+    deadline: 'Todavía puedes acceder hasta el %deadline%.'
+    url: 'Renuévala aquí: %url%'

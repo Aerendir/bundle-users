@@ -16,10 +16,12 @@ namespace SerendipityHQ\Bundle\UsersBundle\DependencyInjection;
 use Doctrine\ORM\Events;
 use SerendipityHQ\Bundle\UsersBundle\Doctrine\UserEncodePasswordListener;
 use SerendipityHQ\Bundle\UsersBundle\Email\EmailConfirmationEmailFactory;
+use SerendipityHQ\Bundle\UsersBundle\Email\PasswordRenewalEmailFactory;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordHelper;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Manager\EmailConfirmationManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
+use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordRenewalManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
@@ -31,6 +33,7 @@ use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenValidator;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGenerator as PasswordResetTokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\Activation;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\EmailConfirmation;
+use SerendipityHQ\Bundle\UsersBundle\Workflow\PasswordRenewal;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -67,7 +70,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
 
         $containerBuilder->prependExtensionConfig(Configuration::BUNDLE_CONFIG_NAME, [Configuration::SECURITY_PROVIDERS => $providers]);
 
-        $containerBuilder->prependExtensionConfig('framework', ['workflows' => [Activation::NAME => Activation::definition(), EmailConfirmation::NAME => EmailConfirmation::definition()]]);
+        $containerBuilder->prependExtensionConfig('framework', ['workflows' => [Activation::NAME => Activation::definition(), EmailConfirmation::NAME => EmailConfirmation::definition(), PasswordRenewal::NAME => PasswordRenewal::definition()]]);
     }
 
     public function load(array $configs, ContainerBuilder $containerBuilder): void
@@ -110,10 +113,21 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $emailConfirmationTextTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE];
         $emailConfirmationHtmlTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE];
 
+        /** @var array{max_age: string|null, renewal_text_template: string|null, renewal_html_template: string|null} $passwordConfig */
+        $passwordConfig              = $config[Configuration::BUNDLE_CONFIG_PASS];
+        $passwordMaxAge              = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_MAX_AGE];
+        $passwordRenewalTextTemplate = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE];
+        $passwordRenewalHtmlTemplate = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE];
+
         // Optional: only when the app can build templated emails.
         if (class_exists(Email::class) && class_exists(TemplatedEmail::class)) {
-            $emailConfirmationEmailFactoryDefinition = new Definition(EmailConfirmationEmailFactory::class, [new Reference('translator', ContainerInterface::NULL_ON_INVALID_REFERENCE), $emailConfirmationTextTemplate, $emailConfirmationHtmlTemplate]);
+            $translatorReference = new Reference('translator', ContainerInterface::NULL_ON_INVALID_REFERENCE);
+
+            $emailConfirmationEmailFactoryDefinition = new Definition(EmailConfirmationEmailFactory::class, [$translatorReference, $emailConfirmationTextTemplate, $emailConfirmationHtmlTemplate]);
             $containerBuilder->setDefinition(EmailConfirmationEmailFactory::class, $emailConfirmationEmailFactoryDefinition)->setPublic(true);
+
+            $passwordRenewalEmailFactoryDefinition = new Definition(PasswordRenewalEmailFactory::class, [$translatorReference, $passwordRenewalTextTemplate, $passwordRenewalHtmlTemplate]);
+            $containerBuilder->setDefinition(PasswordRenewalEmailFactory::class, $passwordRenewalEmailFactoryDefinition)->setPublic(true);
         }
 
         $emailConfirmationTokenEncoderDefinition = new Definition(TokenEncoder::class, [$emailConfirmationTokenClass]);
@@ -156,6 +170,15 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             ]);
             $containerBuilder->setDefinition(EmailConfirmationManager::class, $emailConfirmationManagerDefinition)->setPublic(true);
 
+            $passwordRenewalManagerDefinition = new Definition(PasswordRenewalManager::class, [
+                new Reference('state_machine.' . PasswordRenewal::NAME),
+                $userPasswordHasherFactoryReference,
+                $entityManagerReference,
+                $secUserClass,
+                $passwordMaxAge,
+            ]);
+            $containerBuilder->setDefinition(PasswordRenewalManager::class, $passwordRenewalManagerDefinition)->setPublic(true);
+
             $passwordHelperDefinition  = new Definition(PasswordHelper::class, [$secUserProperty, $userPasswordHasherFactoryReference, $formFactoryReference, $routerReference]);
             $containerBuilder->setDefinition(PasswordHelper::class, $passwordHelperDefinition);
 
@@ -165,7 +188,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $passwordResetHelperDefinition  = new Definition(PasswordResetHelper::class, [$passwordResetTokenGeneratorDefinition, $sessionReference]);
             $containerBuilder->setDefinition(PasswordResetHelper::class, $passwordResetHelperDefinition);
 
-            $passwordManagerDefinition = new Definition(PasswordManager::class, [$passResetThrottlingMaxActiveTokens, $passResetThrottlingMinTimeBetweenTokens, $passResetLifespanAmountOf, $passResetLifespanUnit, $secUserClass, $secUserProperty, $entityManagerReference, $dispatcherReference, $passwordHelperDefinition, $passwordResetHelperDefinition, $passResetTokenClass]);
+            $passwordManagerDefinition = new Definition(PasswordManager::class, [$passResetThrottlingMaxActiveTokens, $passResetThrottlingMinTimeBetweenTokens, $passResetLifespanAmountOf, $passResetLifespanUnit, $secUserClass, $secUserProperty, $entityManagerReference, $dispatcherReference, $passwordHelperDefinition, $passwordResetHelperDefinition, $passResetTokenClass, $passwordRenewalManagerDefinition]);
             $containerBuilder->setDefinition(PasswordManager::class, $passwordManagerDefinition);
 
             if (\is_subclass_of($secUserClass, HasPlainPasswordInterface::class)) {

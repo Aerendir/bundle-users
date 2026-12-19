@@ -61,6 +61,7 @@
 - Confirms the email of a user with a signed link, and can write the email in six languages for the app to send.
 - Changes the password with a ready-made form.
 - Resets a forgotten password with a token, with throttling.
+- Expires old passwords and forces their renewal, with an optional grace period.
 - Dispatches events at every step, so the app can act on them.
 
 The bundle offers tools and takes no decision for the app: it never flushes, never sends an email and puts nothing on a firewall.
@@ -85,6 +86,7 @@ The bundle needs an `entity` user provider in `security.yaml`: see [Installation
 - [Activation](docs/activation.md)
 - [Email confirmation](docs/email-confirmation.md)
 - [Passwords](docs/password.md)
+- [Password renewal](docs/password-renewal.md)
 - [Password reset](docs/password-reset.md)
 - [Events](docs/events.md)
 - [Exceptions](docs/exceptions.md)

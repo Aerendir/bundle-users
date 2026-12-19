@@ -19,6 +19,8 @@ security:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
 ```
 
+When the user implements `HasPasswordRenewalInterface`, the listener also records when the password changed: see [Password renewal](password-renewal.md).
+
 The plain password stays on the user until the app clears it: the bundle never calls `eraseCredentials()`, so the app can still use it, for example to show it once.
 
 ## `PasswordHelper`

@@ -27,6 +27,7 @@ use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenTooMuchFastRequ
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenTooMuchStillActive;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordHelper;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\ResetPasswordTokenComponents;
@@ -51,6 +52,7 @@ final class PasswordManager
         private readonly PasswordHelper $passwordHelper,
         private readonly PasswordResetHelper $passwordResetHelper,
         private readonly ?string $passResetTokenClass,
+        private readonly ?PasswordRenewalManager $passwordRenewalManager = null,
     ) {
         // Only load the repository if the reset password feature is activated,
         // That means, the entity class that represents the token is implemented.
@@ -125,6 +127,11 @@ final class PasswordManager
 
         $plainPassword = $form->get(HasPlainPasswordInterface::FIELD_PLAIN_PASSWORD)->getData();
         $user->setPlainPassword($plainPassword);
+
+        // A new password is a valid one, even when the user was asked to renew it.
+        if (null !== $this->passwordRenewalManager && $user instanceof HasPasswordRenewalInterface) {
+            $this->passwordRenewalManager->markRenewed($user);
+        }
     }
 
     public function findUserByPublicToken(string $publicToken): UserInterface
