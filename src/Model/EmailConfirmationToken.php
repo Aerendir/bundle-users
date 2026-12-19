@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Model;
 
 /**
- * An email confirmation token, decoded: what it says, and the parts its signature is checked on.
+ * An email confirmation token: what it says, and its signature. `TokenEncoder` turns it into a string and back.
  *
  * Reading a token does not mean trusting it: `EmailConfirmationManager::confirmWithToken()` checks its expiry and its
  * signature before confirming anything.
@@ -25,7 +25,6 @@ final class EmailConfirmationToken
         private readonly string $unique,
         private readonly string $email,
         private readonly \DateTimeImmutable $expiresAt,
-        private readonly string $payload,
         private readonly string $signature,
     ) {}
 
@@ -53,14 +52,6 @@ final class EmailConfirmationToken
     public function isExpired(\DateTimeImmutable $now): bool
     {
         return $this->expiresAt <= $now;
-    }
-
-    /**
-     * The encoded part of the token the signature covers.
-     */
-    public function getPayload(): string
-    {
-        return $this->payload;
     }
 
     public function getSignature(): string

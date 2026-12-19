@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenDecoder;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenEncoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenValidator;
 use Symfony\Component\PropertyAccess\PropertyAccess;
@@ -72,10 +72,15 @@ final class EmailConfirmationTokenGeneratorTest extends TestCase
         return new TokenGenerator($secret, $propertyAccessor, 'email');
     }
 
-    private function decode(string $token): EmailConfirmationToken
+    /**
+     * Sends the token through the string put in the link, as the manager does.
+     */
+    private function decode(EmailConfirmationToken $token): EmailConfirmationToken
     {
         $validator = new TokenValidator();
+        $encoder   = new TokenEncoder($validator);
+        $string    = $encoder->encode($token);
 
-        return (new TokenDecoder($validator))->decode($token);
+        return $encoder->decode($string);
     }
 }

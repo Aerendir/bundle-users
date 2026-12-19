@@ -24,7 +24,7 @@ use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenDecoder;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenEncoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenValidator;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGenerator as PasswordResetTokenGenerator;
@@ -117,8 +117,8 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $emailConfirmationTokenValidatorDefinition = new Definition(TokenValidator::class);
         $containerBuilder->setDefinition(TokenValidator::class, $emailConfirmationTokenValidatorDefinition);
 
-        $emailConfirmationTokenDecoderDefinition = new Definition(TokenDecoder::class, [new Reference(TokenValidator::class)]);
-        $containerBuilder->setDefinition(TokenDecoder::class, $emailConfirmationTokenDecoderDefinition)->setPublic(true);
+        $emailConfirmationTokenEncoderDefinition = new Definition(TokenEncoder::class, [new Reference(TokenValidator::class)]);
+        $containerBuilder->setDefinition(TokenEncoder::class, $emailConfirmationTokenEncoderDefinition)->setPublic(true);
 
         $managerRegistryDefinition = new Definition(UsersManagerRegistry::class);
         $containerBuilder->setDefinition(UsersManagerRegistry::class, $managerRegistryDefinition);
@@ -139,7 +139,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $emailConfirmationManagerDefinition        = new Definition(EmailConfirmationManager::class, [
                 new Reference('state_machine.' . EmailConfirmation::NAME),
                 $emailConfirmationTokenGeneratorDefinition,
-                new Reference(TokenDecoder::class),
+                new Reference(TokenEncoder::class),
                 $entityManagerReference,
                 $secUserClass,
                 $secUserProperty,

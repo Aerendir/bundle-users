@@ -16,32 +16,28 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Unit\Util;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
-use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenDecoder;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenEncoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenValidator;
-use Symfony\Component\PropertyAccess\PropertyAccess;
 
-final class EmailConfirmationTokenDecoderTest extends TestCase
+final class EmailConfirmationTokenEncoderTest extends TestCase
 {
-    public function testReadsWhatTheTokenCarries(): void
+    public function testDecodesWhatItEncoded(): void
     {
-        $user = new User();
-        $user->setEmail('jane@example.com');
+        $expiresAt = new \DateTimeImmutable('2026-12-24 10:00:00');
+        $token     = new EmailConfirmationToken('jane@example.com', 'test@example.com', $expiresAt, 'signature');
+        $encoder   = $this->createEncoder();
+        $string    = $encoder->encode($token);
 
-        $propertyAccessor = PropertyAccess::createPropertyAccessor();
-        $generator        = new TokenGenerator('secret', $propertyAccessor, 'email');
-        $expiresAt        = new \DateTimeImmutable('2026-12-24 10:00:00');
-        $string           = $generator->create($user, 'test@example.com', $expiresAt);
+        $decoded = $encoder->decode($string);
 
-        $token = $this->createDecoder()->decode($string);
-
-        $this->assertSame('jane@example.com', $token->getUnique());
-        $this->assertSame('test@example.com', $token->getEmail());
-        $this->assertSame($expiresAt->getTimestamp(), $token->getExpiresAt()->getTimestamp());
-        $this->assertFalse($token->isExpired(new \DateTimeImmutable('2026-12-24 09:59:59')));
-        $this->assertTrue($token->isExpired(new \DateTimeImmutable('2026-12-24 10:00:00')));
-        $this->assertSame($string, $token->getPayload() . '.' . $token->getSignature());
+        $this->assertSame('jane@example.com', $decoded->getUnique());
+        $this->assertSame('test@example.com', $decoded->getEmail());
+        $this->assertSame($expiresAt->getTimestamp(), $decoded->getExpiresAt()->getTimestamp());
+        $this->assertSame('signature', $decoded->getSignature());
+        $this->assertFalse($decoded->isExpired(new \DateTimeImmutable('2026-12-24 09:59:59')));
+        $this->assertTrue($decoded->isExpired(new \DateTimeImmutable('2026-12-24 10:00:00')));
+        $this->assertSame($string, $encoder->encode($decoded));
     }
 
     /**
@@ -65,12 +61,14 @@ final class EmailConfirmationTokenDecoderTest extends TestCase
     public function testRefusesAnInvalidToken(string $token): void
     {
         $this->expectException(EmailConfirmationTokenInvalid::class);
-        $this->createDecoder()->decode($token);
+        $this->createEncoder()->decode($token);
     }
 
-    private function createDecoder(): TokenDecoder
+    private function createEncoder(): TokenEncoder
     {
-        return new TokenDecoder(new TokenValidator());
+        $validator = new TokenValidator();
+
+        return new TokenEncoder($validator);
     }
 
     private static function encode(string $value): string

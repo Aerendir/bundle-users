@@ -18,7 +18,7 @@ use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenExpired;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasEmailConfirmationInterface;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenDecoder;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenEncoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\EmailConfirmation;
 use Symfony\Component\Workflow\WorkflowInterface;
@@ -39,7 +39,7 @@ final class EmailConfirmationManager
     public function __construct(
         private readonly WorkflowInterface $emailConfirmation,
         private readonly TokenGenerator $tokenGenerator,
-        private readonly TokenDecoder $tokenDecoder,
+        private readonly TokenEncoder $tokenEncoder,
         private readonly EntityManagerInterface $entityManager,
         private readonly string $secUserClass,
         private readonly string $secUserProperty,
@@ -55,7 +55,9 @@ final class EmailConfirmationManager
 
         $expiresAt = $now->modify($this->lifespan);
 
-        return $this->tokenGenerator->create($user, $email, $expiresAt);
+        $token = $this->tokenGenerator->create($user, $email, $expiresAt);
+
+        return $this->tokenEncoder->encode($token);
     }
 
     /**
@@ -64,7 +66,7 @@ final class EmailConfirmationManager
      */
     public function readToken(string $token): EmailConfirmationToken
     {
-        return $this->tokenDecoder->decode($token);
+        return $this->tokenEncoder->decode($token);
     }
 
     public function canConfirm(HasEmailConfirmationInterface $user): bool
@@ -85,7 +87,7 @@ final class EmailConfirmationManager
      */
     public function confirmWithToken(string $token, ?\DateTimeImmutable $now = null): HasEmailConfirmationInterface
     {
-        $decoded = $this->tokenDecoder->decode($token);
+        $decoded = $this->tokenEncoder->decode($token);
         if ($decoded->isExpired($now ?? new \DateTimeImmutable())) {
             throw new EmailConfirmationTokenExpired('The token of the email confirmation is expired.');
         }
