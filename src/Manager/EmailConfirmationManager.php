@@ -21,7 +21,6 @@ use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasEmailConfirmationInterfac
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenDecoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\EmailConfirmation;
-use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
 
 /**
@@ -42,7 +41,6 @@ final class EmailConfirmationManager
         private readonly TokenGenerator $tokenGenerator,
         private readonly TokenDecoder $tokenDecoder,
         private readonly EntityManagerInterface $entityManager,
-        private readonly PropertyAccessorInterface $propertyAccessor,
         private readonly string $secUserClass,
         private readonly string $secUserProperty,
         private readonly string $lifespan,
@@ -55,7 +53,9 @@ final class EmailConfirmationManager
     {
         $now ??= new \DateTimeImmutable();
 
-        return $this->tokenGenerator->create($this->readUnique($user), $email, $user->getEmailConfirmationState(), $now->modify($this->lifespan));
+        $expiresAt = $now->modify($this->lifespan);
+
+        return $this->tokenGenerator->create($user, $email, $expiresAt);
     }
 
     /**
@@ -96,25 +96,9 @@ final class EmailConfirmationManager
             throw new EmailConfirmationTokenInvalid('The token of the email confirmation is not valid.');
         }
 
-        $this->tokenGenerator->verify($decoded, $user->getEmailConfirmationState());
+        $this->tokenGenerator->verify($decoded, $user);
         $this->confirm($user);
 
         return $user;
-    }
-
-    private function readUnique(HasEmailConfirmationInterface $user): string
-    {
-        return $this->readString($user, $this->secUserProperty);
-    }
-
-    private function readString(HasEmailConfirmationInterface $user, string $property): string
-    {
-        $value = $this->propertyAccessor->getValue($user, $property);
-
-        if ( ! is_string($value) && ! $value instanceof \Stringable) {
-            throw new \LogicException(sprintf('The property "%s" of the user must be a string or a Stringable.', $property));
-        }
-
-        return (string) $value;
     }
 }

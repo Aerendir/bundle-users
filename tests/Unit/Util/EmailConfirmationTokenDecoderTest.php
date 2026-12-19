@@ -16,20 +16,27 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Unit\Util;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
+use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenDecoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenValidator;
+use Symfony\Component\PropertyAccess\PropertyAccess;
 
 final class EmailConfirmationTokenDecoderTest extends TestCase
 {
     public function testReadsWhatTheTokenCarries(): void
     {
-        $expiresAt = new \DateTimeImmutable('2026-12-24 10:00:00');
-        $string    = (new TokenGenerator('secret'))->create('jane', 'test@example.com', 'unconfirmed', $expiresAt);
+        $user = new User();
+        $user->setEmail('jane@example.com');
+
+        $propertyAccessor = PropertyAccess::createPropertyAccessor();
+        $generator        = new TokenGenerator('secret', $propertyAccessor, 'email');
+        $expiresAt        = new \DateTimeImmutable('2026-12-24 10:00:00');
+        $string           = $generator->create($user, 'test@example.com', $expiresAt);
 
         $token = $this->createDecoder()->decode($string);
 
-        $this->assertSame('jane', $token->getUnique());
+        $this->assertSame('jane@example.com', $token->getUnique());
         $this->assertSame('test@example.com', $token->getEmail());
         $this->assertSame($expiresAt->getTimestamp(), $token->getExpiresAt()->getTimestamp());
         $this->assertFalse($token->isExpired(new \DateTimeImmutable('2026-12-24 09:59:59')));

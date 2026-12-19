@@ -15,6 +15,8 @@ namespace SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation;
 
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasEmailConfirmationInterface;
+use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
 /**
  * Signs the token of an email confirmation, and checks the signature of a decoded one.
@@ -28,20 +30,39 @@ final class TokenGenerator
 {
     public function __construct(
         private readonly string $appSecret,
+        private readonly PropertyAccessorInterface $propertyAccessor,
+        private readonly string $userIdentifierProperty,
     ) {}
 
-    public function create(string $unique, string $email, string $state, \DateTimeImmutable $expiresAt): string
+    public function create(HasEmailConfirmationInterface $user, string $email, \DateTimeImmutable $expiresAt): string
     {
-        $payload = self::encode(json_encode([$unique, $email, $expiresAt->getTimestamp()], JSON_THROW_ON_ERROR));
+        $unique  = $this->readUnique($user);
+        $json    = json_encode([$unique, $email, $expiresAt->getTimestamp()], JSON_THROW_ON_ERROR);
+        $payload = self::encode($json);
+        $state   = $user->getEmailConfirmationState();
 
         return $payload . '.' . $this->sign($payload, $state);
     }
 
-    public function verify(EmailConfirmationToken $token, string $state): void
+    public function verify(EmailConfirmationToken $token, HasEmailConfirmationInterface $user): void
     {
-        if (false === hash_equals($this->sign($token->getPayload(), $state), $token->getSignature())) {
+        $state     = $user->getEmailConfirmationState();
+        $signature = $this->sign($token->getPayload(), $state);
+
+        if (false === hash_equals($signature, $token->getSignature())) {
             throw new EmailConfirmationTokenInvalid('The token of the email confirmation is not valid.');
         }
+    }
+
+    private function readUnique(HasEmailConfirmationInterface $user): string
+    {
+        $value = $this->propertyAccessor->getValue($user, $this->userIdentifierProperty);
+
+        if ( ! is_string($value) && ! $value instanceof \Stringable) {
+            throw new \LogicException(sprintf('The property "%s" of the user must be a string or a Stringable.', $this->userIdentifierProperty));
+        }
+
+        return (string) $value;
     }
 
     private function sign(string $payload, string $state): string

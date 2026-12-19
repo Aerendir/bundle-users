@@ -114,9 +114,6 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $containerBuilder->setDefinition(EmailConfirmationEmailFactory::class, $emailConfirmationEmailFactoryDefinition)->setPublic(true);
         }
 
-        $emailConfirmationTokenGeneratorDefinition = new Definition(TokenGenerator::class, [$appSecret]);
-        $containerBuilder->setDefinition(TokenGenerator::class, $emailConfirmationTokenGeneratorDefinition);
-
         $emailConfirmationTokenValidatorDefinition = new Definition(TokenValidator::class);
         $containerBuilder->setDefinition(TokenValidator::class, $emailConfirmationTokenValidatorDefinition);
 
@@ -138,12 +135,12 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $containerBuilder->setDefinition($manager, $managerRegistryDefinition);
             $managerRegistryDefinition->addMethodCall('addManager', [$provider, $managerDefinition]);
 
-            $emailConfirmationManagerDefinition = new Definition(EmailConfirmationManager::class, [
+            $emailConfirmationTokenGeneratorDefinition = new Definition(TokenGenerator::class, [$appSecret, $propertyAccessorReference, $secUserProperty]);
+            $emailConfirmationManagerDefinition        = new Definition(EmailConfirmationManager::class, [
                 new Reference('state_machine.' . EmailConfirmation::NAME),
                 $emailConfirmationTokenGeneratorDefinition,
                 new Reference(TokenDecoder::class),
                 $entityManagerReference,
-                $propertyAccessorReference,
                 $secUserClass,
                 $secUserProperty,
                 $emailConfirmationLifespan,
