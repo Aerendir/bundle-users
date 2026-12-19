@@ -53,12 +53,15 @@ Without this entity the flow is off: its methods throw `PasswordResetTokenClassN
 
 The forms come from `PasswordHelper` and post to routes with fixed names (`SerendipityHQ\Bundle\UsersBundle\Routes`): `user_password_reset_request` (`Routes::PASSWORD_RESET_REQUEST`) and `user_password_reset_reset_password` (`Routes::PASSWORD_RESET_RESET`). The bundle uses the session to remember a request and the token between pages.
 
+`PasswordResetHelper` handles that session and knows the lifetime of the tokens: inject it on its own. With a single provider it is autowired by its type; with more, by the name of the argument, as the [managers](users-manager.md) are: `PasswordResetHelper $adminsPasswordResetHelper`.
+
 ```php
 // src/Controller/PasswordResetController.php
 namespace App\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetException;
+use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Routes;
@@ -71,6 +74,7 @@ final class PasswordResetController extends AbstractController
 {
     public function __construct(
         private readonly PasswordManager $passwordManager,
+        private readonly PasswordResetHelper $passwordResetHelper,
         private readonly EntityManagerInterface $entityManager,
     ) {
     }
@@ -99,28 +103,26 @@ final class PasswordResetController extends AbstractController
     #[Route('/password-reset/check-email', name: 'user_password_reset_check_email')]
     public function checkEmail(): Response
     {
-        if (false === $this->passwordManager->getPasswordResetHelper()->canAccessPageCheckYourEmail()) {
+        if (false === $this->passwordResetHelper->canAccessPageCheckYourEmail()) {
             return $this->redirectToRoute(Routes::PASSWORD_RESET_REQUEST);
         }
 
         return $this->render('password_reset/check_email.html.twig', [
-            'tokenLifetime' => $this->passwordManager->getPasswordResetHelper()->getTokenLifetime(),
+            'tokenLifetime' => $this->passwordResetHelper->getTokenLifetime(),
         ]);
     }
 
     #[Route('/password-reset/reset/{token}', name: Routes::PASSWORD_RESET_RESET)]
     public function reset(Request $request, ?string $token = null): Response
     {
-        $helper = $this->passwordManager->getPasswordResetHelper();
-
         if (null !== $token) {
             // Keep the token out of the URL, so that the page cannot leak it.
-            $helper->storeTokenInSession($token);
+            $this->passwordResetHelper->storeTokenInSession($token);
 
             return $this->redirectToRoute(Routes::PASSWORD_RESET_RESET);
         }
 
-        $token = $helper->getTokenFromSession();
+        $token = $this->passwordResetHelper->getTokenFromSession();
         if (null === $token) {
             // Opened without a token, after the reset was done, or with an expired session.
             return $this->redirectToRoute(Routes::PASSWORD_RESET_REQUEST);

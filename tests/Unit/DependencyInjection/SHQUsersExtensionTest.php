@@ -17,6 +17,7 @@ use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\DependencyInjection\Configuration;
 use SerendipityHQ\Bundle\UsersBundle\DependencyInjection\SHQUsersExtension;
 use SerendipityHQ\Bundle\UsersBundle\Doctrine\UserEncodePasswordListener;
+use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
@@ -117,6 +118,11 @@ final class SHQUsersExtensionTest extends TestCase
         self::assertTrue($this->container->hasAlias(UsersManagerInterface::class));
         self::assertSame('shq_users.managers.main', (string) $this->container->getAlias(UsersManagerInterface::class));
         self::assertSame('shq_users.managers.main', (string) $this->container->getAlias(UsersManagerInterface::class . ' $mainManager'));
+
+        // The same for the helper of the password reset: injectable on its own, without going through the manager.
+        self::assertSame(PasswordResetHelper::class, $this->container->getDefinition('shq_users.password_reset.helper.main')->getClass());
+        self::assertSame('shq_users.password_reset.helper.main', (string) $this->container->getAlias(PasswordResetHelper::class));
+        self::assertSame('shq_users.password_reset.helper.main', (string) $this->container->getAlias(PasswordResetHelper::class . ' $mainPasswordResetHelper'));
     }
 
     public function testLoadWithMultipleProviders(): void
@@ -148,6 +154,10 @@ final class SHQUsersExtensionTest extends TestCase
         self::assertFalse($this->container->hasAlias(UsersManagerInterface::class));
         self::assertSame('shq_users.managers.main', (string) $this->container->getAlias(UsersManagerInterface::class . ' $mainManager'));
         self::assertSame('shq_users.managers.other', (string) $this->container->getAlias(UsersManagerInterface::class . ' $otherManager'));
+
+        self::assertFalse($this->container->hasAlias(PasswordResetHelper::class));
+        self::assertSame('shq_users.password_reset.helper.main', (string) $this->container->getAlias(PasswordResetHelper::class . ' $mainPasswordResetHelper'));
+        self::assertSame('shq_users.password_reset.helper.other', (string) $this->container->getAlias(PasswordResetHelper::class . ' $otherPasswordResetHelper'));
     }
 
     public function testLoadWithHasPlainPasswordInterface(): void
