@@ -26,6 +26,14 @@ use SerendipityHQ\Bundle\UsersBundle\Util\AbstractTokenSigner as BaseTokenSigner
  */
 abstract class AbstractTokenSigner extends BaseTokenSigner
 {
+    public const PURPOSE = 'email_confirmation';
+
+    #[\Override]
+    protected function getPurpose(): string
+    {
+        return self::PURPOSE;
+    }
+
     /**
      * @param array<string, mixed> $data
      *
