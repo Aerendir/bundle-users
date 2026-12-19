@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
+use SerendipityHQ\Bundle\UsersBundle\Command\Params\Arguments\UniqueCommandArgument;
+use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\ProviderCommandOption;
 use SerendipityHQ\Bundle\UsersBundle\Manager\ActivationManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationInterface;
@@ -21,6 +23,9 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
+/**
+ * @psalm-api
+ */
 abstract class AbstractUserActivationCommand extends AbstractUserCommand
 {
     /** @var UserInterface */
@@ -29,9 +34,11 @@ abstract class AbstractUserActivationCommand extends AbstractUserCommand
     public function __construct(
         EntityManagerInterface $entityManager,
         UsersManagerRegistry $usersManagerRegistry,
+        UniqueCommandArgument $uniqueCommandArgument,
+        ProviderCommandOption $providerCommandOption,
         protected readonly ActivationManager $activationManager,
     ) {
-        parent::__construct($entityManager, $usersManagerRegistry);
+        parent::__construct($entityManager, $usersManagerRegistry, $uniqueCommandArgument, $providerCommandOption);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int

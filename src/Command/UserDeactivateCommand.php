@@ -13,9 +13,6 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Command;
 
-use Doctrine\ORM\EntityManagerInterface;
-use SerendipityHQ\Bundle\UsersBundle\Manager\ActivationManager;
-use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
@@ -25,11 +22,6 @@ use Symfony\Component\Console\Output\OutputInterface;
 final class UserDeactivateCommand extends AbstractUserActivationCommand
 {
     protected static string $title = 'Deactivate user';
-
-    public function __construct(EntityManagerInterface $entityManager, UsersManagerRegistry $usersManagerRegistry, ActivationManager $activationManager)
-    {
-        parent::__construct($entityManager, $usersManagerRegistry, $activationManager);
-    }
 
     protected function configure(): void
     {
