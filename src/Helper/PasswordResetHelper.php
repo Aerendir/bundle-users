@@ -86,23 +86,12 @@ final class PasswordResetHelper
     }
 
     /**
-     * Some of the cryptographic strategies were taken from
-     * https://paragonie.com/blog/2017/02/split-tokens-token-based-authentication-protocols-without-side-channels.
+     * Activates the stored token for the configured lifetime, and returns the part of it that travels in the link.
      */
     public function activateResetToken(PasswordResetTokenInterface $resetToken): PasswordResetTokenPublic
     {
-        // @todo use Carbon
         $expiresAt = new \DateTimeImmutable(sprintf('+%d seconds', $this->tokenLifetime));
 
-        $tokenComponents = $this->passwordResetTokenGenerator->createToken($expiresAt, $resetToken->getUser());
-
-        $resetToken->activate($expiresAt, $tokenComponents->getSelector(), $tokenComponents->getHashedToken());
-
-        // final "public" token is the selector + non-hashed verifier token
-        return new PasswordResetTokenPublic(
-            $tokenComponents->getPublicToken(),
-            $expiresAt,
-            $this->tokenLifetime,
-        );
+        return $this->passwordResetTokenGenerator->create($resetToken, $expiresAt);
     }
 }

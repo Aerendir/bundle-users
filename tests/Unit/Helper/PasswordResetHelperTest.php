@@ -18,22 +18,22 @@ use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Model\PasswordResetTokenPublic;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
-use SerendipityHQ\Bundle\UsersBundle\Model\ResetPasswordTokenComponents;
-use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGeneratorInterface;
+use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGenerator;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
-use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\PropertyAccess\PropertyAccess;
 
 final class PasswordResetHelperTest extends TestCase
 {
-    private MockObject $generator;
+    private TokenGenerator $generator;
     private MockObject $session;
     private MockObject $requestStack;
     private PasswordResetHelper $helper;
 
     protected function setUp(): void
     {
-        $this->generator    = $this->createMock(TokenGeneratorInterface::class);
+        $this->generator    = self::createGenerator();
         $this->session      = $this->createMock(SessionInterface::class);
         $this->requestStack = $this->getMockBuilder(RequestStack::class)
             ->disableOriginalConstructor()
@@ -119,30 +119,22 @@ final class PasswordResetHelperTest extends TestCase
 
     public function testActivateResetToken(): void
     {
-        $user       = $this->createMock(UserInterface::class);
+        $user       = (new User())->setEmail('jane@example.com');
         $resetToken = $this->createMock(PasswordResetTokenInterface::class);
         $resetToken->method('getUser')->willReturn($user);
-
-        $tokenComponents = new ResetPasswordTokenComponents('selector', 'verifier', 'hashed-token');
-
-        $this->generator->expects($this->once())
-            ->method('createToken')
-            ->with($this->isInstanceOf(\DateTimeImmutable::class), $user)
-            ->willReturn($tokenComponents);
 
         $resetToken->expects($this->once())
             ->method('activate')
             ->with(
                 $this->isInstanceOf(\DateTimeImmutable::class),
-                'selector',
-                'hashed-token',
+                $this->isString(),
+                $this->isString(),
             );
 
         $result = $this->helper->activateResetToken($resetToken);
 
-        $this->assertInstanceOf(PasswordResetTokenPublic::class, $result);
-        $this->assertSame('selectorverifier', $result->getPublicToken());
-        $this->assertSame(PasswordResetHelper::RESET_TOKEN_LIFETIME, $result->getLifetime());
+        $this->assertSame(PasswordResetTokenPublic::SELECTOR_LENGTH, strlen($result->getSelector()));
+        $this->assertSame(PasswordResetTokenPublic::VERIFIER_LENGTH, strlen($result->getVerifier()));
     }
 
     /**
@@ -150,27 +142,37 @@ final class PasswordResetHelperTest extends TestCase
      */
     public function testTheTokenLastsTheConfiguredLifetime(): void
     {
-        $generator = $this->createMock(TokenGeneratorInterface::class);
-        $generator->method('createToken')->willReturn(new ResetPasswordTokenComponents('selector', 'verifier', 'hashed-token'));
+        $generator    = self::createGenerator();
         $requestStack = $this->createMock(RequestStack::class);
         $requestStack->method('getSession')->willReturn($this->createMock(SessionInterface::class));
 
         $helper     = new PasswordResetHelper($generator, $requestStack, 600);
         $resetToken = $this->createMock(PasswordResetTokenInterface::class);
-        $resetToken->method('getUser')->willReturn($this->createMock(UserInterface::class));
+        $resetToken->method('getUser')->willReturn((new User())->setEmail('jane@example.com'));
 
         $before = new \DateTimeImmutable('+600 seconds');
-        $result = $helper->activateResetToken($resetToken);
-        $after  = new \DateTimeImmutable('+600 seconds');
+        $resetToken->expects($this->once())
+            ->method('activate')
+            ->with($this->callback(static function (\DateTimeImmutable $expiresAt) use ($before): bool {
+                $after = new \DateTimeImmutable('+600 seconds');
+
+                return $expiresAt >= $before && $expiresAt <= $after;
+            }), $this->isString(), $this->isString());
+
+        $helper->activateResetToken($resetToken);
 
         $this->assertSame(600, $helper->getTokenLifetime());
-        $this->assertSame(600, $result->getLifetime());
-        $this->assertGreaterThanOrEqual($before->getTimestamp(), $result->getExpiresAt()->getTimestamp());
-        $this->assertLessThanOrEqual($after->getTimestamp(), $result->getExpiresAt()->getTimestamp());
     }
 
     public function testTheDefaultLifetimeIsOneHour(): void
     {
         $this->assertSame(3600, $this->helper->getTokenLifetime());
+    }
+
+    private static function createGenerator(): TokenGenerator
+    {
+        $propertyAccessor = PropertyAccess::createPropertyAccessor();
+
+        return new TokenGenerator('secret', $propertyAccessor, 'email');
     }
 }

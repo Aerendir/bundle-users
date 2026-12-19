@@ -15,18 +15,19 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Unit\Event;
 
 use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Event\PasswordResetTokenCreatedEvent;
-use SerendipityHQ\Bundle\UsersBundle\Model\PasswordResetTokenPublic;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 final class PasswordResetTokenCreatedEventTest extends TestCase
 {
     public function testPasswordResetTokenCreatedEvent(): void
     {
-        $user  = $this->createMock(UserInterface::class);
-        $token = new PasswordResetTokenPublic('token_string', new \DateTime('+1 hour'), 3600);
-        $event = new PasswordResetTokenCreatedEvent($user, $token);
+        $user      = $this->createMock(UserInterface::class);
+        $expiresAt = new \DateTimeImmutable('+1 hour');
+        $event     = new PasswordResetTokenCreatedEvent($user, 'token_string', $expiresAt, 3600);
 
         $this->assertSame($user, $event->getUser());
-        $this->assertSame($token, $event->getToken());
+        $this->assertSame('token_string', $event->getPublicToken());
+        $this->assertSame($expiresAt, $event->getExpiresAt());
+        $this->assertSame(3600, $event->getLifetime());
     }
 }

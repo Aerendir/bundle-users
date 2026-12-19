@@ -189,19 +189,28 @@ final class SendPasswordResetLink
 
     public function __invoke(PasswordResetTokenCreatedEvent $event): void
     {
-        $token = $event->getToken();
-        $url   = $this->urlGenerator->generate(Routes::PASSWORD_RESET_RESET, ['token' => $token->getPublicToken()], UrlGeneratorInterface::ABSOLUTE_URL);
+        $url = $this->urlGenerator->generate(Routes::PASSWORD_RESET_RESET, ['token' => $event->getPublicToken()], UrlGeneratorInterface::ABSOLUTE_URL);
 
         $this->mailer->send((new TemplatedEmail())
             ->to($event->getUser()->getEmail())
             ->subject('Reset your password')
             ->htmlTemplate('password_reset/email.html.twig')
-            ->context(['url' => $url, 'expiresAt' => $token->getExpiresAt()]));
+            ->context(['url' => $url, 'expiresAt' => $event->getExpiresAt()]));
     }
 }
 ```
 
 When the token cannot be created, `PasswordResetTokenCreationFailedEvent` carries the exception instead, and `handleResetRequest()` returns `false`.
+
+## The token and its services
+
+The link carries a `PasswordResetTokenPublic`: a random selector, which finds the stored token, and a random verifier, of which the stored token keeps only a hash. Three services handle it, each replaceable or decorable:
+
+- `PasswordReset\TokenGenerator` (`TokenGeneratorInterface`) creates the selector and the verifier and activates the stored token with the hash;
+- `PasswordReset\TokenValidator` (`TokenValidatorInterface`) checks the token of a link against the stored one;
+- `PasswordReset\TokenEncoder` turns the token into the string of the link and back.
+
+The generator and the validator exist once per provider, as `shq_users.password_reset.token_generator.<provider>` and `shq_users.password_reset.token_validator.<provider>`: decorate them by these ids. To store more about a request, extend the entity of the tokens.
 
 ## Throttling
 
