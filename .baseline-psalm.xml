@@ -284,15 +284,6 @@
       <code><![CDATA[PasswordResetTokenRepository]]></code>
     </MissingTemplateParam>
   </file>
-  <file src="src/Util/PasswordReset/TokenGenerator.php">
-    <MissingOverrideAttribute>
-      <code><![CDATA[public function createToken(\DateTimeInterface $expiresAt, UserInterface $user, ?string $verifier = null): ResetPasswordTokenComponents]]></code>
-    </MissingOverrideAttribute>
-    <TypeDoesNotContainType>
-      <code><![CDATA[false === $hashed]]></code>
-      <code><![CDATA[false === $hashed]]></code>
-    </TypeDoesNotContainType>
-  </file>
   <file src="src/Validator/RolesValidator.php">
     <RedundantCastGivenDocblockType>
       <code><![CDATA[(string) $role]]></code>
@@ -568,17 +559,6 @@
     <UnusedClosureParam>
       <code><![CDATA[$value]]></code>
     </UnusedClosureParam>
-    <UnusedMethodCall>
-      <code><![CDATA[setAccessible]]></code>
-    </UnusedMethodCall>
-  </file>
-  <file src="tests/Unit/Util/PasswordResetTokenGeneratorTest.php">
-    <MissingOverrideAttribute>
-      <code><![CDATA[protected function setUp(): void]]></code>
-    </MissingOverrideAttribute>
-    <MixedArgument>
-      <code><![CDATA[$verifier]]></code>
-    </MixedArgument>
     <UnusedMethodCall>
       <code><![CDATA[setAccessible]]></code>
     </UnusedMethodCall>

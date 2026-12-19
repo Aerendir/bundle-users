@@ -186,7 +186,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $passwordHelperDefinition  = new Definition(PasswordHelper::class, [$secUserProperty, $userPasswordHasherFactoryReference, $formFactoryReference, $routerReference]);
             $containerBuilder->setDefinition(PasswordHelper::class, $passwordHelperDefinition);
 
-            $passwordResetTokenGeneratorDefinition = new Definition(PasswordResetTokenGenerator::class, [$appSecret, $secUserProperty, $propertyAccessorReference]);
+            $passwordResetTokenGeneratorDefinition = new Definition(PasswordResetTokenGenerator::class, [$appSecret, $propertyAccessorReference, $secUserProperty]);
             $containerBuilder->setDefinition(PasswordResetTokenGenerator::class, $passwordResetTokenGeneratorDefinition);
 
             // Like the manager, the helper is a service of each provider, autowired by the name of the argument: PasswordResetHelper $adminsPasswordResetHelper.

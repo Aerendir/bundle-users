@@ -176,16 +176,8 @@ final class PasswordManager
             throw new PasswordResetTokenExpired();
         }
 
-        $user     = $token->getUser();
-        $verifier = ResetPasswordTokenComponents::extractVerifierFromPublicToken($publicToken);
-
-        $hashedVerifierToken = $this->getPasswordResetHelper()->getPasswordResetTokenGenerator()->createToken(
-            $token->getExpiresAt(), $user, $verifier,
-        );
-
-        if (false === \hash_equals($token->getHashedToken(), $hashedVerifierToken->getHashedToken())) {
-            throw new PasswordResetTokenInvalid();
-        }
+        $tokenGenerator = $this->getPasswordResetHelper()->getPasswordResetTokenGenerator();
+        $tokenGenerator->verify($token, $publicToken);
     }
 
     public function cleanExpiredTokens(): int

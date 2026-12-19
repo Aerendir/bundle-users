@@ -15,7 +15,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Helper;
 
 use SerendipityHQ\Bundle\UsersBundle\Model\PasswordResetTokenPublic;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
-use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGeneratorInterface;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGenerator;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -30,7 +30,7 @@ final class PasswordResetHelper
     private SessionInterface $session;
 
     public function __construct(
-        private readonly TokenGeneratorInterface $passwordResetTokenGenerator,
+        private readonly TokenGenerator $passwordResetTokenGenerator,
         RequestStack $requestStack,
         private readonly int $tokenLifetime = self::RESET_TOKEN_LIFETIME,
     ) {
@@ -48,7 +48,7 @@ final class PasswordResetHelper
         return $this->tokenLifetime;
     }
 
-    public function getPasswordResetTokenGenerator(): TokenGeneratorInterface
+    public function getPasswordResetTokenGenerator(): TokenGenerator
     {
         return $this->passwordResetTokenGenerator;
     }
@@ -94,7 +94,8 @@ final class PasswordResetHelper
         // @todo use Carbon
         $expiresAt = new \DateTimeImmutable(sprintf('+%d seconds', $this->tokenLifetime));
 
-        $tokenComponents = $this->passwordResetTokenGenerator->createToken($expiresAt, $resetToken->getUser());
+        $user            = $resetToken->getUser();
+        $tokenComponents = $this->passwordResetTokenGenerator->create($user, $expiresAt);
 
         $resetToken->activate($expiresAt, $tokenComponents->getSelector(), $tokenComponents->getHashedToken());
 

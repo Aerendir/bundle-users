@@ -74,8 +74,8 @@ final class PasswordManagerTest extends KernelTestCase
 
         $tokenGenerator = new TokenGenerator(
             (string) $appSecret,
-            $secUserProperty,
             $propertyAccessor,
+            $secUserProperty,
         );
         $this->passwordResetHelper = new PasswordResetHelper($tokenGenerator, $requestStack);
     }
@@ -176,17 +176,16 @@ final class PasswordManagerTest extends KernelTestCase
         $this->entityManager->flush();
 
         // Manually build a token with known selector/verifier
-        $token     = new PasswordResetToken($user);
-        $expiresAt = new \DateTimeImmutable('+1 hour');
-        $selector  = str_repeat('a', 20);
-        $verifier  = str_repeat('b', 20);
-        $hashed    = $this->passwordResetHelper->getPasswordResetTokenGenerator()->createToken($expiresAt, $user, $verifier)->getHashedToken();
-        $token->activate($expiresAt, $selector, $hashed);
+        $token      = new PasswordResetToken($user);
+        $expiresAt  = new \DateTimeImmutable('+1 hour');
+        $generator  = $this->passwordResetHelper->getPasswordResetTokenGenerator();
+        $components = $generator->create($user, $expiresAt);
+        $token->activate($expiresAt, $components->getSelector(), $components->getHashedToken());
         $this->entityManager->persist($token);
         $this->entityManager->flush();
 
-        // Build a public token string: selector (20) + verifier (20)
-        $publicToken = $selector . $verifier;
+        // The public token is the selector (20) followed by the verifier (20)
+        $publicToken = $components->getPublicToken();
         self::assertSame(40, strlen($publicToken));
 
         $loaded = $manager->loadTokenFromPublicOne($publicToken);
@@ -241,16 +240,15 @@ final class PasswordManagerTest extends KernelTestCase
         $this->entityManager->flush();
 
         // Create a valid token we can reference by public token
-        $token     = new PasswordResetToken($user);
-        $expiresAt = new \DateTimeImmutable('+1 hour');
-        $selector  = str_repeat('c', 20);
-        $verifier  = str_repeat('d', 20);
-        $hashed    = $this->passwordResetHelper->getPasswordResetTokenGenerator()->createToken($expiresAt, $user, $verifier)->getHashedToken();
-        $token->activate($expiresAt, $selector, $hashed);
+        $token      = new PasswordResetToken($user);
+        $expiresAt  = new \DateTimeImmutable('+1 hour');
+        $generator  = $this->passwordResetHelper->getPasswordResetTokenGenerator();
+        $components = $generator->create($user, $expiresAt);
+        $token->activate($expiresAt, $components->getSelector(), $components->getHashedToken());
         $this->entityManager->persist($token);
         $this->entityManager->flush();
 
-        $publicToken = $selector . $verifier;
+        $publicToken = $components->getPublicToken();
 
         $formFactory = self::getContainer()->get('form.factory');
         $form        = $formFactory->createBuilder()
@@ -266,7 +264,7 @@ final class PasswordManagerTest extends KernelTestCase
         // In PasswordManager: $this->entityManager->remove($token);
         $this->entityManager->flush();
         $this->entityManager->clear();
-        $deletedToken = $this->entityManager->getRepository(PasswordResetToken::class)->findOneBy(['selector' => $selector]);
+        $deletedToken = $this->entityManager->getRepository(PasswordResetToken::class)->findOneBy(['selector' => $components->getSelector()]);
         self::assertNull($deletedToken);
     }
 

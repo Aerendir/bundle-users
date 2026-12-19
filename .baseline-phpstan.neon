@@ -283,12 +283,6 @@ parameters:
 			path: src/Repository/PasswordResetTokenRepository.php
 
 		-
-			message: '#^Strict comparison using \=\=\= between false and non\-falsy\-string will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: src/Util/PasswordReset/TokenGenerator.php
-
-		-
 			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -511,7 +505,7 @@ parameters:
 			path: tests/Functional/Manager/PasswordManagerTest.php
 
 		-
-			message: '#^Parameter \#3 \$propertyAccessor of class SerendipityHQ\\Bundle\\UsersBundle\\Util\\PasswordReset\\TokenGenerator constructor expects Symfony\\Component\\PropertyAccess\\PropertyAccessor, object given\.$#'
+			message: '#^Parameter \#2 \$propertyAccessor of class SerendipityHQ\\Bundle\\UsersBundle\\Util\\PasswordReset\\TokenGenerator constructor expects Symfony\\Component\\PropertyAccess\\PropertyAccessorInterface, object given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Functional/Manager/PasswordManagerTest.php
@@ -881,18 +875,6 @@ parameters:
 			identifier: method.alreadyNarrowedType
 			count: 1
 			path: tests/Unit/Model/Property/PasswordResetTokenTraitTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''SerendipityHQ\\\\Bundle\\\\UsersBundle\\\\Model\\\\ResetPasswordTokenComponents'' and SerendipityHQ\\Bundle\\UsersBundle\\Model\\ResetPasswordTokenComponents will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 2
-			path: tests/Unit/Util/PasswordResetTokenGeneratorTest.php
-
-		-
-			message: '#^Parameter \#1 \$string of function strlen expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Unit/Util/PasswordResetTokenGeneratorTest.php
 
 		-
 			message: '#^Parameter \#1 \$roles of static method SerendipityHQ\\Bundle\\UsersBundle\\Validator\\RolesValidator\:\:validate\(\) expects array\<string\>\|string, array\<int, int\|string\> given\.$#'

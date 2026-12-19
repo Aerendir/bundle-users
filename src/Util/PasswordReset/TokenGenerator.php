@@ -13,50 +13,59 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset;
 
+use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenInvalid;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\ResetPasswordTokenComponents;
-use Symfony\Component\PropertyAccess\PropertyAccessor;
+use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\String\ByteString;
 
 /**
+ * Creates the token of a password reset, and checks the public token a user brings back against the stored one.
+ *
+ * Some of the cryptographic strategies were taken from
+ * https://paragonie.com/blog/2017/02/split-tokens-token-based-authentication-protocols-without-side-channels.
+ *
  * @author Jesse Rushlow <jr@rushlow.dev>
  * @author Ryan Weaver   <ryan@symfonycasts.com>
  * @author Adamo Crespi <aerendir@serendipityhq.com>
  *
  * @internal
  */
-final class TokenGenerator implements TokenGeneratorInterface
+final class TokenGenerator
 {
     public function __construct(
         private readonly string $appSecret,
+        private readonly PropertyAccessorInterface $propertyAccessor,
         private readonly string $userIdentifierProperty,
-        private readonly PropertyAccessor $propertyAccessor,
     ) {}
 
-    /**
-     * @todo The user was originally UserId: currently the Id is a field that may be not present.
-     */
-    public function createToken(\DateTimeInterface $expiresAt, UserInterface $user, ?string $verifier = null): ResetPasswordTokenComponents
+    public function create(UserInterface $user, \DateTimeImmutable $expiresAt): ResetPasswordTokenComponents
     {
-        if (null === $verifier) {
-            $verifier = ByteString::fromRandom(ResetPasswordTokenComponents::TOKEN_VERIFIER_LENGTH)->toString();
-        }
-
-        $selector    = ByteString::fromRandom(ResetPasswordTokenComponents::TOKEN_VERIFIER_LENGTH)->toString();
-        $hashedToken = $this->generateHashedToken($expiresAt, $user, $verifier);
+        $verifier    = ByteString::fromRandom(ResetPasswordTokenComponents::TOKEN_VERIFIER_LENGTH)->toString();
+        $selector    = ByteString::fromRandom(ResetPasswordTokenComponents::TOKEN_SELECTOR_LENGTH)->toString();
+        $hashedToken = $this->hash($user, $expiresAt, $verifier);
 
         return new ResetPasswordTokenComponents($selector, $verifier, $hashedToken);
     }
 
-    private function generateHashedToken(\DateTimeInterface $expiresAt, UserInterface $user, string $verifier): string
+    public function verify(PasswordResetTokenInterface $token, string $publicToken): void
+    {
+        $user      = $token->getUser();
+        $expiresAt = $token->getExpiresAt();
+        $verifier  = ResetPasswordTokenComponents::extractVerifierFromPublicToken($publicToken);
+        $expected  = $this->hash($user, $expiresAt, $verifier);
+
+        if (false === \hash_equals($token->getHashedToken(), $expected)) {
+            throw new PasswordResetTokenInvalid();
+        }
+    }
+
+    private function hash(UserInterface $user, \DateTimeInterface $expiresAt, string $verifier): string
     {
         $userIdentifier = $this->propertyAccessor->getValue($user, $this->userIdentifierProperty);
         $encodedData    = json_encode([$verifier, $userIdentifier, $expiresAt->getTimestamp()], JSON_THROW_ON_ERROR);
         $hashed         = \hash_hmac('sha256', $encodedData, $this->appSecret, true);
-
-        if (false === $hashed) {
-            throw new \RuntimeException('Algo is unknown or is a non-cryptographic hash function.');
-        }
 
         return \base64_encode($hashed);
     }
