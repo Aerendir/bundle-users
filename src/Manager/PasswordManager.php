@@ -30,8 +30,9 @@ use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
-use SerendipityHQ\Bundle\UsersBundle\Model\ResetPasswordTokenComponents;
 use SerendipityHQ\Bundle\UsersBundle\Repository\PasswordResetTokenRepository;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenEncoder;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenValidatorInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -51,6 +52,8 @@ final class PasswordManager
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly PasswordHelper $passwordHelper,
         private readonly PasswordResetHelper $passwordResetHelper,
+        private readonly TokenEncoder $passwordResetTokenEncoder,
+        private readonly TokenValidatorInterface $passwordResetTokenValidator,
         private readonly ?string $passResetTokenClass,
         private readonly ?PasswordRenewalManager $passwordRenewalManager = null,
     ) {
@@ -111,7 +114,10 @@ final class PasswordManager
         $this->entityManager->persist($resetToken);
         // Marks that the current user is allowed to see the user_password_reset_check_email page.
         $this->getPasswordResetHelper()->allowAccessToPageCheckYourEmail();
-        $event = new PasswordResetTokenCreatedEvent($resetToken->getUser(), $publicResetToken);
+        $publicToken = $this->passwordResetTokenEncoder->encode($publicResetToken);
+        $expiresAt   = $resetToken->getExpiresAt();
+        $lifetime    = $this->passwordResetHelper->getTokenLifetime();
+        $event       = new PasswordResetTokenCreatedEvent($user, $publicToken, $expiresAt, $lifetime);
         $this->eventDispatcher->dispatch($event);
 
         return true;
@@ -149,11 +155,8 @@ final class PasswordManager
             throw new PasswordResetTokenClassNotImplemented($this->passResetTokenClass);
         }
 
-        if (40 !== \strlen($publicToken)) {
-            throw new PasswordResetTokenInvalid();
-        }
-
-        $selector = ResetPasswordTokenComponents::extractSelectorFromPublicToken($publicToken);
+        $decoded  = $this->passwordResetTokenEncoder->decode($publicToken);
+        $selector = $decoded->getSelector();
 
         $token = $this->passwordResetTokenRepository->findBySelector($selector);
 
@@ -176,8 +179,8 @@ final class PasswordManager
             throw new PasswordResetTokenExpired();
         }
 
-        $tokenGenerator = $this->getPasswordResetHelper()->getPasswordResetTokenGenerator();
-        $tokenGenerator->verify($token, $publicToken);
+        $decoded = $this->passwordResetTokenEncoder->decode($publicToken);
+        $this->passwordResetTokenValidator->validate($token, $decoded);
     }
 
     public function cleanExpiredTokens(): int

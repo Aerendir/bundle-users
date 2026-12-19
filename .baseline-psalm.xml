@@ -394,7 +394,6 @@
     <ArgumentTypeCoercion>
       <code><![CDATA[$formFactory]]></code>
       <code><![CDATA[$passwordHasherFactory]]></code>
-      <code><![CDATA[$propertyAccessor]]></code>
       <code><![CDATA[$requestStack]]></code>
       <code><![CDATA[$router]]></code>
       <code><![CDATA[self::getContainer()->get('event_dispatcher')]]></code>
@@ -409,9 +408,6 @@
       <code><![CDATA[$form]]></code>
       <code><![CDATA[$form]]></code>
     </MixedArgument>
-    <PossiblyInvalidCast>
-      <code><![CDATA[$appSecret]]></code>
-    </PossiblyInvalidCast>
     <UnusedMethodCall>
       <code><![CDATA[setAccessible]]></code>
       <code><![CDATA[setAccessible]]></code>

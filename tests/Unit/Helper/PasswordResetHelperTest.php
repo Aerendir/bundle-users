@@ -133,9 +133,8 @@ final class PasswordResetHelperTest extends TestCase
 
         $result = $this->helper->activateResetToken($resetToken);
 
-        $this->assertInstanceOf(PasswordResetTokenPublic::class, $result);
-        $this->assertSame(40, strlen($result->getPublicToken()));
-        $this->assertSame(PasswordResetHelper::RESET_TOKEN_LIFETIME, $result->getLifetime());
+        $this->assertSame(PasswordResetTokenPublic::SELECTOR_LENGTH, strlen($result->getSelector()));
+        $this->assertSame(PasswordResetTokenPublic::VERIFIER_LENGTH, strlen($result->getVerifier()));
     }
 
     /**
@@ -152,13 +151,17 @@ final class PasswordResetHelperTest extends TestCase
         $resetToken->method('getUser')->willReturn((new User())->setEmail('jane@example.com'));
 
         $before = new \DateTimeImmutable('+600 seconds');
-        $result = $helper->activateResetToken($resetToken);
-        $after  = new \DateTimeImmutable('+600 seconds');
+        $resetToken->expects($this->once())
+            ->method('activate')
+            ->with($this->callback(static function (\DateTimeImmutable $expiresAt) use ($before): bool {
+                $after = new \DateTimeImmutable('+600 seconds');
+
+                return $expiresAt >= $before && $expiresAt <= $after;
+            }), $this->isString(), $this->isString());
+
+        $helper->activateResetToken($resetToken);
 
         $this->assertSame(600, $helper->getTokenLifetime());
-        $this->assertSame(600, $result->getLifetime());
-        $this->assertGreaterThanOrEqual($before->getTimestamp(), $result->getExpiresAt()->getTimestamp());
-        $this->assertLessThanOrEqual($after->getTimestamp(), $result->getExpiresAt()->getTimestamp());
     }
 
     public function testTheDefaultLifetimeIsOneHour(): void

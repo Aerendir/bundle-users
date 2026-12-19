@@ -15,7 +15,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Helper;
 
 use SerendipityHQ\Bundle\UsersBundle\Model\PasswordResetTokenPublic;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
-use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGeneratorInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -30,7 +30,7 @@ final class PasswordResetHelper
     private SessionInterface $session;
 
     public function __construct(
-        private readonly TokenGenerator $passwordResetTokenGenerator,
+        private readonly TokenGeneratorInterface $passwordResetTokenGenerator,
         RequestStack $requestStack,
         private readonly int $tokenLifetime = self::RESET_TOKEN_LIFETIME,
     ) {
@@ -48,7 +48,7 @@ final class PasswordResetHelper
         return $this->tokenLifetime;
     }
 
-    public function getPasswordResetTokenGenerator(): TokenGenerator
+    public function getPasswordResetTokenGenerator(): TokenGeneratorInterface
     {
         return $this->passwordResetTokenGenerator;
     }
@@ -86,24 +86,12 @@ final class PasswordResetHelper
     }
 
     /**
-     * Some of the cryptographic strategies were taken from
-     * https://paragonie.com/blog/2017/02/split-tokens-token-based-authentication-protocols-without-side-channels.
+     * Activates the stored token for the configured lifetime, and returns the part of it that travels in the link.
      */
     public function activateResetToken(PasswordResetTokenInterface $resetToken): PasswordResetTokenPublic
     {
-        // @todo use Carbon
         $expiresAt = new \DateTimeImmutable(sprintf('+%d seconds', $this->tokenLifetime));
 
-        $user            = $resetToken->getUser();
-        $tokenComponents = $this->passwordResetTokenGenerator->create($user, $expiresAt);
-
-        $resetToken->activate($expiresAt, $tokenComponents->getSelector(), $tokenComponents->getHashedToken());
-
-        // final "public" token is the selector + non-hashed verifier token
-        return new PasswordResetTokenPublic(
-            $tokenComponents->getPublicToken(),
-            $expiresAt,
-            $this->tokenLifetime,
-        );
+        return $this->passwordResetTokenGenerator->create($resetToken, $expiresAt);
     }
 }

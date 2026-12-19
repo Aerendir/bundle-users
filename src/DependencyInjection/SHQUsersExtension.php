@@ -30,7 +30,9 @@ use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenEncoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenValidator;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenEncoder as PasswordResetTokenEncoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGenerator as PasswordResetTokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenValidator as PasswordResetTokenValidator;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\Activation;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\EmailConfirmation;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\PasswordRenewal;
@@ -134,6 +136,9 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $emailConfirmationTokenEncoderDefinition = new Definition(TokenEncoder::class, [$emailConfirmationTokenClass]);
         $containerBuilder->setDefinition(TokenEncoder::class, $emailConfirmationTokenEncoderDefinition)->setPublic(true);
 
+        $passwordResetTokenEncoderDefinition = new Definition(PasswordResetTokenEncoder::class);
+        $containerBuilder->setDefinition(PasswordResetTokenEncoder::class, $passwordResetTokenEncoderDefinition)->setPublic(true);
+
         $managerRegistryDefinition = new Definition(UsersManagerRegistry::class);
         $containerBuilder->setDefinition(UsersManagerRegistry::class, $managerRegistryDefinition);
 
@@ -186,16 +191,22 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $passwordHelperDefinition  = new Definition(PasswordHelper::class, [$secUserProperty, $userPasswordHasherFactoryReference, $formFactoryReference, $routerReference]);
             $containerBuilder->setDefinition(PasswordHelper::class, $passwordHelperDefinition);
 
+            // As for the email confirmation, one generator and one validator per provider: an app decorates them by these ids.
+            $passwordResetTokenGenerator           = 'shq_users.password_reset.token_generator.' . $provider;
             $passwordResetTokenGeneratorDefinition = new Definition(PasswordResetTokenGenerator::class, [$appSecret, $propertyAccessorReference, $secUserProperty]);
-            $containerBuilder->setDefinition(PasswordResetTokenGenerator::class, $passwordResetTokenGeneratorDefinition);
+            $containerBuilder->setDefinition($passwordResetTokenGenerator, $passwordResetTokenGeneratorDefinition);
+
+            $passwordResetTokenValidator           = 'shq_users.password_reset.token_validator.' . $provider;
+            $passwordResetTokenValidatorDefinition = new Definition(PasswordResetTokenValidator::class, [$appSecret, $propertyAccessorReference, $secUserProperty]);
+            $containerBuilder->setDefinition($passwordResetTokenValidator, $passwordResetTokenValidatorDefinition);
 
             // Like the manager, the helper is a service of each provider, autowired by the name of the argument: PasswordResetHelper $adminsPasswordResetHelper.
             $passwordResetHelper           = 'shq_users.password_reset.helper.' . $provider;
-            $passwordResetHelperDefinition = new Definition(PasswordResetHelper::class, [$passwordResetTokenGeneratorDefinition, $sessionReference, $passResetTokenLifetime]);
+            $passwordResetHelperDefinition = new Definition(PasswordResetHelper::class, [new Reference($passwordResetTokenGenerator), $sessionReference, $passResetTokenLifetime]);
             $containerBuilder->setDefinition($passwordResetHelper, $passwordResetHelperDefinition);
             $containerBuilder->registerAliasForArgument($passwordResetHelper, PasswordResetHelper::class, $provider . 'PasswordResetHelper');
 
-            $passwordManagerDefinition = new Definition(PasswordManager::class, [$passResetThrottlingMaxActiveTokens, $passResetThrottlingMinTimeBetweenTokens, $passResetLifespanAmountOf, $passResetLifespanUnit, $secUserClass, $secUserProperty, $entityManagerReference, $dispatcherReference, $passwordHelperDefinition, new Reference($passwordResetHelper), $passResetTokenClass, $passwordRenewalManagerDefinition]);
+            $passwordManagerDefinition = new Definition(PasswordManager::class, [$passResetThrottlingMaxActiveTokens, $passResetThrottlingMinTimeBetweenTokens, $passResetLifespanAmountOf, $passResetLifespanUnit, $secUserClass, $secUserProperty, $entityManagerReference, $dispatcherReference, $passwordHelperDefinition, new Reference($passwordResetHelper), new Reference(PasswordResetTokenEncoder::class), new Reference($passwordResetTokenValidator), $passResetTokenClass, $passwordRenewalManagerDefinition]);
             $containerBuilder->setDefinition(PasswordManager::class, $passwordManagerDefinition);
 
             if (\is_subclass_of($secUserClass, HasPlainPasswordInterface::class)) {

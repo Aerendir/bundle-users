@@ -25,17 +25,21 @@ use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\PasswordResetToken;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenEncoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenValidator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
+use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
 final class PasswordManagerTest extends KernelTestCase
 {
     private EntityManagerInterface $entityManager;
     private PasswordHelper $passwordHelper;
     private PasswordResetHelper $passwordResetHelper;
+    private TokenValidator $tokenValidator;
 
     protected function setUp(): void
     {
@@ -72,11 +76,11 @@ final class PasswordManagerTest extends KernelTestCase
 
         $this->passwordHelper = new PasswordHelper($secUserProperty, $passwordHasherFactory, $formFactory, $router);
 
-        $tokenGenerator = new TokenGenerator(
-            (string) $appSecret,
-            $propertyAccessor,
-            $secUserProperty,
-        );
+        self::assertIsString($appSecret);
+        self::assertInstanceOf(PropertyAccessorInterface::class, $propertyAccessor);
+
+        $tokenGenerator            = new TokenGenerator($appSecret, $propertyAccessor, $secUserProperty);
+        $this->tokenValidator      = new TokenValidator($appSecret, $propertyAccessor, $secUserProperty);
         $this->passwordResetHelper = new PasswordResetHelper($tokenGenerator, $requestStack);
     }
 
@@ -176,16 +180,12 @@ final class PasswordManagerTest extends KernelTestCase
         $this->entityManager->flush();
 
         // Manually build a token with known selector/verifier
-        $token      = new PasswordResetToken($user);
-        $expiresAt  = new \DateTimeImmutable('+1 hour');
-        $generator  = $this->passwordResetHelper->getPasswordResetTokenGenerator();
-        $components = $generator->create($user, $expiresAt);
-        $token->activate($expiresAt, $components->getSelector(), $components->getHashedToken());
+        $token       = new PasswordResetToken($user);
+        $publicToken = $this->activate($token);
         $this->entityManager->persist($token);
         $this->entityManager->flush();
 
         // The public token is the selector (20) followed by the verifier (20)
-        $publicToken = $components->getPublicToken();
         self::assertSame(40, strlen($publicToken));
 
         $loaded = $manager->loadTokenFromPublicOne($publicToken);
@@ -240,15 +240,10 @@ final class PasswordManagerTest extends KernelTestCase
         $this->entityManager->flush();
 
         // Create a valid token we can reference by public token
-        $token      = new PasswordResetToken($user);
-        $expiresAt  = new \DateTimeImmutable('+1 hour');
-        $generator  = $this->passwordResetHelper->getPasswordResetTokenGenerator();
-        $components = $generator->create($user, $expiresAt);
-        $token->activate($expiresAt, $components->getSelector(), $components->getHashedToken());
+        $token       = new PasswordResetToken($user);
+        $publicToken = $this->activate($token);
         $this->entityManager->persist($token);
         $this->entityManager->flush();
-
-        $publicToken = $components->getPublicToken();
 
         $formFactory = self::getContainer()->get('form.factory');
         $form        = $formFactory->createBuilder()
@@ -264,7 +259,7 @@ final class PasswordManagerTest extends KernelTestCase
         // In PasswordManager: $this->entityManager->remove($token);
         $this->entityManager->flush();
         $this->entityManager->clear();
-        $deletedToken = $this->entityManager->getRepository(PasswordResetToken::class)->findOneBy(['selector' => $components->getSelector()]);
+        $deletedToken = $this->entityManager->getRepository(PasswordResetToken::class)->findOneBy(['selector' => $token->getSelector()]);
         self::assertNull($deletedToken);
     }
 
@@ -357,6 +352,17 @@ final class PasswordManagerTest extends KernelTestCase
         self::assertNull($method->invoke($manager, $user));
     }
 
+    /**
+     * Activates the token and returns the string of its link.
+     */
+    private function activate(PasswordResetToken $token): string
+    {
+        $public  = $this->passwordResetHelper->activateResetToken($token);
+        $encoder = new TokenEncoder();
+
+        return $encoder->encode($public);
+    }
+
     private function createManager(int $maxActive = 3, int $minSeconds = 180, int $lifespanAmount = 3, string $lifespanUnit = 'week'): PasswordManager
     {
         return new PasswordManager(
@@ -370,6 +376,8 @@ final class PasswordManagerTest extends KernelTestCase
             self::getContainer()->get('event_dispatcher'),
             $this->passwordHelper,
             $this->passwordResetHelper,
+            new TokenEncoder(),
+            $this->tokenValidator,
             PasswordResetToken::class,
         );
     }

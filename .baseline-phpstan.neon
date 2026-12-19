@@ -463,18 +463,6 @@ parameters:
 			path: tests/Functional/Manager/PasswordManagerTest.php
 
 		-
-			message: '#^Cannot cast array\|bool\|float\|int\|string\|null to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: tests/Functional/Manager/PasswordManagerTest.php
-
-		-
-			message: '#^Parameter \#1 \$appSecret of class SerendipityHQ\\Bundle\\UsersBundle\\Util\\PasswordReset\\TokenGenerator constructor expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Functional/Manager/PasswordManagerTest.php
-
-		-
 			message: '#^Parameter \#1 \$form of method SerendipityHQ\\Bundle\\UsersBundle\\Manager\\PasswordManager\:\:handleResetRequest\(\) expects Symfony\\Component\\Form\\FormInterface, mixed given\.$#'
 			identifier: argument.type
 			count: 4
@@ -500,12 +488,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#3 \$formFactory of class SerendipityHQ\\Bundle\\UsersBundle\\Helper\\PasswordHelper constructor expects Symfony\\Component\\Form\\FormFactoryInterface, object given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Functional/Manager/PasswordManagerTest.php
-
-		-
-			message: '#^Parameter \#2 \$propertyAccessor of class SerendipityHQ\\Bundle\\UsersBundle\\Util\\PasswordReset\\TokenGenerator constructor expects Symfony\\Component\\PropertyAccess\\PropertyAccessorInterface, object given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Functional/Manager/PasswordManagerTest.php
