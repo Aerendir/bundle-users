@@ -6,6 +6,7 @@
 - Symfony 6.4, 7.4 or 8.
 - Doctrine ORM 2.7 or later.
 - Symfony's Workflow component, installed with the bundle: the states of a user are its state machines.
+- Optional: `symfony/twig-bridge` and `symfony/mime` (with `egulias/email-validator`), to let the bundle write its emails for the app to send.
 - An app whose users are Doctrine entities, read by an `entity` user provider of Symfony's security.
 
 ## Install the package

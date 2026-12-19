@@ -19,7 +19,7 @@ use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Model\PasswordResetTokenPublic;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\ResetPasswordTokenComponents;
-use SerendipityHQ\Bundle\UsersBundle\Util\PasswordResetTokenGeneratorInterface;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGeneratorInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -33,7 +33,7 @@ final class PasswordResetHelperTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->generator    = $this->createMock(PasswordResetTokenGeneratorInterface::class);
+        $this->generator    = $this->createMock(TokenGeneratorInterface::class);
         $this->session      = $this->createMock(SessionInterface::class);
         $this->requestStack = $this->getMockBuilder(RequestStack::class)
             ->disableOriginalConstructor()

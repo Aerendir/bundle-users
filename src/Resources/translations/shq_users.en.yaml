@@ -1,0 +1,8 @@
+email_confirmation:
+    subject: 'Confirm your email'
+    body: |
+        Confirm your email by opening this link:
+
+        %url%
+
+        If you did not create an account, ignore this email.

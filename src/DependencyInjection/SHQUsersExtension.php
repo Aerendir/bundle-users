@@ -15,22 +15,32 @@ namespace SerendipityHQ\Bundle\UsersBundle\DependencyInjection;
 
 use Doctrine\ORM\Events;
 use SerendipityHQ\Bundle\UsersBundle\Doctrine\UserEncodePasswordListener;
+use SerendipityHQ\Bundle\UsersBundle\Email\EmailConfirmationEmailFactory;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordHelper;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
+use SerendipityHQ\Bundle\UsersBundle\Manager\EmailConfirmationManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
+use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationTokenInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
-use SerendipityHQ\Bundle\UsersBundle\Util\PasswordResetTokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenEncoder;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenValidator;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGenerator as PasswordResetTokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\Activation;
+use SerendipityHQ\Bundle\UsersBundle\Workflow\EmailConfirmation;
+use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpKernel\DependencyInjection\Extension;
+use Symfony\Component\Mime\Email;
 
 final class SHQUsersExtension extends Extension implements PrependExtensionInterface
 {
@@ -57,7 +67,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
 
         $containerBuilder->prependExtensionConfig(Configuration::BUNDLE_CONFIG_NAME, [Configuration::SECURITY_PROVIDERS => $providers]);
 
-        $containerBuilder->prependExtensionConfig('framework', ['workflows' => [Activation::NAME => Activation::definition()]]);
+        $containerBuilder->prependExtensionConfig('framework', ['workflows' => [Activation::NAME => Activation::definition(), EmailConfirmation::NAME => EmailConfirmation::definition()]]);
     }
 
     public function load(array $configs, ContainerBuilder $containerBuilder): void
@@ -93,9 +103,26 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $userPasswordHasherFactoryReference = new Reference('security.password_hasher_factory');
         $sessionReference                   = new Reference('request_stack');
 
+        /** @var array{lifespan: string, token_class: class-string<EmailConfirmationTokenInterface>, text_template: string|null, html_template: string|null} $emailConfirmationConfig */
+        $emailConfirmationConfig       = $config[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION];
+        $emailConfirmationLifespan     = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN];
+        $emailConfirmationTokenClass   = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TOKEN_CLASS];
+        $emailConfirmationTextTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE];
+        $emailConfirmationHtmlTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE];
+
+        // Optional: only when the app can build templated emails.
+        if (class_exists(Email::class) && class_exists(TemplatedEmail::class)) {
+            $emailConfirmationEmailFactoryDefinition = new Definition(EmailConfirmationEmailFactory::class, [new Reference('translator', ContainerInterface::NULL_ON_INVALID_REFERENCE), $emailConfirmationTextTemplate, $emailConfirmationHtmlTemplate]);
+            $containerBuilder->setDefinition(EmailConfirmationEmailFactory::class, $emailConfirmationEmailFactoryDefinition)->setPublic(true);
+        }
+
+        $emailConfirmationTokenEncoderDefinition = new Definition(TokenEncoder::class, [$emailConfirmationTokenClass]);
+        $containerBuilder->setDefinition(TokenEncoder::class, $emailConfirmationTokenEncoderDefinition)->setPublic(true);
+
         $managerRegistryDefinition = new Definition(UsersManagerRegistry::class);
         $containerBuilder->setDefinition(UsersManagerRegistry::class, $managerRegistryDefinition);
 
+        /** @var string $provider */
         foreach ($config[Configuration::SECURITY_PROVIDERS] as $provider => $providerConfig) {
             /** @var string $secUserClass */
             $secUserClass = $providerConfig[Configuration::SECURITY_PROVIDERS_ENTITY_CLASS];
@@ -107,6 +134,27 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $managerDefinition = new Definition(UsersManager::class, [$provider, $secUserClass, $secUserProperty, $dispatcherReference, $entityManagerReference, $propertyAccessorReference]);
             $containerBuilder->setDefinition($manager, $managerRegistryDefinition);
             $managerRegistryDefinition->addMethodCall('addManager', [$provider, $managerDefinition]);
+
+            // One generator and one validator per provider, as the property holding the unique belongs to the provider: an app decorates them by these ids.
+            $emailConfirmationTokenGenerator           = 'shq_users.email_confirmation.token_generator.' . $provider;
+            $emailConfirmationTokenGeneratorDefinition = new Definition(TokenGenerator::class, [$appSecret, $propertyAccessorReference, $secUserProperty, $emailConfirmationTokenClass]);
+            $containerBuilder->setDefinition($emailConfirmationTokenGenerator, $emailConfirmationTokenGeneratorDefinition);
+
+            $emailConfirmationTokenValidator           = 'shq_users.email_confirmation.token_validator.' . $provider;
+            $emailConfirmationTokenValidatorDefinition = new Definition(TokenValidator::class, [$appSecret, $propertyAccessorReference, $secUserProperty]);
+            $containerBuilder->setDefinition($emailConfirmationTokenValidator, $emailConfirmationTokenValidatorDefinition);
+
+            $emailConfirmationManagerDefinition = new Definition(EmailConfirmationManager::class, [
+                new Reference('state_machine.' . EmailConfirmation::NAME),
+                new Reference($emailConfirmationTokenGenerator),
+                new Reference(TokenEncoder::class),
+                new Reference($emailConfirmationTokenValidator),
+                $entityManagerReference,
+                $secUserClass,
+                $secUserProperty,
+                $emailConfirmationLifespan,
+            ]);
+            $containerBuilder->setDefinition(EmailConfirmationManager::class, $emailConfirmationManagerDefinition)->setPublic(true);
 
             $passwordHelperDefinition  = new Definition(PasswordHelper::class, [$secUserProperty, $userPasswordHasherFactoryReference, $formFactoryReference, $routerReference]);
             $containerBuilder->setDefinition(PasswordHelper::class, $passwordHelperDefinition);

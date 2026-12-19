@@ -18,3 +18,4 @@ services:
     SerendipityHQ\Bundle\UsersBundle\Manager\ActivationManager:
         arguments:
             $activation: '@state_machine.shq_users_activation'
+    SerendipityHQ\Bundle\UsersBundle\Security\UserEmailConfirmationStatusChecker: ~

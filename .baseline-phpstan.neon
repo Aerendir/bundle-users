@@ -286,7 +286,7 @@ parameters:
 			message: '#^Strict comparison using \=\=\= between false and non\-falsy\-string will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
 			count: 1
-			path: src/Util/PasswordResetTokenGenerator.php
+			path: src/Util/PasswordReset/TokenGenerator.php
 
 		-
 			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
@@ -475,7 +475,7 @@ parameters:
 			path: tests/Functional/Manager/PasswordManagerTest.php
 
 		-
-			message: '#^Parameter \#1 \$appSecret of class SerendipityHQ\\Bundle\\UsersBundle\\Util\\PasswordResetTokenGenerator constructor expects string, mixed given\.$#'
+			message: '#^Parameter \#1 \$appSecret of class SerendipityHQ\\Bundle\\UsersBundle\\Util\\PasswordReset\\TokenGenerator constructor expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Functional/Manager/PasswordManagerTest.php
@@ -511,7 +511,7 @@ parameters:
 			path: tests/Functional/Manager/PasswordManagerTest.php
 
 		-
-			message: '#^Parameter \#3 \$propertyAccessor of class SerendipityHQ\\Bundle\\UsersBundle\\Util\\PasswordResetTokenGenerator constructor expects Symfony\\Component\\PropertyAccess\\PropertyAccessor, object given\.$#'
+			message: '#^Parameter \#3 \$propertyAccessor of class SerendipityHQ\\Bundle\\UsersBundle\\Util\\PasswordReset\\TokenGenerator constructor expects Symfony\\Component\\PropertyAccess\\PropertyAccessor, object given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Functional/Manager/PasswordManagerTest.php

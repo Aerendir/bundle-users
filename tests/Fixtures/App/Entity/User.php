@@ -16,6 +16,8 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationTrait;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasEmailConfirmationInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasEmailConfirmationTrait;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasRolesInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -23,9 +25,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'users')]
-class User implements UserInterface, HasPlainPasswordInterface, HasActivationInterface, HasRolesInterface
+class User implements UserInterface, HasPlainPasswordInterface, HasActivationInterface, HasEmailConfirmationInterface, HasRolesInterface
 {
     use HasActivationTrait;
+    use HasEmailConfirmationTrait;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

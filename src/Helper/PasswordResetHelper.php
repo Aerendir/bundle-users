@@ -15,7 +15,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Helper;
 
 use SerendipityHQ\Bundle\UsersBundle\Model\PasswordResetTokenPublic;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
-use SerendipityHQ\Bundle\UsersBundle\Util\PasswordResetTokenGeneratorInterface;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGeneratorInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -34,7 +34,7 @@ final class PasswordResetHelper
     private SessionInterface $session;
 
     public function __construct(
-        private readonly PasswordResetTokenGeneratorInterface $passwordResetTokenGenerator,
+        private readonly TokenGeneratorInterface $passwordResetTokenGenerator,
         RequestStack $requestStack,
     ) {
         try {
@@ -43,7 +43,7 @@ final class PasswordResetHelper
         }
     }
 
-    public function getPasswordResetTokenGenerator(): PasswordResetTokenGeneratorInterface
+    public function getPasswordResetTokenGenerator(): TokenGeneratorInterface
     {
         return $this->passwordResetTokenGenerator;
     }
