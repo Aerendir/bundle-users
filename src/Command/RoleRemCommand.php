@@ -19,7 +19,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand('shq:user:role:rem', 'Adds one or more roles to a user.')]
+#[AsCommand('shq:user:role:rem', 'Removes one or more roles from a user.')]
 final class RoleRemCommand extends AbstractUserRolesCommand
 {
     protected static string $title = 'Add role';
