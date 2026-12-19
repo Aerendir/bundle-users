@@ -21,8 +21,19 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 final class PasswordResetHelper
 {
-    public const RESET_PASSWORD_1_CHECK_EMAIL  = 'reset_password_1_check_email';
-    public const RESET_PASSWORD_2_PUBLIC_TOKEN = 'reset_password_2_public_token';
+    /**
+     * The key of the session that lets the user see the page that says to check the email: written when a reset is
+     * requested (`allowAccessToPageCheckYourEmail()`), read by that page (`canAccessPageCheckYourEmail()`), removed once
+     * the password is reset.
+     */
+    public const SESSION_CHECK_EMAIL_ALLOWED = 'shq_users.password_reset.check_email_allowed';
+
+    /**
+     * The key of the session that keeps the token of the link: written when the user opens the link
+     * (`storeTokenInSession()`), so that the token leaves the URL, read by the page that resets the password
+     * (`getTokenFromSession()`), removed once the password is reset.
+     */
+    public const SESSION_PUBLIC_TOKEN = 'shq_users.password_reset.public_token';
 
     /** @var int The default life time of a token (in seconds): `shq_users.password.reset_request.token_lifetime` changes it */
     public const RESET_TOKEN_LIFETIME = 3600;
@@ -55,17 +66,17 @@ final class PasswordResetHelper
 
     public function allowAccessToPageCheckYourEmail(): void
     {
-        $this->session->set(self::RESET_PASSWORD_1_CHECK_EMAIL, true);
+        $this->session->set(self::SESSION_CHECK_EMAIL_ALLOWED, true);
     }
 
     public function canAccessPageCheckYourEmail(): bool
     {
-        return $this->session->has(self::RESET_PASSWORD_1_CHECK_EMAIL);
+        return $this->session->has(self::SESSION_CHECK_EMAIL_ALLOWED);
     }
 
     public function storeTokenInSession(string $token): void
     {
-        $this->session->set(self::RESET_PASSWORD_2_PUBLIC_TOKEN, $token);
+        $this->session->set(self::SESSION_PUBLIC_TOKEN, $token);
     }
 
     /**
@@ -74,15 +85,15 @@ final class PasswordResetHelper
      */
     public function getTokenFromSession(): ?string
     {
-        $token = $this->session->get(self::RESET_PASSWORD_2_PUBLIC_TOKEN);
+        $token = $this->session->get(self::SESSION_PUBLIC_TOKEN);
 
         return \is_string($token) ? $token : null;
     }
 
     public function cleanSessionAfterReset(): void
     {
-        $this->session->remove(self::RESET_PASSWORD_1_CHECK_EMAIL);
-        $this->session->remove(self::RESET_PASSWORD_2_PUBLIC_TOKEN);
+        $this->session->remove(self::SESSION_CHECK_EMAIL_ALLOWED);
+        $this->session->remove(self::SESSION_PUBLIC_TOKEN);
     }
 
     /**
