@@ -11,7 +11,7 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace SerendipityHQ\Bundle\UsersBundle\Util;
+namespace SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset;
 
 use SerendipityHQ\Bundle\UsersBundle\Model\ResetPasswordTokenComponents;
 use Symfony\Component\PropertyAccess\PropertyAccessor;

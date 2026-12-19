@@ -16,7 +16,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Unit\Util;
 use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Model\ResetPasswordTokenComponents;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
-use SerendipityHQ\Bundle\UsersBundle\Util\PasswordResetTokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\PasswordResetTokenGenerator;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 
 final class PasswordResetTokenGeneratorTest extends TestCase

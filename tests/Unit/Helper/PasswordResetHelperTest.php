@@ -19,7 +19,7 @@ use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Model\PasswordResetTokenPublic;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\ResetPasswordTokenComponents;
-use SerendipityHQ\Bundle\UsersBundle\Util\PasswordResetTokenGeneratorInterface;
+use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\PasswordResetTokenGeneratorInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Security\Core\User\UserInterface;

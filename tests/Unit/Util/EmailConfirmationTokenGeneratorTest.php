@@ -17,9 +17,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenDecoder;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenGenerator;
-use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmationTokenValidator;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\EmailConfirmationTokenDecoder;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\EmailConfirmationTokenGenerator;
+use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\EmailConfirmationTokenValidator;
 
 final class EmailConfirmationTokenGeneratorTest extends TestCase
 {
