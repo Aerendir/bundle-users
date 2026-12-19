@@ -107,14 +107,14 @@ They act on every user at once, so they take no unique. See [Password renewal](p
 
 | Option | What it does |
 |---|---|
-| `-g`, `--grace` | How long the users can still log in, as a relative date format (`+7 days`). Without it, they cannot log in until they renew their password. |
+| `-g`, `--grace` | How long the users can still log in, as a relative date format in the future (`+7 days`). Without it, they cannot log in until they renew their password. |
 | `-a`, `--notify` | Dispatches `PasswordRenewalRequestedEvent` for each user: the app sends the email, to the address it chooses. |
-| `--locale` | The locale of the email, `en` by default, passed to the event. |
-| `--url` | The page of the app where the password is renewed, passed to the event. |
+| `-l`, `--locale` | The locale of the email, `en` by default, passed to the event: a language, optionally with its region (`it`, `pt_BR`). |
+| `-u`, `--url` | The absolute URL of the page of the app where the password is renewed, passed to the event. |
 
 ```
 # crontab
-0 3 * * * cd /srv/app && bin/console shq:user:password:expire -g "+7 days" -a --url=https://acme.example/password/renew
+0 3 * * * cd /srv/app && bin/console shq:user:password:expire -g "+7 days" -a -u https://acme.example/password/renew
 ```
 
 ```console
