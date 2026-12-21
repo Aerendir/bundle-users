@@ -63,8 +63,8 @@
         "zenstruck/foundry": "^2.9"
     },
     "suggest": {
-        "symfony/mime": "To build the emails of the bundle with EmailConfirmationEmailFactory (with egulias/email-validator).",
-        "symfony/twig-bridge": "To build the emails of the bundle with EmailConfirmationEmailFactory (with symfony/mime and twig/twig)."
+        "symfony/mime": "To build the emails of the bundle with EmailConfirmationEmailFactory and PasswordRenewalEmailFactory (with egulias/email-validator).",
+        "symfony/twig-bridge": "To build the emails of the bundle with EmailConfirmationEmailFactory and PasswordRenewalEmailFactory (with symfony/mime and twig/twig)."
     },
     "autoload": {
         "psr-4": {

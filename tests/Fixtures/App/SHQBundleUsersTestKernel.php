@@ -123,6 +123,10 @@ final class SHQBundleUsersTestKernel extends BaseKernel
             'orm'  => $ormConfig,
         ]);
 
+        $container->loadFromExtension('shq_users', [
+            'password' => ['max_age' => '90 days'],
+        ]);
+
         $zenstruckFoundryConfig = [];
         if (PHP_VERSION_ID >= 80400 && class_exists(InstalledVersions::class) && InstalledVersions::isInstalled('zenstruck/foundry')) {
             $version = InstalledVersions::getVersion('zenstruck/foundry');

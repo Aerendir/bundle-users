@@ -8,6 +8,11 @@ Every option has a default: the bundle works without any `shq_users` configurati
 # config/packages/shq_users.yaml
 shq_users:
     password:
+        # How old a password can get before it expires, as a relative date format ("90 days"). Null: never.
+        max_age: ~
+        # The Twig templates of the email PasswordRenewalEmailFactory builds: text, HTML, or both. Null for none.
+        renewal_text_template: '@SHQUsers/email/password_renewal.txt.twig'
+        renewal_html_template: ~
         reset_request:
             # The FQCN of the entity that stores the reset tokens: see "Password reset".
             token_class: '\App\Entity\PasswordResetToken'
@@ -33,6 +38,9 @@ shq_users:
 
 | Option | Default | What it does |
 |---|---|---|
+| `password.max_age` | none | How old a password can get before `shq:user:password:expire` expires it: see [Password renewal](password-renewal.md). |
+| `password.renewal_text_template` | `@SHQUsers/email/password_renewal.txt.twig` | The text part of the email `PasswordRenewalEmailFactory` builds; null for none. |
+| `password.renewal_html_template` | none | The HTML part of that email; null for none. |
 | `password.reset_request.token_class` | `\App\Entity\PasswordResetToken` | The entity of the reset tokens. When the class does not exist, the reset flow is off and its methods throw `PasswordResetTokenClassNotImplemented`. |
 | `password.reset_request.throttling.max_active_tokens` | `3` | Past this number of valid tokens, a new request throws `PasswordResetTokenTooMuchStillActive`. |
 | `password.reset_request.throttling.min_time_between_tokens` | `180` | A request sooner than this, in seconds, after the last one throws `PasswordResetTokenTooMuchFastRequests`. |

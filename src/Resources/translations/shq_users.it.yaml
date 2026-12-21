@@ -6,3 +6,10 @@ email_confirmation:
         %url%
 
         Se non hai creato un account, ignora questa email.
+password_renewal:
+    subject: 'Rinnova la tua password'
+    body:
+        expired: 'La tua password è scaduta: rinnovala.'
+        renewal_forced: 'La tua password deve essere rinnovata: rinnovala.'
+    deadline: 'Puoi ancora accedere fino al %deadline%.'
+    url: 'Rinnovala qui: %url%'

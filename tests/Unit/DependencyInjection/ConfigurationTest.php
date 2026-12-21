@@ -30,7 +30,10 @@ final class ConfigurationTest extends TestCase
 
         $expected = [
             Configuration::BUNDLE_CONFIG_PASS => [
-                Configuration::BUNDLE_CONFIG_PASS_RESET => [
+                Configuration::BUNDLE_CONFIG_PASS_MAX_AGE               => null,
+                Configuration::BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE => '@SHQUsers/email/password_renewal.txt.twig',
+                Configuration::BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE => null,
+                Configuration::BUNDLE_CONFIG_PASS_RESET                 => [
                     Configuration::BUNDLE_CONFIG_PASS_RESET_TOKEN_CLASS                        => '\App\Entity\PasswordResetToken',
                     Configuration::BUNDLE_CONFIG_PASS_RESET_THROTTLING                         => [
                         Configuration::BUNDLE_CONFIG_PASS_RESET_THROTTLING_MAX_ACTIVE_TOKENS       => 3,
@@ -98,6 +101,9 @@ final class ConfigurationTest extends TestCase
                         Configuration::BUNDLE_CONFIG_PASS_RESET_LIFESPAN_UNIT                      => 'day',
                     ],
                 ],
+                Configuration::BUNDLE_CONFIG_PASS_MAX_AGE               => null,
+                Configuration::BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE => '@SHQUsers/email/password_renewal.txt.twig',
+                Configuration::BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE => null,
             ],
             Configuration::SECURITY_PROVIDERS => [
                 'main' => [
