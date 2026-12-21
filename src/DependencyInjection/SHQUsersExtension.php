@@ -18,6 +18,7 @@ use SerendipityHQ\Bundle\UsersBundle\Doctrine\UserEncodePasswordListener;
 use SerendipityHQ\Bundle\UsersBundle\Email\EmailConfirmationEmailFactory;
 use SerendipityHQ\Bundle\UsersBundle\Email\PasswordRenewalEmailFactory;
 use SerendipityHQ\Bundle\UsersBundle\Email\PasswordResetEmailFactory;
+use SerendipityHQ\Bundle\UsersBundle\Form\PasswordResetFormHandler;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordHelper;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Manager\EmailConfirmationManager;
@@ -222,6 +223,9 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
 
             $passwordManagerDefinition = new Definition(PasswordManager::class, [$passResetThrottlingMaxActiveTokens, $passResetThrottlingMinTimeBetweenTokens, $passResetLifespanAmountOf, $passResetLifespanUnit, $secUserClass, $secUserProperty, $entityManagerReference, $dispatcherReference, $passwordHelperDefinition, new Reference($passwordResetHelper), new Reference(PasswordResetTokenEncoder::class), new Reference($passwordResetTokenValidator), $passResetTokenClass, $passwordRenewalManagerDefinition, new Reference('security.helper', ContainerInterface::NULL_ON_INVALID_REFERENCE), $passResetSignInFirewall, $passResetSignInAuthenticator]);
             $containerBuilder->setDefinition(PasswordManager::class, $passwordManagerDefinition);
+
+            $passwordResetFormHandlerDefinition = new Definition(PasswordResetFormHandler::class, [$passwordManagerDefinition, new Reference($passwordResetHelper), $secUserProperty]);
+            $containerBuilder->setDefinition(PasswordResetFormHandler::class, $passwordResetFormHandlerDefinition)->setPublic(true);
 
             if (\is_subclass_of($secUserClass, HasPlainPasswordInterface::class)) {
                 $userEncodePasswordListenerDefinition = (new Definition(UserEncodePasswordListener::class, [$passwordManagerDefinition]))

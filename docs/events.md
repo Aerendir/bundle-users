@@ -9,8 +9,8 @@ The bundle dispatches these events with Symfony's event dispatcher. All are in `
 | `UserPasswordChangedEvent` | `UsersManager::passwordChanged()` | The app says a user changed its password. | `getUser()`, `getProvider()` |
 | `PasswordRenewalPendingEvent` | `UserPasswordRenewalStatusChecker` | At login, during the grace period of a password to renew. | `getUser()`, `getReason()`, `getDeadline()` |
 | `PasswordRenewalRequestedEvent` | `shq:user:password:expire` and `shq:user:password:force-renew` with `--notify` | For each user asked to renew its password: send it the email. | `getUserWithPasswordRenewal()`, `getLocale()`, `getRenewalUrl()` |
-| `PasswordResetTokenCreatedEvent` | `PasswordManager::handleResetRequest()` | A reset token was created: send it to the user. | `getUser()`, `getPublicToken()` (the token to put in the link), `getExpiresAt()`, `getLifetime()` |
-| `PasswordResetTokenCreationFailedEvent` | `PasswordManager::handleResetRequest()` | The token could not be created. | `getThrowable()` |
+| `PasswordResetTokenCreatedEvent` | `PasswordManager::requestReset()` | A reset token was created: send it to the user. | `getUser()`, `getPublicToken()` (the token to put in the link), `getExpiresAt()`, `getLifetime()` |
+| `PasswordResetTokenCreationFailedEvent` | `PasswordManager::requestReset()` | The token could not be created. | `getThrowable()` |
 
 The user events extend `UserAbstractEvent`: an app can extend it too, for events of its own about a user.
 

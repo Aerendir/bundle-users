@@ -20,6 +20,7 @@ use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenExpired;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenTooMuchFastRequests;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenTooMuchStillActive;
+use SerendipityHQ\Bundle\UsersBundle\Form\PasswordResetFormHandler;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordHelper;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
@@ -98,12 +99,13 @@ final class PasswordManagerTest extends KernelTestCase
         $this->entityManager->flush();
 
         $formFactory = self::getContainer()->get('form.factory');
-        $form        = $formFactory->createBuilder()
+        self::assertInstanceOf(FormFactoryInterface::class, $formFactory);
+        $form = $formFactory->createBuilder()
             ->add('email')
             ->getForm();
         $form->submit(['email' => 'john@example.com']);
 
-        self::assertTrue($manager->handleResetRequest($form));
+        self::assertTrue($this->createFormHandler($manager)->handleResetRequest($form));
 
         // After success, the helper should allow access to the "check your email" page
         self::assertTrue($this->passwordResetHelper->canAccessPageCheckYourEmail());
@@ -114,12 +116,13 @@ final class PasswordManagerTest extends KernelTestCase
         $manager = $this->createManager();
 
         $formFactory = self::getContainer()->get('form.factory');
-        $form        = $formFactory->createBuilder()
+        self::assertInstanceOf(FormFactoryInterface::class, $formFactory);
+        $form = $formFactory->createBuilder()
             ->add('email')
             ->getForm();
         $form->submit(['email' => 'missing@example.com']);
 
-        self::assertFalse($manager->handleResetRequest($form));
+        self::assertFalse($this->createFormHandler($manager)->handleResetRequest($form));
     }
 
     public function testThrottlingTooManyActive(): void
@@ -137,12 +140,8 @@ final class PasswordManagerTest extends KernelTestCase
         $this->entityManager->persist($token);
         $this->entityManager->flush();
 
-        $formFactory = self::getContainer()->get('form.factory');
-        $form        = $formFactory->createBuilder()->add('email')->getForm();
-        $form->submit(['email' => 'alice@example.com']);
-
         $this->expectException(PasswordResetTokenTooMuchStillActive::class);
-        $manager->handleResetRequest($form);
+        $manager->requestReset('alice@example.com');
     }
 
     public function testThrottlingTooFast(): void
@@ -161,14 +160,10 @@ final class PasswordManagerTest extends KernelTestCase
         $this->entityManager->persist($token);
         $this->entityManager->flush();
 
-        $formFactory = self::getContainer()->get('form.factory');
-        $form        = $formFactory->createBuilder()->add('email')->getForm();
-        $form->submit(['email' => 'bob@example.com']);
-
         $this->expectException(PasswordResetTokenTooMuchFastRequests::class);
 
         try {
-            $manager->handleResetRequest($form);
+            $manager->requestReset('bob@example.com');
         } finally {
             Carbon::setTestNow();
         }
@@ -250,12 +245,13 @@ final class PasswordManagerTest extends KernelTestCase
         $this->entityManager->flush();
 
         $formFactory = self::getContainer()->get('form.factory');
-        $form        = $formFactory->createBuilder()
+        self::assertInstanceOf(FormFactoryInterface::class, $formFactory);
+        $form = $formFactory->createBuilder()
             ->add(HasPlainPasswordInterface::FIELD_PLAIN_PASSWORD)
             ->getForm();
         $form->submit([HasPlainPasswordInterface::FIELD_PLAIN_PASSWORD => 'new-plain-pass']);
 
-        $manager->handleReset($publicToken, $user, $form);
+        $this->createFormHandler($manager)->handleReset($publicToken, $form);
         self::assertSame('new-plain-pass', $user->getPlainPassword());
 
         // handleReset calls deleteUsedToken, so token should be removed from EM (it is marked for removal)
@@ -278,7 +274,7 @@ final class PasswordManagerTest extends KernelTestCase
             ->getForm();
         $form->submit([]);
 
-        self::assertFalse($manager->handleResetRequest($form));
+        self::assertFalse($this->createFormHandler($manager)->handleResetRequest($form));
         self::assertFalse($this->passwordResetHelper->canAccessPageCheckYourEmail());
     }
 
@@ -503,6 +499,11 @@ final class PasswordManagerTest extends KernelTestCase
         $encoder = new TokenEncoder();
 
         return $encoder->encode($public);
+    }
+
+    private function createFormHandler(PasswordManager $manager): PasswordResetFormHandler
+    {
+        return new PasswordResetFormHandler($manager, $this->passwordResetHelper, 'email');
     }
 
     private function createManager(int $maxActive = 3, int $minSeconds = 180, int $lifespanAmount = 3, string $lifespanUnit = 'week', ?Security $security = null, ?string $signInFirewall = null, ?string $signInAuthenticator = null): PasswordManager
