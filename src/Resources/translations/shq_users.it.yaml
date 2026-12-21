@@ -13,3 +13,11 @@ password_renewal:
         renewal_forced: 'La tua password deve essere rinnovata: rinnovala.'
     deadline: 'Puoi ancora accedere fino al %deadline%.'
     url: 'Rinnovala qui: %url%'
+password_reset:
+    subject: 'Reimposta la tua password'
+    body: |
+        Imposta una nuova password aprendo questo link:
+
+        %url%
+
+        Il link funziona fino al %expires_at%. Se non hai chiesto di reimpostare la password, ignora questa email: la tua password non cambia.

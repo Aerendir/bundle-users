@@ -13,3 +13,11 @@ password_renewal:
         renewal_forced: 'Your password must be renewed: renew it.'
     deadline: 'You can still log in until %deadline%.'
     url: 'Renew it here: %url%'
+password_reset:
+    subject: 'Reset your password'
+    body: |
+        Set a new password by opening this link:
+
+        %url%
+
+        The link works until %expires_at%. If you did not ask to reset your password, ignore this email: your password does not change.

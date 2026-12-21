@@ -14,6 +14,9 @@ shq_users:
         # The Twig templates of the email PasswordRenewalEmailFactory builds: text, HTML, or both. Null for none.
         renewal_text_template: '@SHQUsers/email/password_renewal.txt.twig'
         renewal_html_template: ~
+        # The Twig templates of the email PasswordResetEmailFactory builds: text, HTML, or both. Null for none.
+        reset_text_template: '@SHQUsers/email/password_reset.txt.twig'
+        reset_html_template: ~
         reset_request:
             # The FQCN of the entity that stores the reset tokens: see "Password reset".
             token_class: '\App\Entity\PasswordResetToken'
@@ -45,6 +48,8 @@ shq_users:
 | `password.force_renewal_on_magic_link_login` | `true` | Whether a user whose password is to renew is refused also when it logs in with a magic link: see [Magic links](magic-links.md). |
 | `password.renewal_text_template` | `@SHQUsers/email/password_renewal.txt.twig` | The text part of the email `PasswordRenewalEmailFactory` builds; null for none. |
 | `password.renewal_html_template` | none | The HTML part of that email; null for none. |
+| `password.reset_text_template` | `@SHQUsers/email/password_reset.txt.twig` | The text part of the email `PasswordResetEmailFactory` builds; null for none. |
+| `password.reset_html_template` | none | The HTML part of that email; null for none. |
 | `password.reset_request.token_class` | `\App\Entity\PasswordResetToken` | The entity of the reset tokens. When the class does not exist, the reset flow is off and its methods throw `PasswordResetTokenClassNotImplemented`. |
 | `password.reset_request.token_lifetime` | `3600` | How long a reset token is valid, in seconds. |
 | `password.reset_request.throttling.max_active_tokens` | `3` | Past this number of valid tokens, a new request throws `PasswordResetTokenTooMuchStillActive`. |
