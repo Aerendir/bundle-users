@@ -58,7 +58,7 @@ From the console, `shq:user:activate` and `shq:user:deactivate` do the same: see
 
 ## Refusing the login of a deactivated user
 
-`UserActivationStatusChecker` is a Symfony user checker: before the login it refuses a deactivated user with `UserDeactivated`, a `DisabledException`. The bundle registers it as a service but puts it on no firewall: the app chooses to.
+`UserActivationStatusChecker` is a Symfony user checker: once the credentials are verified, it refuses a deactivated user with `UserDeactivated`, a `DisabledException`. The bundle registers it as a service but puts it on no firewall: the app chooses to.
 
 With one checker, set it on the firewall:
 

@@ -27,7 +27,7 @@ final class UserEmailConfirmationStatusCheckerTest extends TestCase
         $user = new User();
         $user->setEmailConfirmationState(EmailConfirmation::PLACE_CONFIRMED);
 
-        (new UserEmailConfirmationStatusChecker())->checkPreAuth($user);
+        (new UserEmailConfirmationStatusChecker())->checkPostAuth($user);
 
         $this->assertTrue($user->isEmailConfirmed());
     }
@@ -37,7 +37,7 @@ final class UserEmailConfirmationStatusCheckerTest extends TestCase
         $user = new User();
 
         try {
-            (new UserEmailConfirmationStatusChecker())->checkPreAuth($user);
+            (new UserEmailConfirmationStatusChecker())->checkPostAuth($user);
             $this->fail('A user with an unconfirmed email must be refused.');
         } catch (EmailNotConfirmed $emailNotConfirmed) {
             $this->assertSame($user, $emailNotConfirmed->getUser());
@@ -48,7 +48,6 @@ final class UserEmailConfirmationStatusCheckerTest extends TestCase
     {
         $user = new InMemoryUser('test', null);
 
-        (new UserEmailConfirmationStatusChecker())->checkPreAuth($user);
         (new UserEmailConfirmationStatusChecker())->checkPostAuth($user);
 
         $this->assertSame('test', $user->getUserIdentifier());

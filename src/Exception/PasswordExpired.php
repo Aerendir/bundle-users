@@ -26,4 +26,13 @@ final class PasswordExpired extends AccountStatusException
         parent::__construct('The password of the user is expired, and its grace period is over.');
         $this->setUser($user);
     }
+
+    /**
+     * A key, not a message: the app translates it into the user's language.
+     */
+    #[\Override]
+    public function getMessageKey(): string
+    {
+        return 'PASSWORD_EXPIRED';
+    }
 }

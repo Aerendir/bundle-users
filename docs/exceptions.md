@@ -32,10 +32,24 @@ Every exception of the bundle extends `UsersException`, so an app can catch them
 
 The exceptions the [user checkers](activation.md#refusing-the-login-of-a-deactivated-user) throw at login extend Symfony's security exceptions instead, so that Symfony handles them as any failed login:
 
-- `UserDeactivated` extends `DisabledException`: the user is deactivated.
-- `EmailNotConfirmed` extends `AccountStatusException`: the user did not confirm its email.
-- `PasswordExpired` extends `AccountStatusException`: the password expired and its grace period is over.
-- `PasswordRenewalForced` extends `AccountStatusException`: the renewal was forced and its grace period is over.
+| Exception | Extends | Message key | When |
+|---|---|---|---|
+| `UserDeactivated` | `DisabledException` | `USER_DEACTIVATED` | The user is deactivated. |
+| `EmailNotConfirmed` | `AccountStatusException` | `EMAIL_NOT_CONFIRMED` | The user did not confirm its email. |
+| `PasswordExpired` | `AccountStatusException` | `PASSWORD_EXPIRED` | The password expired and its grace period is over. |
+| `PasswordRenewalForced` | `AccountStatusException` | `PASSWORD_RENEWAL_FORCED` | The renewal was forced and its grace period is over. |
+
+The checkers refuse in `checkPostAuth()`, once the credentials are verified: only who gives the right password learns the state of the account. A wrong password is refused as wrong credentials, the same for every user.
+
+`getMessageKey()` returns a key, not a message: the app translates it into the user's language. Symfony hides it unless the firewall exposes the errors on the state of the account:
+
+```yaml
+# config/packages/security.yaml
+security:
+    expose_security_errors: account_status
+```
+
+With it, a JSON login answers the key — with LexikJWTAuthenticationBundle, `{"code": 401, "message": "EMAIL_NOT_CONFIRMED"}`.
 
 ## Example
 

@@ -26,4 +26,13 @@ final class EmailNotConfirmed extends AccountStatusException
         parent::__construct('The user has not confirmed its email yet.');
         $this->setUser($user);
     }
+
+    /**
+     * A key, not a message: the app translates it into the user's language.
+     */
+    #[\Override]
+    public function getMessageKey(): string
+    {
+        return 'EMAIL_NOT_CONFIRMED';
+    }
 }

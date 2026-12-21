@@ -26,4 +26,13 @@ final class PasswordRenewalForced extends AccountStatusException
         parent::__construct('The renewal of the password of the user was forced, and its grace period is over.');
         $this->setUser($user);
     }
+
+    /**
+     * A key, not a message: the app translates it into the user's language.
+     */
+    #[\Override]
+    public function getMessageKey(): string
+    {
+        return 'PASSWORD_RENEWAL_FORCED';
+    }
 }

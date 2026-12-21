@@ -26,7 +26,7 @@ final class UserActivationStatusCheckerTest extends TestCase
     {
         $user = new User();
 
-        (new UserActivationStatusChecker())->checkPreAuth($user);
+        (new UserActivationStatusChecker())->checkPostAuth($user);
 
         $this->assertTrue($user->isActive());
     }
@@ -37,7 +37,7 @@ final class UserActivationStatusCheckerTest extends TestCase
         $user->setActivationState(Activation::PLACE_DEACTIVATED);
 
         try {
-            (new UserActivationStatusChecker())->checkPreAuth($user);
+            (new UserActivationStatusChecker())->checkPostAuth($user);
             $this->fail('A deactivated user must be refused.');
         } catch (UserDeactivated $userDeactivated) {
             $this->assertSame($user, $userDeactivated->getUser());
@@ -51,7 +51,6 @@ final class UserActivationStatusCheckerTest extends TestCase
     {
         $user = new InMemoryUser('test', null);
 
-        (new UserActivationStatusChecker())->checkPreAuth($user);
         (new UserActivationStatusChecker())->checkPostAuth($user);
 
         $this->assertSame('test', $user->getUserIdentifier());
