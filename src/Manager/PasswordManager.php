@@ -36,7 +36,6 @@ use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenEncoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenValidatorInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
-use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -81,33 +80,10 @@ final class PasswordManager
         return $this->passwordHelper;
     }
 
-    public function getPasswordResetHelper(): PasswordResetHelper
-    {
-        return $this->passwordResetHelper;
-    }
-
-    /**
-     * Asks for a reset from the form of the request, and lets the "check your email" page open: for the apps whose
-     * pages keep the request in the session. An API asks with `requestReset()`.
-     */
-    public function handleResetRequest(FormInterface $form): bool
-    {
-        $userIdentifier = $form->get($this->secUserProperty)->getData();
-
-        if ( ! \is_string($userIdentifier) || false === $this->requestReset($userIdentifier)) {
-            return false;
-        }
-
-        // Marks that the current user is allowed to see the user_password_reset_check_email page.
-        $this->getPasswordResetHelper()->allowAccessToPageCheckYourEmail();
-
-        return true;
-    }
-
     /**
      * Asks for a reset of the password of the user with this identifier: creates the token and dispatches
      * `PasswordResetTokenCreatedEvent`, whose listener sends the link. False when no user has that identifier, or the
-     * token could not be created. It touches no session and needs no form, so an API can call it.
+     * token could not be created.
      */
     public function requestReset(string $userIdentifier): bool
     {
@@ -150,21 +126,8 @@ final class PasswordManager
     }
 
     /**
-     * Sets the password from the form of the reset, and cleans the session: for the apps whose pages keep the token in
-     * the session. An API resets with `resetPassword()`.
-     */
-    public function handleReset(string $publicToken, HasPlainPasswordInterface $user, FormInterface $form): void
-    {
-        $this->getPasswordResetHelper()->cleanSessionAfterReset();
-
-        /** @var string $plainPassword */
-        $plainPassword = $form->get(HasPlainPasswordInterface::FIELD_PLAIN_PASSWORD)->getData();
-        $this->setNewPassword($publicToken, $user, $plainPassword);
-    }
-
-    /**
      * Sets the new password of the user the token was created for, and deletes the token: the flush hashes the
-     * password. It touches no session and needs no form, so an API can call it.
+     * password.
      */
     public function resetPassword(string $publicToken, string $plainPassword): HasPlainPasswordInterface&UserInterface
     {

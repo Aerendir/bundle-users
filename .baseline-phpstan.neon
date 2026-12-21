@@ -175,16 +175,16 @@ parameters:
 			path: src/Manager/PasswordManager.php
 
 		-
-			message: '#^Method SerendipityHQ\\Bundle\\UsersBundle\\Manager\\PasswordManager\:\:handleReset\(\) has parameter \$form with generic interface Symfony\\Component\\Form\\FormInterface but does not specify its types\: TData$#'
+			message: '#^Method SerendipityHQ\\Bundle\\UsersBundle\\Form\\PasswordResetFormHandler\:\:handleReset\(\) has parameter \$form with generic interface Symfony\\Component\\Form\\FormInterface but does not specify its types\: TData$#'
 			identifier: missingType.generics
 			count: 1
-			path: src/Manager/PasswordManager.php
+			path: src/Form/PasswordResetFormHandler.php
 
 		-
-			message: '#^Method SerendipityHQ\\Bundle\\UsersBundle\\Manager\\PasswordManager\:\:handleResetRequest\(\) has parameter \$form with generic interface Symfony\\Component\\Form\\FormInterface but does not specify its types\: TData$#'
+			message: '#^Method SerendipityHQ\\Bundle\\UsersBundle\\Form\\PasswordResetFormHandler\:\:handleResetRequest\(\) has parameter \$form with generic interface Symfony\\Component\\Form\\FormInterface but does not specify its types\: TData$#'
 			identifier: missingType.generics
 			count: 1
-			path: src/Manager/PasswordManager.php
+			path: src/Form/PasswordResetFormHandler.php
 
 		-
 			message: '#^Parameter \#1 \$className of method Doctrine\\ORM\\EntityManagerInterface\:\:getRepository\(\) expects class\-string\<object\>, string given\.$#'
@@ -463,12 +463,6 @@ parameters:
 			path: tests/Functional/Manager/PasswordManagerTest.php
 
 		-
-			message: '#^Parameter \#1 \$form of method SerendipityHQ\\Bundle\\UsersBundle\\Manager\\PasswordManager\:\:handleResetRequest\(\) expects Symfony\\Component\\Form\\FormInterface, mixed given\.$#'
-			identifier: argument.type
-			count: 4
-			path: tests/Functional/Manager/PasswordManagerTest.php
-
-		-
 			message: '#^Parameter \#2 \$hasherFactory of class SerendipityHQ\\Bundle\\UsersBundle\\Helper\\PasswordHelper constructor expects Symfony\\Component\\PasswordHasher\\Hasher\\PasswordHasherFactoryInterface, object given\.$#'
 			identifier: argument.type
 			count: 1
@@ -476,12 +470,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#2 \$requestStack of class SerendipityHQ\\Bundle\\UsersBundle\\Helper\\PasswordResetHelper constructor expects Symfony\\Component\\HttpFoundation\\RequestStack, object given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Functional/Manager/PasswordManagerTest.php
-
-		-
-			message: '#^Parameter \#3 \$form of method SerendipityHQ\\Bundle\\UsersBundle\\Manager\\PasswordManager\:\:handleReset\(\) expects Symfony\\Component\\Form\\FormInterface, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Functional/Manager/PasswordManagerTest.php

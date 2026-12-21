@@ -392,13 +392,6 @@
     <MissingOverrideAttribute>
       <code><![CDATA[protected function setUp(): void]]></code>
     </MissingOverrideAttribute>
-    <MixedArgument>
-      <code><![CDATA[$form]]></code>
-      <code><![CDATA[$form]]></code>
-      <code><![CDATA[$form]]></code>
-      <code><![CDATA[$form]]></code>
-      <code><![CDATA[$form]]></code>
-    </MixedArgument>
     <UnusedMethodCall>
       <code><![CDATA[setAccessible]]></code>
       <code><![CDATA[setAccessible]]></code>

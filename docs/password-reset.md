@@ -51,7 +51,7 @@ Without this entity the flow is off: its methods throw `PasswordResetTokenClassN
 
 ## 2. The pages
 
-The forms come from `PasswordHelper` and post to routes with fixed names (`SerendipityHQ\Bundle\UsersBundle\Routes`): `user_password_reset_request` (`Routes::PASSWORD_RESET_REQUEST`) and `user_password_reset_reset_password` (`Routes::PASSWORD_RESET_RESET`). The bundle uses the session to remember a request and the token between pages.
+The forms come from `PasswordHelper`, and `PasswordResetFormHandler` reads them and keeps the session; they post to routes with fixed names (`SerendipityHQ\Bundle\UsersBundle\Routes`): `user_password_reset_request` (`Routes::PASSWORD_RESET_REQUEST`) and `user_password_reset_reset_password` (`Routes::PASSWORD_RESET_RESET`). The bundle uses the session to remember a request and the token between pages.
 
 `PasswordResetHelper` handles that session and knows the lifetime of the tokens: inject it on its own. With a single provider it is autowired by its type; with more, by the name of the argument, as the [managers](users-manager.md) are: `PasswordResetHelper $adminsPasswordResetHelper`.
 
@@ -61,9 +61,9 @@ namespace App\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetException;
+use SerendipityHQ\Bundle\UsersBundle\Form\PasswordResetFormHandler;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
-use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Routes;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -74,6 +74,7 @@ final class PasswordResetController extends AbstractController
 {
     public function __construct(
         private readonly PasswordManager $passwordManager,
+        private readonly PasswordResetFormHandler $passwordResetFormHandler,
         private readonly PasswordResetHelper $passwordResetHelper,
         private readonly EntityManagerInterface $entityManager,
     ) {
@@ -88,7 +89,7 @@ final class PasswordResetController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             try {
                 // False when no user has that identifier: say nothing different, to not disclose who is registered.
-                $this->passwordManager->handleResetRequest($form);
+                $this->passwordResetFormHandler->handleResetRequest($form);
                 $this->entityManager->flush();
             } catch (PasswordResetException) {
                 // Too many requests: see "Throttling" below.
@@ -129,8 +130,7 @@ final class PasswordResetController extends AbstractController
         }
 
         try {
-            /** @var HasPlainPasswordInterface $user */
-            $user = $this->passwordManager->findUserByPublicToken($token);
+            $this->passwordManager->findUserByPublicToken($token);
         } catch (PasswordResetException) {
             $this->addFlash('error', 'The link is not valid any more: ask for a new one.');
 
@@ -142,7 +142,7 @@ final class PasswordResetController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             // Deletes the token, cleans the session and sets the new plain password: the flush hashes it.
-            $this->passwordManager->handleReset($token, $user, $form);
+            $this->passwordResetFormHandler->handleReset($token, $form);
             $this->entityManager->flush();
 
             return $this->redirectToRoute('app_login');
@@ -165,9 +165,9 @@ The request form has one field, named after the provider's property (`email` in 
 
 ## An API, without forms and without a session
 
-An app whose frontend talks to it in JSON, behind stateless firewalls, has no pages and no session to keep the request and the token in. It calls the two methods the forms above are built on, which take plain values and touch no session:
+An app whose frontend talks to it in JSON, behind stateless firewalls, has no pages and no session to keep the request and the token in. It calls `PasswordManager` alone, whose two methods take plain values and touch no session — `PasswordResetFormHandler` builds the pages above on them:
 
-- `PasswordManager::requestReset(string $userIdentifier): bool` creates the token and dispatches `PasswordResetTokenCreatedEvent`, exactly as `handleResetRequest()` does;
+- `PasswordManager::requestReset(string $userIdentifier): bool` creates the token and dispatches `PasswordResetTokenCreatedEvent`;
 - `PasswordManager::resetPassword(string $publicToken, string $plainPassword)` checks the token, deletes it, sets the new plain password and returns the user; it throws a `PasswordResetException` when the token is unknown, expired or not valid.
 
 ```php
@@ -223,7 +223,7 @@ shq_users:
 
 ## 3. Sending the link
 
-`handleResetRequest()` and `requestReset()` dispatch `PasswordResetTokenCreatedEvent` with the user, the public token and when it expires: the only place where the token is in clear. A listener sends it.
+`requestReset()`, and so `handleResetRequest()`, dispatches `PasswordResetTokenCreatedEvent` with the user, the public token and when it expires: the only place where the token is in clear. A listener sends it.
 
 The bundle never sends emails, but `PasswordResetEmailFactory::create($email, $url, $expiresAt, $locale)` can write it: a Symfony `TemplatedEmail` addressed to `$email`, with the link and until when it works, in the locale asked, with no sender. The app adds the sender and sends it, or ignores the factory and writes its own. The bundle registers it only when `symfony/twig-bridge` and `symfony/mime` are installed.
 
@@ -260,7 +260,7 @@ final class SendPasswordResetLink
 
 The text part and the HTML part come from Twig templates the configuration can replace, each optional: `shq_users.password.reset_text_template` (the bundle's plain text one by default) and `shq_users.password.reset_html_template` (none by default). A template receives `url`, `expires_at` and `locale`. The texts are translated in six languages, in the domain `shq_users`, under `password_reset`.
 
-When the token cannot be created, `PasswordResetTokenCreationFailedEvent` carries the exception instead, and `handleResetRequest()` returns `false`.
+When the token cannot be created, `PasswordResetTokenCreationFailedEvent` carries the exception instead, and `requestReset()` returns `false`.
 
 ## The token and its services
 
@@ -274,7 +274,7 @@ The generator and the validator exist once per provider, as `shq_users.password_
 
 ## Throttling
 
-Before creating a token, `handleResetRequest()` checks the tokens of the user still valid:
+Before creating a token, `requestReset()` checks the tokens of the user still valid:
 
 - with `max_active_tokens` of them or more, it throws `PasswordResetTokenTooMuchStillActive`;
 - when the last request is younger than `min_time_between_tokens` seconds, it throws `PasswordResetTokenTooMuchFastRequests`.
@@ -283,9 +283,9 @@ Both extend `PasswordResetRequestException`. The message never says how long to 
 
 ## Cleaning the old tokens
 
-A password set by `handleReset()` is a valid one: when the user implements `HasPasswordRenewalInterface`, the reset also ends a [renewal](password-renewal.md) it was asked for.
+A password set by `resetPassword()` is a valid one: when the user implements `HasPasswordRenewalInterface`, the reset also ends a [renewal](password-renewal.md) it was asked for.
 
-A used token is deleted by `handleReset()`. The expired ones stay until `PasswordManager::cleanExpiredTokens()` deletes those expired longer ago than `lifespan` (see [Configuration](configuration.md)); it returns how many it deleted. Call it from a scheduled job, for example a command run by a cron:
+A used token is deleted by `resetPassword()`. The expired ones stay until `PasswordManager::cleanExpiredTokens()` deletes those expired longer ago than `lifespan` (see [Configuration](configuration.md)); it returns how many it deleted. Call it from a scheduled job, for example a command run by a cron:
 
 ```php
 #[AsCommand('app:password-reset:clean')]
