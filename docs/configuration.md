@@ -1,6 +1,6 @@
 # Configuration
 
-Every option has a default: the bundle works without any `shq_users` configuration. The options belong to the [password reset](password-reset.md) flow.
+Every option has a default: the bundle works without any `shq_users` configuration.
 
 ## Reference
 
@@ -22,6 +22,13 @@ shq_users:
                 # ...and the unit: sec, second, seconds, min, minute, minutes, hour, hours,
                 # day, days, week, weeks, month, months, year, years.
                 unit: week
+    email_confirmation:
+        # How long a confirmation link lasts, as a relative date format.
+        lifespan: '+1 day'
+        token_class: SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken
+        # The Twig templates of the email EmailConfirmationEmailFactory builds: text, HTML, or both. Null for none.
+        text_template: '@SHQUsers/email/email_confirmation.txt.twig'
+        html_template: ~
 ```
 
 | Option | Default | What it does |
@@ -31,6 +38,11 @@ shq_users:
 | `password.reset_request.throttling.min_time_between_tokens` | `180` | A request sooner than this, in seconds, after the last one throws `PasswordResetTokenTooMuchFastRequests`. |
 | `password.reset_request.lifespan.amount_of` | `3` | With `unit`, how long an expired token is kept: `PasswordManager::cleanExpiredTokens()` deletes the tokens expired longer ago than this. |
 | `password.reset_request.lifespan.unit` | `week` | A unit of PHP's relative date formats. |
+
+| `email_confirmation.lifespan` | `+1 day` | How long a [confirmation](email-confirmation.md) link lasts. |
+| `email_confirmation.token_class` | `EmailConfirmationToken` | The class of the confirmation tokens: an app that puts more data in them extends `EmailConfirmationToken`. It must implement `EmailConfirmationTokenInterface`. |
+| `email_confirmation.text_template` | `@SHQUsers/email/email_confirmation.txt.twig` | The text part of the email `EmailConfirmationEmailFactory` builds; null for none. |
+| `email_confirmation.html_template` | none | The HTML part of that email; null for none. |
 
 A reset token is valid for one hour (`PasswordResetHelper::RESET_TOKEN_LIFETIME`, 3600 seconds): no option changes it.
 

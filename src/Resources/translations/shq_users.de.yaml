@@ -1,0 +1,8 @@
+email_confirmation:
+    subject: 'Bestätige deine E-Mail-Adresse'
+    body: |
+        Bestätige deine E-Mail-Adresse, indem du diesen Link öffnest:
+
+        %url%
+
+        Wenn du kein Konto erstellt hast, ignoriere diese E-Mail.

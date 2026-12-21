@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\DependencyInjection;
 
+use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
+use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationTokenInterface;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
@@ -28,6 +30,11 @@ final class Configuration implements ConfigurationInterface
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN                           = 'lifespan';
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_AMOUNT_OF                 = 'amount_of';
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_UNIT                      = 'unit';
+    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION                            = 'email_confirmation';
+    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN                   = 'lifespan';
+    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_TOKEN_CLASS                = 'token_class';
+    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE              = 'text_template';
+    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE              = 'html_template';
     public const SECURITY_PROVIDERS                                          = 'providers';
     public const SECURITY_PROVIDERS_ENTITY                                   = 'entity';
     public const SECURITY_PROVIDERS_ENTITY_CLASS                             = 'class';
@@ -79,6 +86,31 @@ final class Configuration implements ConfigurationInterface
                                     ->end()
                                 ->end()
                             ->end()
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode(self::BUNDLE_CONFIG_EMAIL_CONFIRMATION)
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode(self::BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN)
+                            ->info('How long a confirmation link lasts, as a relative date format (https://www.php.net/manual/en/datetime.formats.php).')
+                            ->defaultValue('+1 day')
+                        ->end()
+                        ->scalarNode(self::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TOKEN_CLASS)
+                            ->info('The class of the email confirmation tokens: an app that puts more data in them extends EmailConfirmationToken.')
+                            ->defaultValue(EmailConfirmationToken::class)
+                            ->validate()
+                                ->ifTrue(static fn (mixed $class): bool => ! is_string($class) || ! is_a($class, EmailConfirmationTokenInterface::class, true))
+                                ->thenInvalid('The class of the email confirmation tokens must implement ' . EmailConfirmationTokenInterface::class . ': %s given.')
+                            ->end()
+                        ->end()
+                        ->scalarNode(self::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE)
+                            ->info('The Twig template of the text part of the email EmailConfirmationEmailFactory builds; null for none.')
+                            ->defaultValue('@SHQUsers/email/email_confirmation.txt.twig')
+                        ->end()
+                        ->scalarNode(self::BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE)
+                            ->info('The Twig template of the HTML part of the email EmailConfirmationEmailFactory builds; null for none.')
+                            ->defaultNull()
                         ->end()
                     ->end()
                 ->end()
