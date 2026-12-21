@@ -13,23 +13,15 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset;
 
-use SerendipityHQ\Bundle\UsersBundle\Model\ResetPasswordTokenComponents;
-use Symfony\Component\Security\Core\User\UserInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\PasswordResetTokenPublic;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
 
 /**
- * @author Jesse Rushlow <jr@rushlow.dev>
- * @author Ryan Weaver   <ryan@symfonycasts.com>
- * @author Adamo Crespi <aerendir@serendipityhq.com>
+ * Creates a password reset token: activates the stored one and returns the part that travels in the link.
  *
- * @internal
+ * @psalm-api
  */
 interface TokenGeneratorInterface
 {
-    /**
-     * Get a cryptographically secure token with it's non-hashed components.
-     *
-     * @param UserInterface $user     Unique user identifier
-     * @param string|null   $verifier Only required for token comparison
-     */
-    public function createToken(\DateTimeInterface $expiresAt, UserInterface $user, ?string $verifier = null): ResetPasswordTokenComponents;
+    public function create(PasswordResetTokenInterface $resetToken, \DateTimeImmutable $expiresAt): PasswordResetTokenPublic;
 }

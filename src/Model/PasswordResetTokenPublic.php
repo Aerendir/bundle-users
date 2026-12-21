@@ -13,34 +13,37 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Model;
 
+use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenInvalid;
+
+/**
+ * The part of a password reset token that travels in the link: the selector, which finds the stored token, and the
+ * verifier, whose hash the stored token keeps. `TokenEncoder` turns it into a string and back.
+ *
+ * It cannot exist when it is not formally correct.
+ *
+ * @see https://paragonie.com/blog/2017/02/split-tokens-token-based-authentication-protocols-without-side-channels
+ */
 final class PasswordResetTokenPublic
 {
+    public const SELECTOR_LENGTH = 20;
+    public const VERIFIER_LENGTH = 20;
+
     public function __construct(
-        /** Selector + non-hashed verifier token */
-        private readonly string $publicToken,
-        private readonly \DateTimeInterface $expiresAt,
-        private readonly int $lifetime,
-    ) {}
-
-    /**
-     * Returns the full token the user should use.
-     *
-     * Internally, this consists of two parts - the selector and
-     * the hashed token - but that's an implementation detail
-     * of how the token will later be parsed.
-     */
-    public function getPublicToken(): string
-    {
-        return $this->publicToken;
+        private readonly string $selector,
+        private readonly string $verifier,
+    ) {
+        if (self::SELECTOR_LENGTH !== \strlen($this->selector) || self::VERIFIER_LENGTH !== \strlen($this->verifier)) {
+            throw new PasswordResetTokenInvalid();
+        }
     }
 
-    public function getExpiresAt(): \DateTimeInterface
+    public function getSelector(): string
     {
-        return $this->expiresAt;
+        return $this->selector;
     }
 
-    public function getLifetime(): int
+    public function getVerifier(): string
     {
-        return $this->lifetime;
+        return $this->verifier;
     }
 }

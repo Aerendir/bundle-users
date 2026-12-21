@@ -14,20 +14,28 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Tests\Unit\Model;
 
 use PHPUnit\Framework\TestCase;
+use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Model\PasswordResetTokenPublic;
 
 final class PasswordResetTokenPublicTest extends TestCase
 {
-    public function testPasswordResetTokenPublic(): void
+    public function testHoldsTheSelectorAndTheVerifier(): void
     {
-        $publicToken = 'selectorverifier';
-        $expiresAt   = new \DateTimeImmutable('+1 hour');
-        $lifetime    = 3600;
+        $token = new PasswordResetTokenPublic(str_repeat('a', 20), str_repeat('b', 20));
 
-        $tokenPublic = new PasswordResetTokenPublic($publicToken, $expiresAt, $lifetime);
+        $this->assertSame(str_repeat('a', 20), $token->getSelector());
+        $this->assertSame(str_repeat('b', 20), $token->getVerifier());
+    }
 
-        $this->assertSame($publicToken, $tokenPublic->getPublicToken());
-        $this->assertSame($expiresAt, $tokenPublic->getExpiresAt());
-        $this->assertSame($lifetime, $tokenPublic->getLifetime());
+    public function testRefusesASelectorOfTheWrongLength(): void
+    {
+        $this->expectException(PasswordResetTokenInvalid::class);
+        new PasswordResetTokenPublic('short', str_repeat('b', 20));
+    }
+
+    public function testRefusesAVerifierOfTheWrongLength(): void
+    {
+        $this->expectException(PasswordResetTokenInvalid::class);
+        new PasswordResetTokenPublic(str_repeat('a', 20), 'short');
     }
 }

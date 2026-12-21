@@ -13,27 +13,44 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Event;
 
-use SerendipityHQ\Bundle\UsersBundle\Model\PasswordResetTokenPublic;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Contracts\EventDispatcher\Event;
 
 /**
- * Dispatched when the creation of the token to reset the password failed.
+ * Dispatched when a token to reset the password was created: the app sends the link to the user.
  */
 final class PasswordResetTokenCreatedEvent extends Event
 {
     public function __construct(
         private readonly UserInterface $user,
-        private readonly PasswordResetTokenPublic $token,
+        private readonly string $publicToken,
+        private readonly \DateTimeInterface $expiresAt,
+        private readonly int $lifetime,
     ) {}
-
-    public function getToken(): PasswordResetTokenPublic
-    {
-        return $this->token;
-    }
 
     public function getUser(): UserInterface
     {
         return $this->user;
+    }
+
+    /**
+     * The token to put in the link.
+     */
+    public function getPublicToken(): string
+    {
+        return $this->publicToken;
+    }
+
+    public function getExpiresAt(): \DateTimeInterface
+    {
+        return $this->expiresAt;
+    }
+
+    /**
+     * How long the token is valid, in seconds.
+     */
+    public function getLifetime(): int
+    {
+        return $this->lifetime;
     }
 }
