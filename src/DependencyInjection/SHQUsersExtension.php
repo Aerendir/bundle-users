@@ -117,7 +117,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $emailConfirmationTextTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE];
         $emailConfirmationHtmlTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE];
 
-        /** @var array{max_age: string|null, force_renewal_on_magic_link_login: bool, renewal_text_template: string|null, renewal_html_template: string|null, reset_text_template: string|null, reset_html_template: string|null, reset_request: array{token_lifetime: int}} $passwordConfig */
+        /** @var array{max_age: string|null, force_renewal_on_magic_link_login: bool, renewal_text_template: string|null, renewal_html_template: string|null, reset_text_template: string|null, reset_html_template: string|null, reset_request: array{token_lifetime: int, sign_in: array{enabled: bool, firewall: string|null, authenticator: string|null}}} $passwordConfig */
         $passwordConfig               = $config[Configuration::BUNDLE_CONFIG_PASS];
         $passwordMaxAge               = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_MAX_AGE];
         $forceRenewalOnMagicLinkLogin = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_FORCE_RENEWAL_ON_MAGIC_LINK_LOGIN];
@@ -126,6 +126,9 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $passwordResetTextTemplate    = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RESET_TEXT_TEMPLATE];
         $passwordResetHtmlTemplate    = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RESET_HTML_TEMPLATE];
         $passResetTokenLifetime       = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RESET][Configuration::BUNDLE_CONFIG_PASS_RESET_TOKEN_LIFETIME];
+        $passResetSignIn              = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RESET][Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN];
+        $passResetSignInFirewall      = $passResetSignIn['enabled'] ? $passResetSignIn[Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_FIREWALL] : null;
+        $passResetSignInAuthenticator = $passResetSignIn[Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_AUTHENTICATOR];
 
         $passwordRenewalStatusCheckerDefinition = $containerBuilder->getDefinition(UserPasswordRenewalStatusChecker::class);
         $passwordRenewalStatusCheckerDefinition->setArgument('$forceRenewalOnMagicLinkLogin', $forceRenewalOnMagicLinkLogin);
@@ -217,7 +220,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $containerBuilder->setDefinition($passwordResetHelper, $passwordResetHelperDefinition);
             $containerBuilder->registerAliasForArgument($passwordResetHelper, PasswordResetHelper::class, $provider . 'PasswordResetHelper');
 
-            $passwordManagerDefinition = new Definition(PasswordManager::class, [$passResetThrottlingMaxActiveTokens, $passResetThrottlingMinTimeBetweenTokens, $passResetLifespanAmountOf, $passResetLifespanUnit, $secUserClass, $secUserProperty, $entityManagerReference, $dispatcherReference, $passwordHelperDefinition, new Reference($passwordResetHelper), new Reference(PasswordResetTokenEncoder::class), new Reference($passwordResetTokenValidator), $passResetTokenClass, $passwordRenewalManagerDefinition]);
+            $passwordManagerDefinition = new Definition(PasswordManager::class, [$passResetThrottlingMaxActiveTokens, $passResetThrottlingMinTimeBetweenTokens, $passResetLifespanAmountOf, $passResetLifespanUnit, $secUserClass, $secUserProperty, $entityManagerReference, $dispatcherReference, $passwordHelperDefinition, new Reference($passwordResetHelper), new Reference(PasswordResetTokenEncoder::class), new Reference($passwordResetTokenValidator), $passResetTokenClass, $passwordRenewalManagerDefinition, new Reference('security.helper', ContainerInterface::NULL_ON_INVALID_REFERENCE), $passResetSignInFirewall, $passResetSignInAuthenticator]);
             $containerBuilder->setDefinition(PasswordManager::class, $passwordManagerDefinition);
 
             if (\is_subclass_of($secUserClass, HasPlainPasswordInterface::class)) {

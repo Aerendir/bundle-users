@@ -189,7 +189,7 @@ public function requestReset(#[MapRequestPayload] PasswordResetRequest $request)
 public function reset(#[MapRequestPayload] PasswordReset $request): JsonResponse
 {
     try {
-        $this->passwordManager->resetPassword($request->token, $request->password);
+        $user = $this->passwordManager->resetPassword($request->token, $request->password);
     } catch (PasswordResetException) {
         return new JsonResponse(['message' => 'PASSWORD_RESET_TOKEN_INVALID'], Response::HTTP_BAD_REQUEST);
     }
@@ -197,11 +197,29 @@ public function reset(#[MapRequestPayload] PasswordReset $request): JsonResponse
     // The flush hashes the new password.
     $this->entityManager->flush();
 
-    return new JsonResponse(null, Response::HTTP_NO_CONTENT);
+    // Null unless the configuration says a reset signs the user in: see below.
+    return $this->passwordManager->signInAfterReset($user) ?? new JsonResponse(null, Response::HTTP_NO_CONTENT);
 }
 ```
 
 The link the listener sends then points at a page of the frontend, which posts the token and the new password.
+
+## Signing in after the reset
+
+By default a reset signs nobody in: the user signs in with the new password, which proves it was written as meant and that it works. An app that prefers to let the user in at once enables it, naming the firewall the user signs in to:
+
+```yaml
+# config/packages/shq_users.yaml
+shq_users:
+    password:
+        reset_request:
+            sign_in:
+                firewall: api_login
+                # Only when the firewall has more than one authenticator.
+                authenticator: json_login
+```
+
+`PasswordManager::signInAfterReset($user)` then signs the user in through Symfony's `Security::login()`, and returns what the authenticator of that firewall answers at any sign-in: the JWT of an API, the redirect of a form login. It returns null when signing in is off. The user checkers of that firewall run, so a deactivated user is still refused.
 
 ## 3. Sending the link
 

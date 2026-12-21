@@ -34,8 +34,10 @@ use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
 use SerendipityHQ\Bundle\UsersBundle\Repository\PasswordResetTokenRepository;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenEncoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenValidatorInterface;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 final class PasswordManager
@@ -57,6 +59,9 @@ final class PasswordManager
         private readonly TokenValidatorInterface $passwordResetTokenValidator,
         private readonly ?string $passResetTokenClass,
         private readonly ?PasswordRenewalManager $passwordRenewalManager = null,
+        private readonly ?Security $security = null,
+        private readonly ?string $signInFirewall = null,
+        private readonly ?string $signInAuthenticator = null,
     ) {
         // Only load the repository if the reset password feature is activated,
         // That means, the entity class that represents the token is implemented.
@@ -229,6 +234,20 @@ final class PasswordManager
     public function removeResetToken(PasswordResetTokenInterface $resetToken): void
     {
         $this->entityManager->remove($resetToken);
+    }
+
+    /**
+     * Signs in the user whose password was just reset, when `password.reset_request.sign_in` is enabled: through the
+     * firewall it names, whose authenticator answers as at any sign-in — a JWT, a redirect. Null when the user signs in
+     * with the new password instead, the default, or when the authenticator answers nothing.
+     */
+    public function signInAfterReset(UserInterface $user): ?Response
+    {
+        if (null === $this->signInFirewall || null === $this->security) {
+            return null;
+        }
+
+        return $this->security->login($user, $this->signInAuthenticator, $this->signInFirewall);
     }
 
     private function setNewPassword(string $publicToken, HasPlainPasswordInterface $user, string $plainPassword): void

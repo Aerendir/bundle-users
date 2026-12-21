@@ -33,6 +33,11 @@ shq_users:
                 # ...and the unit: sec, second, seconds, min, minute, minutes, hour, hours,
                 # day, days, week, weeks, month, months, year, years.
                 unit: week
+            # Whether a reset signs the user in, and through which firewall: off by default.
+            sign_in:
+                enabled: false
+                firewall: ~
+                authenticator: ~
     email_confirmation:
         # How long a confirmation link lasts, as a relative date format.
         lifespan: '+1 day'
@@ -56,6 +61,9 @@ shq_users:
 | `password.reset_request.throttling.min_time_between_tokens` | `180` | A request sooner than this, in seconds, after the last one throws `PasswordResetTokenTooMuchFastRequests`. |
 | `password.reset_request.lifespan.amount_of` | `3` | With `unit`, how long an expired token is kept: `PasswordManager::cleanExpiredTokens()` deletes the tokens expired longer ago than this. |
 | `password.reset_request.lifespan.unit` | `week` | A unit of PHP's relative date formats. |
+| `password.reset_request.sign_in.enabled` | `false` | Whether `PasswordManager::signInAfterReset()` signs the user in after a reset. Off, the user signs in with the new password. |
+| `password.reset_request.sign_in.firewall` | none | The firewall the user signs in to; required when `sign_in` is enabled. |
+| `password.reset_request.sign_in.authenticator` | none | The authenticator of that firewall, when it has more than one: `json_login`, `form_login` or a service id. |
 
 | `email_confirmation.lifespan` | `+1 day` | How long a [confirmation](email-confirmation.md) link lasts. |
 | `email_confirmation.token_class` | `EmailConfirmationToken` | The class of the confirmation tokens: an app that puts more data in them extends `EmailConfirmationToken`. It must implement `EmailConfirmationTokenInterface`. |
