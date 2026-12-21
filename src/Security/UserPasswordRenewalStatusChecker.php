@@ -45,7 +45,18 @@ final class UserPasswordRenewalStatusChecker implements UserCheckerInterface
     #[\Override]
     public function checkPreAuth(UserInterface $user): void
     {
-        if ( ! $user instanceof HasPasswordRenewalInterface || false === $user->isPasswordRenewalRequired() || $this->isInGracePeriod($user)) {
+    }
+
+    #[\Override]
+    public function checkPostAuth(UserInterface $user, ?TokenInterface $token = null): void
+    {
+        if ( ! $user instanceof HasPasswordRenewalInterface || false === $user->isPasswordRenewalRequired()) {
+            return;
+        }
+
+        if ($this->isInGracePeriod($user)) {
+            $this->dispatcher->dispatch(new PasswordRenewalPendingEvent($user));
+
             return;
         }
 
@@ -58,14 +69,6 @@ final class UserPasswordRenewalStatusChecker implements UserCheckerInterface
         }
 
         throw new PasswordExpired($user);
-    }
-
-    #[\Override]
-    public function checkPostAuth(UserInterface $user, ?TokenInterface $token = null): void
-    {
-        if ($user instanceof HasPasswordRenewalInterface && $user->isPasswordRenewalRequired() && $this->isInGracePeriod($user)) {
-            $this->dispatcher->dispatch(new PasswordRenewalPendingEvent($user));
-        }
     }
 
     private function isInGracePeriod(HasPasswordRenewalInterface $user): bool

@@ -30,13 +30,13 @@ final class UserActivationStatusChecker implements UserCheckerInterface
     #[\Override]
     public function checkPreAuth(UserInterface $user): void
     {
-        if ($user instanceof HasActivationInterface && false === $user->isActive()) {
-            throw new UserDeactivated($user);
-        }
     }
 
     #[\Override]
     public function checkPostAuth(UserInterface $user, ?TokenInterface $token = null): void
     {
+        if ($user instanceof HasActivationInterface && false === $user->isActive()) {
+            throw new UserDeactivated($user);
+        }
     }
 }

@@ -31,13 +31,13 @@ final class UserEmailConfirmationStatusChecker implements UserCheckerInterface
     #[\Override]
     public function checkPreAuth(UserInterface $user): void
     {
-        if ($user instanceof HasEmailConfirmationInterface && false === $user->isEmailConfirmed()) {
-            throw new EmailNotConfirmed($user);
-        }
     }
 
     #[\Override]
     public function checkPostAuth(UserInterface $user, ?TokenInterface $token = null): void
     {
+        if ($user instanceof HasEmailConfirmationInterface && false === $user->isEmailConfirmed()) {
+            throw new EmailNotConfirmed($user);
+        }
     }
 }

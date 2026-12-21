@@ -26,4 +26,13 @@ final class UserDeactivated extends DisabledException
         parent::__construct('The user is deactivated.');
         $this->setUser($user);
     }
+
+    /**
+     * A key, not a message: the app translates it into the user's language.
+     */
+    #[\Override]
+    public function getMessageKey(): string
+    {
+        return 'USER_DEACTIVATED';
+    }
 }

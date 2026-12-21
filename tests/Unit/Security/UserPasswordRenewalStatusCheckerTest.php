@@ -36,7 +36,6 @@ final class UserPasswordRenewalStatusCheckerTest extends TestCase
         $checker = new UserPasswordRenewalStatusChecker($dispatcher, new MagicLinkLogin());
         $user    = new User();
 
-        $checker->checkPreAuth($user);
         $checker->checkPostAuth($user);
 
         $this->assertSame([], $events);
@@ -52,7 +51,6 @@ final class UserPasswordRenewalStatusCheckerTest extends TestCase
         $checker  = new UserPasswordRenewalStatusChecker($dispatcher, new MagicLinkLogin());
         $user     = $this->createUser(PasswordRenewal::PLACE_RENEWAL_FORCED, new \DateTimeImmutable('+1 day'));
 
-        $checker->checkPreAuth($user);
         $checker->checkPostAuth($user);
 
         $this->assertCount(1, $events);
@@ -66,7 +64,7 @@ final class UserPasswordRenewalStatusCheckerTest extends TestCase
         $user = $this->createUser(PasswordRenewal::PLACE_EXPIRED, new \DateTimeImmutable('-1 minute'));
 
         try {
-            (new UserPasswordRenewalStatusChecker(new EventDispatcher(), new MagicLinkLogin()))->checkPreAuth($user);
+            (new UserPasswordRenewalStatusChecker(new EventDispatcher(), new MagicLinkLogin()))->checkPostAuth($user);
             $this->fail('An expired password must be refused after its grace period.');
         } catch (PasswordExpired $passwordExpired) {
             $this->assertSame($user, $passwordExpired->getUser());
@@ -78,7 +76,7 @@ final class UserPasswordRenewalStatusCheckerTest extends TestCase
         $user = $this->createUser(PasswordRenewal::PLACE_RENEWAL_FORCED, null);
 
         $this->expectException(PasswordRenewalForced::class);
-        (new UserPasswordRenewalStatusChecker(new EventDispatcher(), new MagicLinkLogin()))->checkPreAuth($user);
+        (new UserPasswordRenewalStatusChecker(new EventDispatcher(), new MagicLinkLogin()))->checkPostAuth($user);
     }
 
     public function testAUserWithoutPasswordRenewalPasses(): void
@@ -86,7 +84,6 @@ final class UserPasswordRenewalStatusCheckerTest extends TestCase
         $user    = new InMemoryUser('test', null);
         $checker = new UserPasswordRenewalStatusChecker(new EventDispatcher(), new MagicLinkLogin());
 
-        $checker->checkPreAuth($user);
         $checker->checkPostAuth($user);
 
         $this->assertSame('test', $user->getUserIdentifier());
@@ -99,7 +96,7 @@ final class UserPasswordRenewalStatusCheckerTest extends TestCase
         $checker = new UserPasswordRenewalStatusChecker(new EventDispatcher(), $magicLinkLogin);
 
         $this->expectException(PasswordExpired::class);
-        $checker->checkPreAuth($this->createUser(PasswordRenewal::PLACE_EXPIRED, null));
+        $checker->checkPostAuth($this->createUser(PasswordRenewal::PLACE_EXPIRED, null));
     }
 
     public function testAMagicLinkLoginPassesWhenTheRenewalIsNotForcedOnIt(): void
@@ -109,7 +106,7 @@ final class UserPasswordRenewalStatusCheckerTest extends TestCase
         $checker = new UserPasswordRenewalStatusChecker(new EventDispatcher(), $magicLinkLogin, false);
         $user    = $this->createUser(PasswordRenewal::PLACE_RENEWAL_FORCED, null);
 
-        $checker->checkPreAuth($user);
+        $checker->checkPostAuth($user);
 
         $this->assertTrue($user->isPasswordRenewalRequired());
     }
@@ -119,7 +116,7 @@ final class UserPasswordRenewalStatusCheckerTest extends TestCase
         $checker = new UserPasswordRenewalStatusChecker(new EventDispatcher(), new MagicLinkLogin(), false);
 
         $this->expectException(PasswordExpired::class);
-        $checker->checkPreAuth($this->createUser(PasswordRenewal::PLACE_EXPIRED, null));
+        $checker->checkPostAuth($this->createUser(PasswordRenewal::PLACE_EXPIRED, null));
     }
 
     private function createUser(string $state, ?\DateTimeImmutable $deadline): User
