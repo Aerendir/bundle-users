@@ -10,6 +10,7 @@ shq_users:
     password:
         # How old a password can get before it expires, as a relative date format ("90 days"). Null: never.
         max_age: ~
+        force_renewal_on_magic_link_login: true
         # The Twig templates of the email PasswordRenewalEmailFactory builds: text, HTML, or both. Null for none.
         renewal_text_template: '@SHQUsers/email/password_renewal.txt.twig'
         renewal_html_template: ~
@@ -41,6 +42,7 @@ shq_users:
 | Option | Default | What it does |
 |---|---|---|
 | `password.max_age` | none | How old a password can get before `shq:user:password:expire` expires it: see [Password renewal](password-renewal.md). |
+| `password.force_renewal_on_magic_link_login` | `true` | Whether a user whose password is to renew is refused also when it logs in with a magic link: see [Magic links](magic-links.md). |
 | `password.renewal_text_template` | `@SHQUsers/email/password_renewal.txt.twig` | The text part of the email `PasswordRenewalEmailFactory` builds; null for none. |
 | `password.renewal_html_template` | none | The HTML part of that email; null for none. |
 | `password.reset_request.token_class` | `\App\Entity\PasswordResetToken` | The entity of the reset tokens. When the class does not exist, the reset flow is off and its methods throw `PasswordResetTokenClassNotImplemented`. |

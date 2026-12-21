@@ -17,6 +17,7 @@ use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Event\PasswordRenewalPendingEvent;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordExpired;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordRenewalForced;
+use SerendipityHQ\Bundle\UsersBundle\Security\MagicLink\MagicLinkLogin;
 use SerendipityHQ\Bundle\UsersBundle\Security\UserPasswordRenewalStatusChecker;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\PasswordRenewal;
@@ -32,7 +33,7 @@ final class UserPasswordRenewalStatusCheckerTest extends TestCase
         $dispatcher->addListener(PasswordRenewalPendingEvent::class, static function (PasswordRenewalPendingEvent $event) use (&$events): void {
             $events[] = $event;
         });
-        $checker = new UserPasswordRenewalStatusChecker($dispatcher);
+        $checker = new UserPasswordRenewalStatusChecker($dispatcher, new MagicLinkLogin());
         $user    = new User();
 
         $checker->checkPreAuth($user);
@@ -48,7 +49,7 @@ final class UserPasswordRenewalStatusCheckerTest extends TestCase
         $dispatcher->addListener(PasswordRenewalPendingEvent::class, static function (PasswordRenewalPendingEvent $event) use (&$events): void {
             $events[] = $event;
         });
-        $checker  = new UserPasswordRenewalStatusChecker($dispatcher);
+        $checker  = new UserPasswordRenewalStatusChecker($dispatcher, new MagicLinkLogin());
         $user     = $this->createUser(PasswordRenewal::PLACE_RENEWAL_FORCED, new \DateTimeImmutable('+1 day'));
 
         $checker->checkPreAuth($user);
@@ -65,7 +66,7 @@ final class UserPasswordRenewalStatusCheckerTest extends TestCase
         $user = $this->createUser(PasswordRenewal::PLACE_EXPIRED, new \DateTimeImmutable('-1 minute'));
 
         try {
-            (new UserPasswordRenewalStatusChecker(new EventDispatcher()))->checkPreAuth($user);
+            (new UserPasswordRenewalStatusChecker(new EventDispatcher(), new MagicLinkLogin()))->checkPreAuth($user);
             $this->fail('An expired password must be refused after its grace period.');
         } catch (PasswordExpired $passwordExpired) {
             $this->assertSame($user, $passwordExpired->getUser());
@@ -77,18 +78,48 @@ final class UserPasswordRenewalStatusCheckerTest extends TestCase
         $user = $this->createUser(PasswordRenewal::PLACE_RENEWAL_FORCED, null);
 
         $this->expectException(PasswordRenewalForced::class);
-        (new UserPasswordRenewalStatusChecker(new EventDispatcher()))->checkPreAuth($user);
+        (new UserPasswordRenewalStatusChecker(new EventDispatcher(), new MagicLinkLogin()))->checkPreAuth($user);
     }
 
     public function testAUserWithoutPasswordRenewalPasses(): void
     {
         $user    = new InMemoryUser('test', null);
-        $checker = new UserPasswordRenewalStatusChecker(new EventDispatcher());
+        $checker = new UserPasswordRenewalStatusChecker(new EventDispatcher(), new MagicLinkLogin());
 
         $checker->checkPreAuth($user);
         $checker->checkPostAuth($user);
 
         $this->assertSame('test', $user->getUserIdentifier());
+    }
+
+    public function testAMagicLinkLoginIsRefusedByDefault(): void
+    {
+        $magicLinkLogin = new MagicLinkLogin();
+        $magicLinkLogin->markMagicLinkLogin();
+        $checker = new UserPasswordRenewalStatusChecker(new EventDispatcher(), $magicLinkLogin);
+
+        $this->expectException(PasswordExpired::class);
+        $checker->checkPreAuth($this->createUser(PasswordRenewal::PLACE_EXPIRED, null));
+    }
+
+    public function testAMagicLinkLoginPassesWhenTheRenewalIsNotForcedOnIt(): void
+    {
+        $magicLinkLogin = new MagicLinkLogin();
+        $magicLinkLogin->markMagicLinkLogin();
+        $checker = new UserPasswordRenewalStatusChecker(new EventDispatcher(), $magicLinkLogin, false);
+        $user    = $this->createUser(PasswordRenewal::PLACE_RENEWAL_FORCED, null);
+
+        $checker->checkPreAuth($user);
+
+        $this->assertTrue($user->isPasswordRenewalRequired());
+    }
+
+    public function testALoginWithThePasswordIsRefusedEvenWhenTheRenewalIsNotForcedOnMagicLinks(): void
+    {
+        $checker = new UserPasswordRenewalStatusChecker(new EventDispatcher(), new MagicLinkLogin(), false);
+
+        $this->expectException(PasswordExpired::class);
+        $checker->checkPreAuth($this->createUser(PasswordRenewal::PLACE_EXPIRED, null));
     }
 
     private function createUser(string $state, ?\DateTimeImmutable $deadline): User

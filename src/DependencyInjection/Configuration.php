@@ -33,6 +33,7 @@ final class Configuration implements ConfigurationInterface
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_AMOUNT_OF                 = 'amount_of';
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_UNIT                      = 'unit';
     public const BUNDLE_CONFIG_PASS_MAX_AGE                                  = 'max_age';
+    public const BUNDLE_CONFIG_PASS_FORCE_RENEWAL_ON_MAGIC_LINK_LOGIN        = 'force_renewal_on_magic_link_login';
     public const BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE                    = 'renewal_text_template';
     public const BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE                    = 'renewal_html_template';
     public const BUNDLE_CONFIG_EMAIL_CONFIRMATION                            = 'email_confirmation';
@@ -58,6 +59,10 @@ final class Configuration implements ConfigurationInterface
                         ->scalarNode(self::BUNDLE_CONFIG_PASS_MAX_AGE)
                             ->info('How old a password can get before it expires, as a relative date format ("90 days"). Null: passwords do not expire.')
                             ->defaultNull()
+                        ->end()
+                        ->booleanNode(self::BUNDLE_CONFIG_PASS_FORCE_RENEWAL_ON_MAGIC_LINK_LOGIN)
+                            ->info('Whether a user whose password is to renew is refused also when it logs in with a magic link. False lets it in: for an app whose users may not use a password at all.')
+                            ->defaultTrue()
                         ->end()
                         ->scalarNode(self::BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE)
                             ->info('The Twig template of the text part of the email PasswordRenewalEmailFactory builds; null for none.')
