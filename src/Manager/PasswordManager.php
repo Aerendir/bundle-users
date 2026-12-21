@@ -213,7 +213,8 @@ final class PasswordManager
             throw new PasswordResetTokenTooMuchStillActive();
         }
 
-        $lastToken = \end($tokens);
+        // The repository returns the tokens from the newest to the oldest: the wait is measured from the newest.
+        $lastToken = $tokens[0] ?? null;
 
         if ( ! $lastToken instanceof PasswordResetTokenInterface) {
             return null;
