@@ -33,7 +33,7 @@ final class PasswordResetTokenPublic
         private readonly string $verifier,
     ) {
         if (self::SELECTOR_LENGTH !== \strlen($this->selector) || self::VERIFIER_LENGTH !== \strlen($this->verifier)) {
-            throw new PasswordResetTokenInvalid();
+            throw new PasswordResetTokenInvalid('The selector or the verifier of the password reset token has the wrong length.');
         }
     }
 

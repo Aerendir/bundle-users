@@ -15,4 +15,8 @@ namespace SerendipityHQ\Bundle\UsersBundle\Exception;
 
 final class PasswordEncodingError extends PasswordException
 {
+    public function __construct(string $message = 'The password was hashed, but the hash does not verify it.', ?\Throwable $previous = null)
+    {
+        parent::__construct($message, 0, $previous);
+    }
 }

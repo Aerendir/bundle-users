@@ -18,4 +18,8 @@ namespace SerendipityHQ\Bundle\UsersBundle\Exception;
  */
 final class CurrentPasswordInvalid extends PasswordException
 {
+    public function __construct(string $message = 'The current password is not valid.', ?\Throwable $previous = null)
+    {
+        parent::__construct($message, 0, $previous);
+    }
 }

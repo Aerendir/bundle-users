@@ -30,7 +30,7 @@ class TokenValidator extends AbstractTokenSigner implements TokenValidatorInterf
     public function validate(PasswordResetTokenInterface $resetToken, PasswordResetTokenPublic $token): void
     {
         if (false === \hash_equals($resetToken->getSelector(), $token->getSelector())) {
-            throw new PasswordResetTokenInvalid();
+            throw new PasswordResetTokenInvalid('The selector of the password reset token is not the one of the stored token.');
         }
 
         $user      = $resetToken->getUser();
@@ -38,7 +38,7 @@ class TokenValidator extends AbstractTokenSigner implements TokenValidatorInterf
         $hash      = $this->hash($user, $expiresAt, $token->getVerifier());
 
         if (false === \hash_equals($resetToken->getHashedToken(), $hash)) {
-            throw new PasswordResetTokenInvalid();
+            throw new PasswordResetTokenInvalid('The verifier of the password reset token does not match the stored hash.');
         }
     }
 }

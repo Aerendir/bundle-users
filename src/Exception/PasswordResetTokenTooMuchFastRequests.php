@@ -15,4 +15,8 @@ namespace SerendipityHQ\Bundle\UsersBundle\Exception;
 
 final class PasswordResetTokenTooMuchFastRequests extends PasswordResetRequestException
 {
+    public function __construct(string $message = 'The user asked for a new password reset too soon after the previous one.', ?\Throwable $previous = null)
+    {
+        parent::__construct($message, 0, $previous);
+    }
 }

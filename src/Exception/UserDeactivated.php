@@ -23,7 +23,7 @@ final class UserDeactivated extends DisabledException
 {
     public function __construct(UserInterface $user)
     {
-        parent::__construct();
+        parent::__construct('The user is deactivated.');
         $this->setUser($user);
     }
 }

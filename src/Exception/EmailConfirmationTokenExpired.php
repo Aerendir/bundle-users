@@ -15,4 +15,8 @@ namespace SerendipityHQ\Bundle\UsersBundle\Exception;
 
 final class EmailConfirmationTokenExpired extends EmailConfirmationException
 {
+    public function __construct(string $message = 'The token of the email confirmation is expired.', ?\Throwable $previous = null)
+    {
+        parent::__construct($message, 0, $previous);
+    }
 }

@@ -14,8 +14,12 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Exception;
 
 /**
- * The token is malformed, was not signed by this app, belongs to no user, or its user changed email or confirmed it.
+ * The token is malformed, was not signed by this app, belongs to another user, or its user already confirmed the email.
  */
 final class EmailConfirmationTokenInvalid extends EmailConfirmationException
 {
+    public function __construct(string $message = 'The token of the email confirmation is not valid.', ?\Throwable $previous = null)
+    {
+        parent::__construct($message, 0, $previous);
+    }
 }
