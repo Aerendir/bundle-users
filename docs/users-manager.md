@@ -75,6 +75,32 @@ final class OnlyInvitedUsers
 }
 ```
 
+### A user with other required fields
+
+`create()` sets only the unique and the password. When the user entity has other columns that cannot be null — a name, a company — flushing the new user fails, and so does `shq:user:create`. Two ways out:
+
+1. **Fill them in a listener of `UserCreatedEvent`**, which runs before the user is persisted. The bundle's command keeps working, and the value is a placeholder the user changes afterwards:
+
+   ```php
+   use SerendipityHQ\Bundle\UsersBundle\Event\UserCreatedEvent;
+   use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+
+   #[AsEventListener]
+   final class GiveANameToNewUsers
+   {
+       public function __invoke(UserCreatedEvent $event): void
+       {
+           $user = $event->getUser();
+
+           if ($user instanceof User && false === $user->hasName()) {
+               $user->setName($user->getEmail());
+           }
+       }
+   }
+   ```
+
+2. **Write a command of the app** that takes the other fields as arguments, creates the user with `create()` and sets them before the flush: see [Commands](commands.md). The values are real from the start; the bundle's `shq:user:create` is then left unused.
+
 ## Loading a user
 
 ```php
