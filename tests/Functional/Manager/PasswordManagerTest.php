@@ -357,6 +357,33 @@ final class PasswordManagerTest extends KernelTestCase
         self::assertNull($method->invoke($manager, $user));
     }
 
+    public function testThrottlingMeasuresTheWaitFromTheNewestToken(): void
+    {
+        $manager = $this->createManager(maxActive: 3, minSeconds: 180);
+
+        $user = (new User())->setEmail('hasty@example.com');
+        $user->setPassword('secret');
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+
+        $oldToken = new PasswordResetToken($user);
+        $this->passwordResetHelper->activateResetToken($oldToken);
+        $oldToken->setRequestedAt(new \DateTimeImmutable('-600 seconds'));
+        $this->entityManager->persist($oldToken);
+
+        $recentToken = new PasswordResetToken($user);
+        $this->passwordResetHelper->activateResetToken($recentToken);
+        $recentToken->setRequestedAt(new \DateTimeImmutable('-30 seconds'));
+        $this->entityManager->persist($recentToken);
+        $this->entityManager->flush();
+
+        $reflection = new \ReflectionClass(PasswordManager::class);
+        $method     = $reflection->getMethod('checkThrottling');
+
+        $this->expectException(PasswordResetTokenTooMuchFastRequests::class);
+        $method->invoke($manager, $user);
+    }
+
     public function testThrottlingNoTokens(): void
     {
         $manager = $this->createManager();
