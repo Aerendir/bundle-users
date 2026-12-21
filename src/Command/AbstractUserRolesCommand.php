@@ -14,7 +14,9 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
-use SerendipityHQ\Bundle\UsersBundle\Command\Arguments\RolesCommandArgument;
+use SerendipityHQ\Bundle\UsersBundle\Command\Params\Arguments\RolesCommandArgument;
+use SerendipityHQ\Bundle\UsersBundle\Command\Params\Arguments\UniqueCommandArgument;
+use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\ProviderCommandOption;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasRolesInterface;
 use Symfony\Component\Console\Input\InputArgument;
@@ -22,25 +24,31 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
+/**
+ * @psalm-api
+ */
 abstract class AbstractUserRolesCommand extends AbstractUserCommand
 {
-    use RolesCommandArgument;
-
     /** @var HasRolesInterface|UserInterface */
     protected $user;
 
     /** @var string[] */
     protected array $roles;
 
-    public function __construct(EntityManagerInterface $entityManager, UsersManagerRegistry $usersManagerRegistry)
-    {
-        parent::__construct($entityManager, $usersManagerRegistry);
+    public function __construct(
+        EntityManagerInterface $entityManager,
+        UsersManagerRegistry $usersManagerRegistry,
+        UniqueCommandArgument $uniqueCommandArgument,
+        ProviderCommandOption $providerCommandOption,
+        protected readonly RolesCommandArgument $rolesCommandArgument,
+    ) {
+        parent::__construct($entityManager, $usersManagerRegistry, $uniqueCommandArgument, $providerCommandOption);
     }
 
     protected function configure(): void
     {
         parent::configure();
-        $this->addArgument(self::ARG_ROLES, InputArgument::REQUIRED | InputArgument::IS_ARRAY, 'The role(s) to apply to or remove from the user.');
+        $this->addArgument(RolesCommandArgument::NAME, InputArgument::REQUIRED | InputArgument::IS_ARRAY, 'The role(s) to apply to or remove from the user.');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -57,7 +65,7 @@ abstract class AbstractUserRolesCommand extends AbstractUserCommand
             return (int) self::FAILURE;
         }
 
-        $roles = $this->getArgumentRoles($input);
+        $roles = $this->rolesCommandArgument->getValue($input);
 
         $this->roles = $roles;
 

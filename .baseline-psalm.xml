@@ -51,11 +51,6 @@
       <code><![CDATA[$availableManagers[0]]]></code>
     </PossiblyUndefinedArrayOffset>
   </file>
-  <file src="src/Command/Arguments/RolesCommandArgument.php">
-    <MixedArgument>
-      <code><![CDATA[$roles]]></code>
-    </MixedArgument>
-  </file>
   <file src="src/Command/RoleAddCommand.php">
     <MissingOverrideAttribute>
       <code><![CDATA[protected function configure(): void]]></code>
@@ -438,11 +433,6 @@
     <PossiblyNullArgument>
       <code><![CDATA[$tokens]]></code>
     </PossiblyNullArgument>
-  </file>
-  <file src="tests/Unit/Command/Arguments/PassCommandArgumentTest.php">
-    <MissingOverrideAttribute>
-      <code><![CDATA[protected function setUp(): void]]></code>
-    </MissingOverrideAttribute>
   </file>
   <file src="tests/Unit/DependencyInjection/ConfigurationTest.php">
     <MixedArgument>
