@@ -161,7 +161,7 @@ final class PasswordManager
      * Sets the new password of the user the token was created for, and deletes the token: the flush hashes the
      * password. It touches no session and needs no form, so an API can call it.
      */
-    public function resetPassword(string $publicToken, string $plainPassword): HasPlainPasswordInterface
+    public function resetPassword(string $publicToken, string $plainPassword): HasPlainPasswordInterface&UserInterface
     {
         $user = $this->findUserByPublicToken($publicToken);
 
