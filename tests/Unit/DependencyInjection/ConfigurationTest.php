@@ -47,6 +47,11 @@ final class ConfigurationTest extends TestCase
                         Configuration::BUNDLE_CONFIG_PASS_RESET_LIFESPAN_AMOUNT_OF                 => 3,
                         Configuration::BUNDLE_CONFIG_PASS_RESET_LIFESPAN_UNIT                      => 'week',
                     ],
+                    Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN => [
+                        'enabled'                                                     => false,
+                        Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_FIREWALL      => null,
+                        Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_AUTHENTICATOR => null,
+                    ],
                 ],
             ],
             Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION => [
@@ -80,6 +85,10 @@ final class ConfigurationTest extends TestCase
                             Configuration::BUNDLE_CONFIG_PASS_RESET_LIFESPAN_AMOUNT_OF => 1,
                             Configuration::BUNDLE_CONFIG_PASS_RESET_LIFESPAN_UNIT      => 'day',
                         ],
+                        Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN => [
+                            Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_FIREWALL      => 'api_login',
+                            Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_AUTHENTICATOR => 'json_login',
+                        ],
                     ],
                 ],
                 Configuration::SECURITY_PROVIDERS => [
@@ -106,6 +115,11 @@ final class ConfigurationTest extends TestCase
                         Configuration::BUNDLE_CONFIG_PASS_RESET_LIFESPAN_AMOUNT_OF                 => 1,
                         Configuration::BUNDLE_CONFIG_PASS_RESET_LIFESPAN_UNIT                      => 'day',
                     ],
+                    Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN => [
+                        Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_FIREWALL      => 'api_login',
+                        Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_AUTHENTICATOR => 'json_login',
+                        'enabled'                                                     => true,
+                    ],
                 ],
                 Configuration::BUNDLE_CONFIG_PASS_MAX_AGE                           => null,
                 Configuration::BUNDLE_CONFIG_PASS_FORCE_RENEWAL_ON_MAGIC_LINK_LOGIN => true,
@@ -129,6 +143,23 @@ final class ConfigurationTest extends TestCase
         ];
 
         self::assertSame($expected, $config);
+    }
+
+    public function testSigningInAfterAResetNeedsTheFirewall(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Signing in after a reset needs the firewall to sign in to');
+
+        (new Processor())->processConfiguration(new Configuration(), [
+            Configuration::BUNDLE_CONFIG_NAME => [
+                Configuration::BUNDLE_CONFIG_PASS => [
+                    Configuration::BUNDLE_CONFIG_PASS_RESET => [
+                        Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN => ['enabled' => true],
+                    ],
+                ],
+                Configuration::SECURITY_PROVIDERS => ['main' => [Configuration::SECURITY_PROVIDERS_ENTITY_CLASS => 'App\Entity\User', Configuration::SECURITY_PROVIDERS_ENTITY_PROPERTY => 'email']],
+            ],
+        ]);
     }
 
     public function testInvalidLifespanUnit(): void

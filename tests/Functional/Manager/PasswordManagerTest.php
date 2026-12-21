@@ -30,8 +30,10 @@ use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenEncoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenValidator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
@@ -473,6 +475,25 @@ final class PasswordManagerTest extends KernelTestCase
         self::assertNull($method->invoke($manager, $user));
     }
 
+    public function testAResetSignsNobodyInByDefault(): void
+    {
+        $manager = $this->createManager();
+
+        self::assertNull($manager->signInAfterReset((new User())->setEmail('in@example.com')));
+    }
+
+    public function testAResetSignsTheUserInThroughTheFirewallConfigured(): void
+    {
+        $user     = (new User())->setEmail('in@example.com');
+        $response = new Response('signed in');
+        $security = $this->createMock(Security::class);
+        $security->expects(self::once())->method('login')->with($user, 'json_login', 'api_login')->willReturn($response);
+
+        $manager = $this->createManager(security: $security, signInFirewall: 'api_login', signInAuthenticator: 'json_login');
+
+        self::assertSame($response, $manager->signInAfterReset($user));
+    }
+
     /**
      * Activates the token and returns the string of its link.
      */
@@ -484,7 +505,7 @@ final class PasswordManagerTest extends KernelTestCase
         return $encoder->encode($public);
     }
 
-    private function createManager(int $maxActive = 3, int $minSeconds = 180, int $lifespanAmount = 3, string $lifespanUnit = 'week'): PasswordManager
+    private function createManager(int $maxActive = 3, int $minSeconds = 180, int $lifespanAmount = 3, string $lifespanUnit = 'week', ?Security $security = null, ?string $signInFirewall = null, ?string $signInAuthenticator = null): PasswordManager
     {
         return new PasswordManager(
             $maxActive,
@@ -500,6 +521,10 @@ final class PasswordManagerTest extends KernelTestCase
             new TokenEncoder(),
             $this->tokenValidator,
             PasswordResetToken::class,
+            null,
+            $security,
+            $signInFirewall,
+            $signInAuthenticator,
         );
     }
 }

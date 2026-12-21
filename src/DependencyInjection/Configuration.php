@@ -32,6 +32,9 @@ final class Configuration implements ConfigurationInterface
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN                           = 'lifespan';
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_AMOUNT_OF                 = 'amount_of';
     public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_UNIT                      = 'unit';
+    public const BUNDLE_CONFIG_PASS_RESET_SIGN_IN                            = 'sign_in';
+    public const BUNDLE_CONFIG_PASS_RESET_SIGN_IN_FIREWALL                   = 'firewall';
+    public const BUNDLE_CONFIG_PASS_RESET_SIGN_IN_AUTHENTICATOR              = 'authenticator';
     public const BUNDLE_CONFIG_PASS_MAX_AGE                                  = 'max_age';
     public const BUNDLE_CONFIG_PASS_FORCE_RENEWAL_ON_MAGIC_LINK_LOGIN        = 'force_renewal_on_magic_link_login';
     public const BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE                    = 'renewal_text_template';
@@ -120,6 +123,24 @@ final class Configuration implements ConfigurationInterface
                                             ->values(['sec', 'second', 'seconds', 'min', 'minute', 'minutes', 'hour', 'hours', 'day', 'days', 'month', 'months', 'year', 'years', 'week', 'weeks'])
                                             ->defaultValue('week')
                                         ->end()
+                                    ->end()
+                                ->end()
+                                ->arrayNode(self::BUNDLE_CONFIG_PASS_RESET_SIGN_IN)
+                                    ->info('Whether a reset signs the user in, through PasswordManager::signInAfterReset(). Off: the user signs in with the new password, which proves it was written as meant and that it works.')
+                                    ->canBeEnabled()
+                                    ->children()
+                                        ->scalarNode(self::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_FIREWALL)
+                                            ->info('The firewall the user signs in to: its authenticator answers, as at any sign-in.')
+                                            ->defaultNull()
+                                        ->end()
+                                        ->scalarNode(self::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_AUTHENTICATOR)
+                                            ->info('The authenticator of the firewall that signs the user in, when the firewall has more than one: "json_login", "form_login" or a service id.')
+                                            ->defaultNull()
+                                        ->end()
+                                    ->end()
+                                    ->validate()
+                                        ->ifTrue(static fn (array $signIn): bool => true === $signIn['enabled'] && null === $signIn[self::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_FIREWALL])
+                                        ->thenInvalid('Signing in after a reset needs the firewall to sign in to: set "firewall".')
                                     ->end()
                                 ->end()
                             ->end()
