@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
+use SerendipityHQ\Bundle\UsersBundle\Manager\ActivationManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationInterface;
 use Symfony\Component\Console\Input\InputInterface;
@@ -22,11 +23,14 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 abstract class AbstractUserActivationCommand extends AbstractUserCommand
 {
-    /** @var HasActivationInterface|UserInterface */
+    /** @var UserInterface */
     protected $user;
 
-    public function __construct(EntityManagerInterface $entityManager, UsersManagerRegistry $usersManagerRegistry)
-    {
+    public function __construct(
+        EntityManagerInterface $entityManager,
+        UsersManagerRegistry $usersManagerRegistry,
+        protected readonly ActivationManager $activationManager,
+    ) {
         parent::__construct($entityManager, $usersManagerRegistry);
     }
 

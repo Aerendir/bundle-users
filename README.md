@@ -57,7 +57,7 @@
 - Creates and loads users from code with a manager for each user provider, and from the console.
 - Hashes the password of a user automatically when it is saved.
 - Adds and removes roles, checking their names.
-- Activates and deactivates users.
+- Activates and deactivates users, and refuses the login of a deactivated one.
 - Changes the password with a ready-made form.
 - Resets a forgotten password with a token, with throttling.
 - Dispatches events at every step, so the app can act on them.
@@ -81,6 +81,7 @@ The bundle needs an `entity` user provider in `security.yaml`: see [Installation
 - [The users manager](docs/users-manager.md)
 - [Commands](docs/commands.md)
 - [Roles](docs/roles.md)
+- [Activation](docs/activation.md)
 - [Passwords](docs/password.md)
 - [Password reset](docs/password-reset.md)
 - [Events](docs/events.md)

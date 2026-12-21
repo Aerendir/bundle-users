@@ -24,7 +24,8 @@
         "symfony/form": "^6.4 || ^7.4 || ^8.0",
         "symfony/property-access": "^6.4 || ^7.4 || ^8.0",
         "symfony/string": "^6.4 || ^7.4 || ^8.0",
-        "symfony/validator": "^6.4 || ^7.4 || ^8.0"
+        "symfony/validator": "^6.4 || ^7.4 || ^8.0",
+        "symfony/workflow": "^6.4 || ^7.4 || ^8.0"
     },
     "require-dev": {
         "bamarni/composer-bin-plugin": "^1.4",

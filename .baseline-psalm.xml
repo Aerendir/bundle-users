@@ -87,12 +87,8 @@
       <code><![CDATA[protected function configure(): void]]></code>
       <code><![CDATA[protected function execute(InputInterface $input, OutputInterface $output): int]]></code>
     </MissingOverrideAttribute>
-    <PossiblyUndefinedMethod>
-      <code><![CDATA[activate]]></code>
-    </PossiblyUndefinedMethod>
     <RedundantCast>
       <code><![CDATA[(int) $initialized]]></code>
-      <code><![CDATA[(int) self::SUCCESS]]></code>
     </RedundantCast>
     <UnusedClass>
       <code><![CDATA[UserActivateCommand]]></code>
@@ -119,12 +115,8 @@
       <code><![CDATA[protected function configure(): void]]></code>
       <code><![CDATA[protected function execute(InputInterface $input, OutputInterface $output): int]]></code>
     </MissingOverrideAttribute>
-    <PossiblyUndefinedMethod>
-      <code><![CDATA[activate]]></code>
-    </PossiblyUndefinedMethod>
     <RedundantCast>
       <code><![CDATA[(int) $initialized]]></code>
-      <code><![CDATA[(int) self::SUCCESS]]></code>
     </RedundantCast>
     <UnusedClass>
       <code><![CDATA[UserDeactivateCommand]]></code>
@@ -344,13 +336,11 @@
       <code><![CDATA[User]]></code>
     </ClassMustBeFinal>
     <MissingOverrideAttribute>
-      <code><![CDATA[public function activate(bool $activate = true): void]]></code>
       <code><![CDATA[public function eraseCredentials(): void]]></code>
       <code><![CDATA[public function getPassword(): ?string]]></code>
       <code><![CDATA[public function getPlainPassword(): ?string]]></code>
       <code><![CDATA[public function getRoles(): array]]></code>
       <code><![CDATA[public function getUserIdentifier(): string]]></code>
-      <code><![CDATA[public function isActive(): bool]]></code>
       <code><![CDATA[public function setPassword(string $password): void]]></code>
       <code><![CDATA[public function setPlainPassword(string $plainPassword): void]]></code>
       <code><![CDATA[public function setRoles(array $roles): void]]></code>
@@ -360,7 +350,6 @@
     </ParamNameMismatch>
     <PossiblyUnusedMethod>
       <code><![CDATA[getId]]></code>
-      <code><![CDATA[setActive]]></code>
     </PossiblyUnusedMethod>
   </file>
   <file src="tests/Fixtures/App/Factories/PasswordResetTokenFactory.php">

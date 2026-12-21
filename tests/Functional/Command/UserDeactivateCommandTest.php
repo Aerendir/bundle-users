@@ -15,6 +15,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Functional\Command;
 
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Factories\UserFactory;
+use SerendipityHQ\Bundle\UsersBundle\Workflow\Activation;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -27,7 +28,7 @@ final class UserDeactivateCommandTest extends KernelTestCase
     {
         $kernel = self::bootKernel();
 
-        UserFactory::createOne(['email' => 'test@example.com', 'active' => true]);
+        UserFactory::createOne(['email' => 'test@example.com', 'activationState' => Activation::PLACE_ACTIVE]);
 
         $application   = new Application($kernel);
         $command       = $application->find('shq:user:deactivate');
@@ -44,5 +45,17 @@ final class UserDeactivateCommandTest extends KernelTestCase
         $user = $entityManager->getRepository(User::class)->findOneBy(['email' => 'test@example.com']);
 
         $this->assertFalse($user->isActive());
+    }
+
+    public function testUserAlreadyDeactivated(): void
+    {
+        $kernel = self::bootKernel();
+        UserFactory::createOne(['email' => 'test@example.com', 'activationState' => Activation::PLACE_DEACTIVATED]);
+
+        $commandTester = new CommandTester((new Application($kernel))->find('shq:user:deactivate'));
+        $commandTester->execute(['unique' => 'test@example.com']);
+
+        $commandTester->assertCommandIsSuccessful();
+        $this->assertStringContainsString('User test@example.com is already deactivated.', $commandTester->getDisplay());
     }
 }

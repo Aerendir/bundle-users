@@ -23,6 +23,12 @@ Every exception of the bundle extends `UsersException`, so an app can catch them
     - `RolesException`
         - `RoleInvalidException` — `getRole()` and `getErrors()` say which role and why.
 
+## Login exceptions
+
+The exceptions the [user checkers](activation.md#refusing-the-login-of-a-deactivated-user) throw at login extend Symfony's security exceptions instead, so that Symfony handles them as any failed login:
+
+- `UserDeactivated` extends `DisabledException`: the user is deactivated.
+
 ## Example
 
 ```php
