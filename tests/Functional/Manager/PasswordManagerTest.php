@@ -15,6 +15,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Functional\Manager;
 
 use Carbon\Carbon;
 use Doctrine\ORM\EntityManagerInterface;
+use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetException;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenExpired;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenTooMuchFastRequests;
@@ -29,6 +30,7 @@ use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenEncoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenValidator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
@@ -261,6 +263,77 @@ final class PasswordManagerTest extends KernelTestCase
         $this->entityManager->clear();
         $deletedToken = $this->entityManager->getRepository(PasswordResetToken::class)->findOneBy(['selector' => $token->getSelector()]);
         self::assertNull($deletedToken);
+    }
+
+    public function testHandleResetRequestWithAnIdentifierThatIsNotAStringReturnsFalse(): void
+    {
+        $manager = $this->createManager();
+
+        $formFactory = self::getContainer()->get('form.factory');
+        self::assertInstanceOf(FormFactoryInterface::class, $formFactory);
+        $form = $formFactory->createBuilder()
+            ->add('email')
+            ->getForm();
+        $form->submit([]);
+
+        self::assertFalse($manager->handleResetRequest($form));
+        self::assertFalse($this->passwordResetHelper->canAccessPageCheckYourEmail());
+    }
+
+    public function testRequestResetCreatesTheTokenWithoutTouchingTheSession(): void
+    {
+        $manager = $this->createManager();
+
+        $user = (new User())->setEmail('api@example.com');
+        $user->setPassword('secret');
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+
+        self::assertTrue($manager->requestReset('api@example.com'));
+        $this->entityManager->flush();
+
+        $tokens = $this->entityManager->getRepository(PasswordResetToken::class)->findBy(['user' => $user]);
+        self::assertCount(1, $tokens);
+        self::assertFalse($this->passwordResetHelper->canAccessPageCheckYourEmail());
+    }
+
+    public function testRequestResetForAnUnknownUserReturnsFalse(): void
+    {
+        $manager = $this->createManager();
+
+        self::assertFalse($manager->requestReset('nobody@example.com'));
+    }
+
+    public function testResetPasswordSetsThePasswordAndDeletesTheTokenWithoutTouchingTheSession(): void
+    {
+        $manager = $this->createManager();
+
+        $user = (new User())->setEmail('reset@example.com');
+        $user->setPassword('secret');
+        $this->entityManager->persist($user);
+        $token       = new PasswordResetToken($user);
+        $publicToken = $this->activate($token);
+        $this->entityManager->persist($token);
+        $this->entityManager->flush();
+        $this->passwordResetHelper->storeTokenInSession($publicToken);
+
+        $resetUser = $manager->resetPassword($publicToken, 'new-plain-pass');
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        self::assertSame($user, $resetUser);
+        self::assertSame('new-plain-pass', $user->getPlainPassword());
+        self::assertNull($this->entityManager->getRepository(PasswordResetToken::class)->findOneBy(['selector' => $token->getSelector()]));
+        self::assertSame($publicToken, $this->passwordResetHelper->getTokenFromSession());
+    }
+
+    public function testResetPasswordWithAnUnknownTokenThrows(): void
+    {
+        $manager = $this->createManager();
+
+        $this->expectException(PasswordResetException::class);
+
+        $manager->resetPassword(str_repeat('a', 64), 'new-plain-pass');
     }
 
     public function testCleanExpiredTokens(): void

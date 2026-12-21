@@ -25,6 +25,7 @@ use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenExpired;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenTooMuchFastRequests;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenTooMuchStillActive;
+use SerendipityHQ\Bundle\UsersBundle\Exception\UserClassMustImplementHasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordHelper;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
@@ -80,10 +81,32 @@ final class PasswordManager
         return $this->passwordResetHelper;
     }
 
+    /**
+     * Asks for a reset from the form of the request, and lets the "check your email" page open: for the apps whose
+     * pages keep the request in the session. An API asks with `requestReset()`.
+     */
     public function handleResetRequest(FormInterface $form): bool
     {
-        $userPropertyValue = $form->get($this->secUserProperty)->getData();
-        $user              = $this->entityManager->getRepository($this->secUserClass)->findOneBy([$this->secUserProperty => $userPropertyValue]);
+        $userIdentifier = $form->get($this->secUserProperty)->getData();
+
+        if ( ! \is_string($userIdentifier) || false === $this->requestReset($userIdentifier)) {
+            return false;
+        }
+
+        // Marks that the current user is allowed to see the user_password_reset_check_email page.
+        $this->getPasswordResetHelper()->allowAccessToPageCheckYourEmail();
+
+        return true;
+    }
+
+    /**
+     * Asks for a reset of the password of the user with this identifier: creates the token and dispatches
+     * `PasswordResetTokenCreatedEvent`, whose listener sends the link. False when no user has that identifier, or the
+     * token could not be created. It touches no session and needs no form, so an API can call it.
+     */
+    public function requestReset(string $userIdentifier): bool
+    {
+        $user = $this->entityManager->getRepository($this->secUserClass)->findOneBy([$this->secUserProperty => $userIdentifier]);
 
         if ( ! $user instanceof UserInterface) {
             return false;
@@ -112,8 +135,6 @@ final class PasswordManager
         }
 
         $this->entityManager->persist($resetToken);
-        // Marks that the current user is allowed to see the user_password_reset_check_email page.
-        $this->getPasswordResetHelper()->allowAccessToPageCheckYourEmail();
         $publicToken = $this->passwordResetTokenEncoder->encode($publicResetToken);
         $expiresAt   = $resetToken->getExpiresAt();
         $lifetime    = $this->passwordResetHelper->getTokenLifetime();
@@ -123,21 +144,34 @@ final class PasswordManager
         return true;
     }
 
+    /**
+     * Sets the password from the form of the reset, and cleans the session: for the apps whose pages keep the token in
+     * the session. An API resets with `resetPassword()`.
+     */
     public function handleReset(string $publicToken, HasPlainPasswordInterface $user, FormInterface $form): void
     {
-        // A password reset token should be used only once, remove it.
-        $this->deleteUsedToken($publicToken);
-
-        // The session is cleaned up after the password has been changed.
         $this->getPasswordResetHelper()->cleanSessionAfterReset();
 
+        /** @var string $plainPassword */
         $plainPassword = $form->get(HasPlainPasswordInterface::FIELD_PLAIN_PASSWORD)->getData();
-        $user->setPlainPassword($plainPassword);
+        $this->setNewPassword($publicToken, $user, $plainPassword);
+    }
 
-        // A new password is a valid one, even when the user was asked to renew it.
-        if (null !== $this->passwordRenewalManager && $user instanceof HasPasswordRenewalInterface) {
-            $this->passwordRenewalManager->markRenewed($user);
+    /**
+     * Sets the new password of the user the token was created for, and deletes the token: the flush hashes the
+     * password. It touches no session and needs no form, so an API can call it.
+     */
+    public function resetPassword(string $publicToken, string $plainPassword): HasPlainPasswordInterface&UserInterface
+    {
+        $user = $this->findUserByPublicToken($publicToken);
+
+        if ( ! $user instanceof HasPlainPasswordInterface) {
+            throw new UserClassMustImplementHasPlainPasswordInterface($user);
         }
+
+        $this->setNewPassword($publicToken, $user, $plainPassword);
+
+        return $user;
     }
 
     public function findUserByPublicToken(string $publicToken): UserInterface
@@ -195,6 +229,19 @@ final class PasswordManager
     public function removeResetToken(PasswordResetTokenInterface $resetToken): void
     {
         $this->entityManager->remove($resetToken);
+    }
+
+    private function setNewPassword(string $publicToken, HasPlainPasswordInterface $user, string $plainPassword): void
+    {
+        // A password reset token should be used only once, remove it.
+        $this->deleteUsedToken($publicToken);
+
+        $user->setPlainPassword($plainPassword);
+
+        // A new password is a valid one, even when the user was asked to renew it.
+        if (null !== $this->passwordRenewalManager && $user instanceof HasPasswordRenewalInterface) {
+            $this->passwordRenewalManager->markRenewed($user);
+        }
     }
 
     private function checkThrottling(UserInterface $user): ?\DateTimeInterface

@@ -163,6 +163,46 @@ The request form has one field, named after the provider's property (`email` in 
 {{ form_end(form) }}
 ```
 
+## An API, without forms and without a session
+
+An app whose frontend talks to it in JSON, behind stateless firewalls, has no pages and no session to keep the request and the token in. It calls the two methods the forms above are built on, which take plain values and touch no session:
+
+- `PasswordManager::requestReset(string $userIdentifier): bool` creates the token and dispatches `PasswordResetTokenCreatedEvent`, exactly as `handleResetRequest()` does;
+- `PasswordManager::resetPassword(string $publicToken, string $plainPassword)` checks the token, deletes it, sets the new plain password and returns the user; it throws a `PasswordResetException` when the token is unknown, expired or not valid.
+
+```php
+#[Route('/auth/password/request-reset', methods: ['POST'])]
+public function requestReset(#[MapRequestPayload] PasswordResetRequest $request): JsonResponse
+{
+    try {
+        $this->passwordManager->requestReset($request->email);
+        $this->entityManager->flush();
+    } catch (PasswordResetRequestException) {
+        // Too many requests: answer as for any other, to disclose nothing.
+    }
+
+    // The same answer whether the user exists or not.
+    return new JsonResponse(null, Response::HTTP_ACCEPTED);
+}
+
+#[Route('/auth/password/reset', methods: ['POST'])]
+public function reset(#[MapRequestPayload] PasswordReset $request): JsonResponse
+{
+    try {
+        $this->passwordManager->resetPassword($request->token, $request->password);
+    } catch (PasswordResetException) {
+        return new JsonResponse(['message' => 'PASSWORD_RESET_TOKEN_INVALID'], Response::HTTP_BAD_REQUEST);
+    }
+
+    // The flush hashes the new password.
+    $this->entityManager->flush();
+
+    return new JsonResponse(null, Response::HTTP_NO_CONTENT);
+}
+```
+
+The link the listener sends then points at a page of the frontend, which posts the token and the new password.
+
 ## 3. Sending the link
 
 `handleResetRequest()` dispatches `PasswordResetTokenCreatedEvent` with the user and the public token, the only place where the token is in clear. A listener sends it:
