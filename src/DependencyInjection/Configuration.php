@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\DependencyInjection;
 
+use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationTokenInterface;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
@@ -24,6 +25,7 @@ final class Configuration implements ConfigurationInterface
     public const BUNDLE_CONFIG_PASS                                          = 'password';
     public const BUNDLE_CONFIG_PASS_RESET                                    = 'reset_request';
     public const BUNDLE_CONFIG_PASS_RESET_TOKEN_CLASS                        = 'token_class';
+    public const BUNDLE_CONFIG_PASS_RESET_TOKEN_LIFETIME                     = 'token_lifetime';
     public const BUNDLE_CONFIG_PASS_RESET_THROTTLING                         = 'throttling';
     public const BUNDLE_CONFIG_PASS_RESET_THROTTLING_MAX_ACTIVE_TOKENS       = 'max_active_tokens';
     public const BUNDLE_CONFIG_PASS_RESET_THROTTLING_MIN_TIME_BETWEEN_TOKENS = 'min_time_between_tokens';
@@ -71,6 +73,11 @@ final class Configuration implements ConfigurationInterface
                                 ->scalarNode(self::BUNDLE_CONFIG_PASS_RESET_TOKEN_CLASS)
                                     ->info('The FQN of the PasswordResetToken class.')
                                     ->defaultValue('\App\Entity\PasswordResetToken')
+                                ->end()
+                                ->integerNode(self::BUNDLE_CONFIG_PASS_RESET_TOKEN_LIFETIME)
+                                    ->info('How long a reset token is valid, in seconds.')
+                                    ->min(1)
+                                    ->defaultValue(PasswordResetHelper::RESET_TOKEN_LIFETIME)
                                 ->end()
                                 ->arrayNode(self::BUNDLE_CONFIG_PASS_RESET_THROTTLING)
                                     ->addDefaultsIfNotSet()

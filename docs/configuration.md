@@ -16,6 +16,8 @@ shq_users:
         reset_request:
             # The FQCN of the entity that stores the reset tokens: see "Password reset".
             token_class: '\App\Entity\PasswordResetToken'
+            # How long a reset token is valid, in seconds.
+            token_lifetime: 3600
             throttling:
                 # How many tokens not yet expired a user can have at the same time.
                 max_active_tokens: 3
@@ -42,6 +44,7 @@ shq_users:
 | `password.renewal_text_template` | `@SHQUsers/email/password_renewal.txt.twig` | The text part of the email `PasswordRenewalEmailFactory` builds; null for none. |
 | `password.renewal_html_template` | none | The HTML part of that email; null for none. |
 | `password.reset_request.token_class` | `\App\Entity\PasswordResetToken` | The entity of the reset tokens. When the class does not exist, the reset flow is off and its methods throw `PasswordResetTokenClassNotImplemented`. |
+| `password.reset_request.token_lifetime` | `3600` | How long a reset token is valid, in seconds. |
 | `password.reset_request.throttling.max_active_tokens` | `3` | Past this number of valid tokens, a new request throws `PasswordResetTokenTooMuchStillActive`. |
 | `password.reset_request.throttling.min_time_between_tokens` | `180` | A request sooner than this, in seconds, after the last one throws `PasswordResetTokenTooMuchFastRequests`. |
 | `password.reset_request.lifespan.amount_of` | `3` | With `unit`, how long an expired token is kept: `PasswordManager::cleanExpiredTokens()` deletes the tokens expired longer ago than this. |
@@ -52,7 +55,7 @@ shq_users:
 | `email_confirmation.text_template` | `@SHQUsers/email/email_confirmation.txt.twig` | The text part of the email `EmailConfirmationEmailFactory` builds; null for none. |
 | `email_confirmation.html_template` | none | The HTML part of that email; null for none. |
 
-A reset token is valid for one hour (`PasswordResetHelper::RESET_TOKEN_LIFETIME`, 3600 seconds): no option changes it.
+`token_lifetime` decides how long a reset token is valid; `lifespan` only decides when the expired ones are deleted.
 
 ## Example: fewer requests, and expired tokens deleted sooner
 

@@ -35,6 +35,7 @@ final class ConfigurationTest extends TestCase
                 Configuration::BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE => null,
                 Configuration::BUNDLE_CONFIG_PASS_RESET                 => [
                     Configuration::BUNDLE_CONFIG_PASS_RESET_TOKEN_CLASS                        => '\App\Entity\PasswordResetToken',
+                    Configuration::BUNDLE_CONFIG_PASS_RESET_TOKEN_LIFETIME                     => 3600,
                     Configuration::BUNDLE_CONFIG_PASS_RESET_THROTTLING                         => [
                         Configuration::BUNDLE_CONFIG_PASS_RESET_THROTTLING_MAX_ACTIVE_TOKENS       => 3,
                         Configuration::BUNDLE_CONFIG_PASS_RESET_THROTTLING_MIN_TIME_BETWEEN_TOKENS => 180,
@@ -66,8 +67,9 @@ final class ConfigurationTest extends TestCase
             Configuration::BUNDLE_CONFIG_NAME => [
                 Configuration::BUNDLE_CONFIG_PASS => [
                     Configuration::BUNDLE_CONFIG_PASS_RESET => [
-                        Configuration::BUNDLE_CONFIG_PASS_RESET_TOKEN_CLASS => 'My\Entity\Token',
-                        Configuration::BUNDLE_CONFIG_PASS_RESET_THROTTLING  => [
+                        Configuration::BUNDLE_CONFIG_PASS_RESET_TOKEN_CLASS    => 'My\Entity\Token',
+                        Configuration::BUNDLE_CONFIG_PASS_RESET_TOKEN_LIFETIME => 3600,
+                        Configuration::BUNDLE_CONFIG_PASS_RESET_THROTTLING     => [
                             Configuration::BUNDLE_CONFIG_PASS_RESET_THROTTLING_MAX_ACTIVE_TOKENS       => 5,
                             Configuration::BUNDLE_CONFIG_PASS_RESET_THROTTLING_MIN_TIME_BETWEEN_TOKENS => 300,
                         ],
@@ -92,6 +94,7 @@ final class ConfigurationTest extends TestCase
             Configuration::BUNDLE_CONFIG_PASS => [
                 Configuration::BUNDLE_CONFIG_PASS_RESET => [
                     Configuration::BUNDLE_CONFIG_PASS_RESET_TOKEN_CLASS                        => 'My\Entity\Token',
+                    Configuration::BUNDLE_CONFIG_PASS_RESET_TOKEN_LIFETIME                     => 3600,
                     Configuration::BUNDLE_CONFIG_PASS_RESET_THROTTLING                         => [
                         Configuration::BUNDLE_CONFIG_PASS_RESET_THROTTLING_MAX_ACTIVE_TOKENS       => 5,
                         Configuration::BUNDLE_CONFIG_PASS_RESET_THROTTLING_MIN_TIME_BETWEEN_TOKENS => 300,

@@ -59,7 +59,6 @@ namespace App\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetException;
-use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Routes;
@@ -105,7 +104,7 @@ final class PasswordResetController extends AbstractController
         }
 
         return $this->render('password_reset/check_email.html.twig', [
-            'tokenLifetime' => PasswordResetHelper::RESET_TOKEN_LIFETIME,
+            'tokenLifetime' => $this->passwordManager->getPasswordResetHelper()->getTokenLifetime(),
         ]);
     }
 

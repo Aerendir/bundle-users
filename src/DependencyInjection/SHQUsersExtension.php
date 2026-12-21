@@ -113,11 +113,12 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $emailConfirmationTextTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE];
         $emailConfirmationHtmlTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE];
 
-        /** @var array{max_age: string|null, renewal_text_template: string|null, renewal_html_template: string|null} $passwordConfig */
+        /** @var array{max_age: string|null, renewal_text_template: string|null, renewal_html_template: string|null, reset_request: array{token_lifetime: int}} $passwordConfig */
         $passwordConfig              = $config[Configuration::BUNDLE_CONFIG_PASS];
         $passwordMaxAge              = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_MAX_AGE];
         $passwordRenewalTextTemplate = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE];
         $passwordRenewalHtmlTemplate = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE];
+        $passResetTokenLifetime      = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RESET][Configuration::BUNDLE_CONFIG_PASS_RESET_TOKEN_LIFETIME];
 
         // Optional: only when the app can build templated emails.
         if (class_exists(Email::class) && class_exists(TemplatedEmail::class)) {
@@ -185,7 +186,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $passwordResetTokenGeneratorDefinition = new Definition(PasswordResetTokenGenerator::class, [$appSecret, $secUserProperty, $propertyAccessorReference]);
             $containerBuilder->setDefinition(PasswordResetTokenGenerator::class, $passwordResetTokenGeneratorDefinition);
 
-            $passwordResetHelperDefinition  = new Definition(PasswordResetHelper::class, [$passwordResetTokenGeneratorDefinition, $sessionReference]);
+            $passwordResetHelperDefinition  = new Definition(PasswordResetHelper::class, [$passwordResetTokenGeneratorDefinition, $sessionReference, $passResetTokenLifetime]);
             $containerBuilder->setDefinition(PasswordResetHelper::class, $passwordResetHelperDefinition);
 
             $passwordManagerDefinition = new Definition(PasswordManager::class, [$passResetThrottlingMaxActiveTokens, $passResetThrottlingMinTimeBetweenTokens, $passResetLifespanAmountOf, $passResetLifespanUnit, $secUserClass, $secUserProperty, $entityManagerReference, $dispatcherReference, $passwordHelperDefinition, $passwordResetHelperDefinition, $passResetTokenClass, $passwordRenewalManagerDefinition]);

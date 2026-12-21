@@ -131,4 +131,33 @@ final class PasswordResetHelperTest extends TestCase
         $this->assertSame('selectorverifier', $result->getPublicToken());
         $this->assertSame(PasswordResetHelper::RESET_TOKEN_LIFETIME, $result->getLifetime());
     }
+
+    /**
+     * The lifetime set in the configuration decides when the token expires.
+     */
+    public function testTheTokenLastsTheConfiguredLifetime(): void
+    {
+        $generator = $this->createMock(TokenGeneratorInterface::class);
+        $generator->method('createToken')->willReturn(new ResetPasswordTokenComponents('selector', 'verifier', 'hashed-token'));
+        $requestStack = $this->createMock(RequestStack::class);
+        $requestStack->method('getSession')->willReturn($this->createMock(SessionInterface::class));
+
+        $helper     = new PasswordResetHelper($generator, $requestStack, 600);
+        $resetToken = $this->createMock(PasswordResetTokenInterface::class);
+        $resetToken->method('getUser')->willReturn($this->createMock(UserInterface::class));
+
+        $before = new \DateTimeImmutable('+600 seconds');
+        $result = $helper->activateResetToken($resetToken);
+        $after  = new \DateTimeImmutable('+600 seconds');
+
+        $this->assertSame(600, $helper->getTokenLifetime());
+        $this->assertSame(600, $result->getLifetime());
+        $this->assertGreaterThanOrEqual($before->getTimestamp(), $result->getExpiresAt()->getTimestamp());
+        $this->assertLessThanOrEqual($after->getTimestamp(), $result->getExpiresAt()->getTimestamp());
+    }
+
+    public function testTheDefaultLifetimeIsOneHour(): void
+    {
+        $this->assertSame(3600, $this->helper->getTokenLifetime());
+    }
 }

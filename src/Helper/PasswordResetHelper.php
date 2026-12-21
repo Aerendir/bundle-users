@@ -24,11 +24,7 @@ final class PasswordResetHelper
     public const RESET_PASSWORD_1_CHECK_EMAIL  = 'reset_password_1_check_email';
     public const RESET_PASSWORD_2_PUBLIC_TOKEN = 'reset_password_2_public_token';
 
-    /**
-     * @var int The life time of a token (in seconds)
-     *
-     * @todo Make configurable
-     */
+    /** @var int The default life time of a token (in seconds): `shq_users.password.reset_request.token_lifetime` changes it */
     public const RESET_TOKEN_LIFETIME = 3600;
 
     private SessionInterface $session;
@@ -36,11 +32,20 @@ final class PasswordResetHelper
     public function __construct(
         private readonly TokenGeneratorInterface $passwordResetTokenGenerator,
         RequestStack $requestStack,
+        private readonly int $tokenLifetime = self::RESET_TOKEN_LIFETIME,
     ) {
         try {
             $this->session = $requestStack->getSession();
         } catch (\Throwable) {
         }
+    }
+
+    /**
+     * How long a reset token is valid, in seconds.
+     */
+    public function getTokenLifetime(): int
+    {
+        return $this->tokenLifetime;
     }
 
     public function getPasswordResetTokenGenerator(): TokenGeneratorInterface
@@ -82,7 +87,7 @@ final class PasswordResetHelper
     public function activateResetToken(PasswordResetTokenInterface $resetToken): PasswordResetTokenPublic
     {
         // @todo use Carbon
-        $expiresAt = new \DateTimeImmutable(sprintf('+%d seconds', self::RESET_TOKEN_LIFETIME));
+        $expiresAt = new \DateTimeImmutable(sprintf('+%d seconds', $this->tokenLifetime));
 
         $tokenComponents = $this->passwordResetTokenGenerator->createToken($expiresAt, $resetToken->getUser());
 
@@ -92,7 +97,7 @@ final class PasswordResetHelper
         return new PasswordResetTokenPublic(
             $tokenComponents->getPublicToken(),
             $expiresAt,
-            self::RESET_TOKEN_LIFETIME,
+            $this->tokenLifetime,
         );
     }
 }
