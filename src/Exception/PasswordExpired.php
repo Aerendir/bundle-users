@@ -23,7 +23,7 @@ final class PasswordExpired extends AccountStatusException
 {
     public function __construct(UserInterface $user)
     {
-        parent::__construct();
+        parent::__construct('The password of the user is expired, and its grace period is over.');
         $this->setUser($user);
     }
 }

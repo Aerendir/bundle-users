@@ -23,7 +23,7 @@ final class EmailNotConfirmed extends AccountStatusException
 {
     public function __construct(UserInterface $user)
     {
-        parent::__construct();
+        parent::__construct('The user has not confirmed its email yet.');
         $this->setUser($user);
     }
 }

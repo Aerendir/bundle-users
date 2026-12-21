@@ -15,4 +15,8 @@ namespace SerendipityHQ\Bundle\UsersBundle\Exception;
 
 final class PasswordRequired extends PasswordException
 {
+    public function __construct(string $message = 'A password is required to hash it, but the user has no plain password.', ?\Throwable $previous = null)
+    {
+        parent::__construct($message, 0, $previous);
+    }
 }

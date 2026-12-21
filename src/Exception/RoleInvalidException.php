@@ -22,7 +22,7 @@ final class RoleInvalidException extends RolesException
         private readonly string $role,
         private readonly array $errors,
     ) {
-        parent::__construct();
+        parent::__construct(sprintf('The role "%s" is not valid.', $this->role));
     }
 
     public function getRole(): string

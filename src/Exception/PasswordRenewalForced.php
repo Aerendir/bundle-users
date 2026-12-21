@@ -23,7 +23,7 @@ final class PasswordRenewalForced extends AccountStatusException
 {
     public function __construct(UserInterface $user)
     {
-        parent::__construct();
+        parent::__construct('The renewal of the password of the user was forced, and its grace period is over.');
         $this->setUser($user);
     }
 }

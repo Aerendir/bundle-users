@@ -31,7 +31,7 @@ class TokenEncoder
     public function decode(string $token): PasswordResetTokenPublic
     {
         if (PasswordResetTokenPublic::SELECTOR_LENGTH + PasswordResetTokenPublic::VERIFIER_LENGTH !== \strlen($token)) {
-            throw new PasswordResetTokenInvalid();
+            throw new PasswordResetTokenInvalid('The token of the password reset is malformed: its length is wrong.');
         }
 
         $selector = substr($token, 0, PasswordResetTokenPublic::SELECTOR_LENGTH);

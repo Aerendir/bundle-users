@@ -161,7 +161,7 @@ final class PasswordManager
         $token = $this->passwordResetTokenRepository->findBySelector($selector);
 
         if ( ! $token instanceof PasswordResetTokenInterface) {
-            throw new PasswordResetTokenInvalid();
+            throw new PasswordResetTokenInvalid('No password reset token is stored with this selector.');
         }
 
         return $token;

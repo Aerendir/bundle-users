@@ -15,4 +15,8 @@ namespace SerendipityHQ\Bundle\UsersBundle\Exception;
 
 final class PasswordResetTokenExpired extends PasswordResetTokenException
 {
+    public function __construct(string $message = 'The token of the password reset is expired.', ?\Throwable $previous = null)
+    {
+        parent::__construct($message, 0, $previous);
+    }
 }
