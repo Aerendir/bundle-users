@@ -247,7 +247,6 @@
     <PossiblyUnusedMethod>
       <code><![CDATA[setExpiresAt]]></code>
       <code><![CDATA[setHashedToken]]></code>
-      <code><![CDATA[setRequestedAt]]></code>
       <code><![CDATA[setSelector]]></code>
     </PossiblyUnusedMethod>
   </file>

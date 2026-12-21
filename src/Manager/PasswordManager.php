@@ -220,7 +220,8 @@ final class PasswordManager
         }
 
         $now  = new Carbon();
-        $diff = $now->diffInSeconds($lastToken->getRequestedAt());
+        // Absolute: Carbon 3 returns a negative difference for a date in the past, Carbon 2 a positive one.
+        $diff = $now->diffInSeconds($lastToken->getRequestedAt(), true);
 
         if ($this->passResetThrottlingMinTimeBetweenTokens > $diff) {
             // Do not specify how much time the user has to wait before
