@@ -166,9 +166,6 @@
     </PropertyNotSetInConstructor>
   </file>
   <file src="src/Manager/PasswordManager.php">
-    <MixedArgument>
-      <code><![CDATA[$plainPassword]]></code>
-    </MixedArgument>
     <UnnecessaryVarAnnotation>
       <code><![CDATA[PasswordResetTokenInterface]]></code>
     </UnnecessaryVarAnnotation>
