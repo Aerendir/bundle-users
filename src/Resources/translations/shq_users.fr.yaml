@@ -13,3 +13,11 @@ password_renewal:
         renewal_forced: 'Votre mot de passe doit être renouvelé : renouvelez-le.'
     deadline: 'Vous pouvez encore vous connecter jusqu''au %deadline%.'
     url: 'Renouvelez-le ici : %url%'
+password_reset:
+    subject: 'Réinitialisez votre mot de passe'
+    body: |
+        Choisissez un nouveau mot de passe en ouvrant ce lien :
+
+        %url%
+
+        Le lien fonctionne jusqu'au %expires_at%. Si vous n'avez pas demandé à réinitialiser votre mot de passe, ignorez cet e-mail : votre mot de passe ne change pas.

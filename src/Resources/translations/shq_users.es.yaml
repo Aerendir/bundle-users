@@ -13,3 +13,11 @@ password_renewal:
         renewal_forced: 'Tu contraseña debe renovarse: renuévala.'
     deadline: 'Todavía puedes acceder hasta el %deadline%.'
     url: 'Renuévala aquí: %url%'
+password_reset:
+    subject: 'Restablece tu contraseña'
+    body: |
+        Establece una nueva contraseña abriendo este enlace:
+
+        %url%
+
+        El enlace funciona hasta el %expires_at%. Si no pediste restablecer tu contraseña, ignora este correo: tu contraseña no cambia.

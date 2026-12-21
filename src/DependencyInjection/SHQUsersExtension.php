@@ -17,6 +17,7 @@ use Doctrine\ORM\Events;
 use SerendipityHQ\Bundle\UsersBundle\Doctrine\UserEncodePasswordListener;
 use SerendipityHQ\Bundle\UsersBundle\Email\EmailConfirmationEmailFactory;
 use SerendipityHQ\Bundle\UsersBundle\Email\PasswordRenewalEmailFactory;
+use SerendipityHQ\Bundle\UsersBundle\Email\PasswordResetEmailFactory;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordHelper;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Manager\EmailConfirmationManager;
@@ -116,12 +117,14 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $emailConfirmationTextTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE];
         $emailConfirmationHtmlTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE];
 
-        /** @var array{max_age: string|null, force_renewal_on_magic_link_login: bool, renewal_text_template: string|null, renewal_html_template: string|null, reset_request: array{token_lifetime: int}} $passwordConfig */
+        /** @var array{max_age: string|null, force_renewal_on_magic_link_login: bool, renewal_text_template: string|null, renewal_html_template: string|null, reset_text_template: string|null, reset_html_template: string|null, reset_request: array{token_lifetime: int}} $passwordConfig */
         $passwordConfig               = $config[Configuration::BUNDLE_CONFIG_PASS];
         $passwordMaxAge               = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_MAX_AGE];
         $forceRenewalOnMagicLinkLogin = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_FORCE_RENEWAL_ON_MAGIC_LINK_LOGIN];
         $passwordRenewalTextTemplate  = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE];
         $passwordRenewalHtmlTemplate  = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE];
+        $passwordResetTextTemplate    = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RESET_TEXT_TEMPLATE];
+        $passwordResetHtmlTemplate    = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RESET_HTML_TEMPLATE];
         $passResetTokenLifetime       = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RESET][Configuration::BUNDLE_CONFIG_PASS_RESET_TOKEN_LIFETIME];
 
         $passwordRenewalStatusCheckerDefinition = $containerBuilder->getDefinition(UserPasswordRenewalStatusChecker::class);
@@ -136,6 +139,9 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
 
             $passwordRenewalEmailFactoryDefinition = new Definition(PasswordRenewalEmailFactory::class, [$translatorReference, $passwordRenewalTextTemplate, $passwordRenewalHtmlTemplate]);
             $containerBuilder->setDefinition(PasswordRenewalEmailFactory::class, $passwordRenewalEmailFactoryDefinition)->setPublic(true);
+
+            $passwordResetEmailFactoryDefinition = new Definition(PasswordResetEmailFactory::class, [$translatorReference, $passwordResetTextTemplate, $passwordResetHtmlTemplate]);
+            $containerBuilder->setDefinition(PasswordResetEmailFactory::class, $passwordResetEmailFactoryDefinition)->setPublic(true);
         }
 
         $emailConfirmationTokenEncoderDefinition = new Definition(TokenEncoder::class, [$emailConfirmationTokenClass]);

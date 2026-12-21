@@ -205,15 +205,17 @@ The link the listener sends then points at a page of the frontend, which posts t
 
 ## 3. Sending the link
 
-`handleResetRequest()` dispatches `PasswordResetTokenCreatedEvent` with the user and the public token, the only place where the token is in clear. A listener sends it:
+`handleResetRequest()` and `requestReset()` dispatch `PasswordResetTokenCreatedEvent` with the user, the public token and when it expires: the only place where the token is in clear. A listener sends it.
+
+The bundle never sends emails, but `PasswordResetEmailFactory::create($email, $url, $expiresAt, $locale)` can write it: a Symfony `TemplatedEmail` addressed to `$email`, with the link and until when it works, in the locale asked, with no sender. The app adds the sender and sends it, or ignores the factory and writes its own. The bundle registers it only when `symfony/twig-bridge` and `symfony/mime` are installed.
 
 ```php
 // src/EventListener/SendPasswordResetLink.php
 namespace App\EventListener;
 
+use SerendipityHQ\Bundle\UsersBundle\Email\PasswordResetEmailFactory;
 use SerendipityHQ\Bundle\UsersBundle\Event\PasswordResetTokenCreatedEvent;
 use SerendipityHQ\Bundle\UsersBundle\Routes;
-use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -222,6 +224,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 final class SendPasswordResetLink
 {
     public function __construct(
+        private readonly PasswordResetEmailFactory $emailFactory,
         private readonly MailerInterface $mailer,
         private readonly UrlGeneratorInterface $urlGenerator,
     ) {
@@ -229,16 +232,15 @@ final class SendPasswordResetLink
 
     public function __invoke(PasswordResetTokenCreatedEvent $event): void
     {
-        $url = $this->urlGenerator->generate(Routes::PASSWORD_RESET_RESET, ['token' => $event->getPublicToken()], UrlGeneratorInterface::ABSOLUTE_URL);
+        $url   = $this->urlGenerator->generate(Routes::PASSWORD_RESET_RESET, ['token' => $event->getPublicToken()], UrlGeneratorInterface::ABSOLUTE_URL);
+        $email = $this->emailFactory->create($event->getUser()->getEmail(), $url, $event->getExpiresAt());
 
-        $this->mailer->send((new TemplatedEmail())
-            ->to($event->getUser()->getEmail())
-            ->subject('Reset your password')
-            ->htmlTemplate('password_reset/email.html.twig')
-            ->context(['url' => $url, 'expiresAt' => $event->getExpiresAt()]));
+        $this->mailer->send($email->from('noreply@acme.example'));
     }
 }
 ```
+
+The text part and the HTML part come from Twig templates the configuration can replace, each optional: `shq_users.password.reset_text_template` (the bundle's plain text one by default) and `shq_users.password.reset_html_template` (none by default). A template receives `url`, `expires_at` and `locale`. The texts are translated in six languages, in the domain `shq_users`, under `password_reset`.
 
 When the token cannot be created, `PasswordResetTokenCreationFailedEvent` carries the exception instead, and `handleResetRequest()` returns `false`.
 

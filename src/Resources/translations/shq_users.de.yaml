@@ -13,3 +13,11 @@ password_renewal:
         renewal_forced: 'Dein Passwort muss erneuert werden: erneuere es.'
     deadline: 'Du kannst dich noch bis %deadline% anmelden.'
     url: 'Erneuere es hier: %url%'
+password_reset:
+    subject: 'Setze dein Passwort zurück'
+    body: |
+        Lege ein neues Passwort fest, indem du diesen Link öffnest:
+
+        %url%
+
+        Der Link funktioniert bis %expires_at%. Wenn du nicht darum gebeten hast, dein Passwort zurückzusetzen, ignoriere diese E-Mail: Dein Passwort ändert sich nicht.

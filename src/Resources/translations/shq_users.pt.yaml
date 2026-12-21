@@ -13,3 +13,11 @@ password_renewal:
         renewal_forced: 'A sua palavra-passe tem de ser renovada: renove-a.'
     deadline: 'Ainda pode iniciar sessão até %deadline%.'
     url: 'Renove-a aqui: %url%'
+password_reset:
+    subject: 'Redefina a sua palavra-passe'
+    body: |
+        Defina uma nova palavra-passe abrindo esta ligação:
+
+        %url%
+
+        A ligação funciona até %expires_at%. Se não pediu para redefinir a palavra-passe, ignore este email: a sua palavra-passe não muda.
