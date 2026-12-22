@@ -213,7 +213,7 @@ By default a reset signs nobody in: the user signs in with the new password, whi
 shq_users:
     password:
         reset_request:
-            sign_in:
+            then_sign_in:
                 firewall: api_login
                 # Only when the firewall has more than one authenticator.
                 authenticator: json_login

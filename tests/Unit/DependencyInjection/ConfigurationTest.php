@@ -47,10 +47,10 @@ final class ConfigurationTest extends TestCase
                         Configuration::BUNDLE_CONFIG_PASS_RESET_LIFESPAN_AMOUNT_OF                 => 3,
                         Configuration::BUNDLE_CONFIG_PASS_RESET_LIFESPAN_UNIT                      => 'week',
                     ],
-                    Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN => [
-                        'enabled'                                                     => false,
-                        Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_FIREWALL      => null,
-                        Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_AUTHENTICATOR => null,
+                    Configuration::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN => [
+                        'enabled'                                                          => false,
+                        Configuration::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_FIREWALL      => null,
+                        Configuration::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_AUTHENTICATOR => null,
                     ],
                 ],
             ],
@@ -85,9 +85,9 @@ final class ConfigurationTest extends TestCase
                             Configuration::BUNDLE_CONFIG_PASS_RESET_LIFESPAN_AMOUNT_OF => 1,
                             Configuration::BUNDLE_CONFIG_PASS_RESET_LIFESPAN_UNIT      => 'day',
                         ],
-                        Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN => [
-                            Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_FIREWALL      => 'api_login',
-                            Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_AUTHENTICATOR => 'json_login',
+                        Configuration::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN => [
+                            Configuration::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_FIREWALL      => 'api_login',
+                            Configuration::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_AUTHENTICATOR => 'json_login',
                         ],
                     ],
                 ],
@@ -115,10 +115,10 @@ final class ConfigurationTest extends TestCase
                         Configuration::BUNDLE_CONFIG_PASS_RESET_LIFESPAN_AMOUNT_OF                 => 1,
                         Configuration::BUNDLE_CONFIG_PASS_RESET_LIFESPAN_UNIT                      => 'day',
                     ],
-                    Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN => [
-                        Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_FIREWALL      => 'api_login',
-                        Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_AUTHENTICATOR => 'json_login',
-                        'enabled'                                                     => true,
+                    Configuration::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN => [
+                        Configuration::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_FIREWALL      => 'api_login',
+                        Configuration::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_AUTHENTICATOR => 'json_login',
+                        'enabled'                                                          => true,
                     ],
                 ],
                 Configuration::BUNDLE_CONFIG_PASS_MAX_AGE                           => null,
@@ -154,7 +154,7 @@ final class ConfigurationTest extends TestCase
             Configuration::BUNDLE_CONFIG_NAME => [
                 Configuration::BUNDLE_CONFIG_PASS => [
                     Configuration::BUNDLE_CONFIG_PASS_RESET => [
-                        Configuration::BUNDLE_CONFIG_PASS_RESET_SIGN_IN => ['enabled' => true],
+                        Configuration::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN => ['enabled' => true],
                     ],
                 ],
                 Configuration::SECURITY_PROVIDERS => ['main' => [Configuration::SECURITY_PROVIDERS_ENTITY_CLASS => 'App\Entity\User', Configuration::SECURITY_PROVIDERS_ENTITY_PROPERTY => 'email']],
