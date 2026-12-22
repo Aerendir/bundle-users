@@ -29,7 +29,7 @@ trait HasPasswordRenewalTrait
     private ?\DateTimeImmutable $passwordChangedAt = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
-    private ?\DateTimeImmutable $passwordRenewalDeadline = null;
+    private ?\DateTimeImmutable $passwordExpiresAt = null;
 
     public function getPasswordRenewalState(): string
     {
@@ -51,14 +51,14 @@ trait HasPasswordRenewalTrait
         $this->passwordChangedAt = $passwordChangedAt;
     }
 
-    public function getPasswordRenewalDeadline(): ?\DateTimeImmutable
+    public function getPasswordExpiresAt(): ?\DateTimeImmutable
     {
-        return $this->passwordRenewalDeadline;
+        return $this->passwordExpiresAt;
     }
 
-    public function setPasswordRenewalDeadline(?\DateTimeImmutable $passwordRenewalDeadline): void
+    public function setPasswordExpiresAt(?\DateTimeImmutable $passwordExpiresAt): void
     {
-        $this->passwordRenewalDeadline = $passwordRenewalDeadline;
+        $this->passwordExpiresAt = $passwordExpiresAt;
     }
 
     public function isPasswordRenewalRequired(): bool

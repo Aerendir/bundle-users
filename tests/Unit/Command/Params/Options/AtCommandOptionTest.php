@@ -15,7 +15,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Unit\Command\Params\Options;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\GraceCommandOption;
+use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\AtCommandOption;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Exception\InvalidOptionException;
 use Symfony\Component\Console\Input\InputInterface;
@@ -23,14 +23,22 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 
-final class GraceCommandOptionTest extends TestCase
+final class AtCommandOptionTest extends TestCase
 {
-    public function testReturnsTheGrace(): void
+    public function testReturnsTheExpiry(): void
     {
         $commandTester = new CommandTester($this->createCommand());
-        $commandTester->execute(['--' . GraceCommandOption::NAME => '+7 days']);
+        $commandTester->execute(['--' . AtCommandOption::NAME => '+7 days']);
 
-        $this->assertSame('grace: +7 days', trim($commandTester->getDisplay()));
+        $this->assertSame('at: +7 days', trim($commandTester->getDisplay()));
+    }
+
+    public function testTakesADate(): void
+    {
+        $commandTester = new CommandTester($this->createCommand());
+        $commandTester->execute(['--' . AtCommandOption::NAME => '2099-01-31']);
+
+        $this->assertSame('at: 2099-01-31', trim($commandTester->getDisplay()));
     }
 
     public function testReturnsNullWithoutTheOption(): void
@@ -38,13 +46,13 @@ final class GraceCommandOptionTest extends TestCase
         $commandTester = new CommandTester($this->createCommand());
         $commandTester->execute([]);
 
-        $this->assertSame('grace: none', trim($commandTester->getDisplay()));
+        $this->assertSame('at: none', trim($commandTester->getDisplay()));
     }
 
     /**
      * @return iterable<string, array{0: string}>
      */
-    public static function provideInvalidGrace(): iterable
+    public static function provideInvalidExpiry(): iterable
     {
         yield 'not a date' => ['soon'];
         yield 'in the past' => ['-7 days'];
@@ -52,37 +60,37 @@ final class GraceCommandOptionTest extends TestCase
     }
 
     /**
-     * @dataProvider provideInvalidGrace
+     * @dataProvider provideInvalidExpiry
      */
-    #[DataProvider('provideInvalidGrace')]
-    public function testRefusesAnInvalidGrace(string $grace): void
+    #[DataProvider('provideInvalidExpiry')]
+    public function testRefusesAnInvalidExpiry(string $at): void
     {
         $commandTester = new CommandTester($this->createCommand());
 
         $this->expectException(InvalidOptionException::class);
-        $commandTester->execute(['--' . GraceCommandOption::NAME => $grace]);
+        $commandTester->execute(['--' . AtCommandOption::NAME => $at]);
     }
 
     private function createCommand(): Command
     {
-        return new class(new GraceCommandOption()) extends Command {
+        return new class(new AtCommandOption()) extends Command {
             public function __construct(
-                private readonly GraceCommandOption $graceCommandOption,
+                private readonly AtCommandOption $atCommandOption,
             ) {
-                parent::__construct('test:grace');
+                parent::__construct('test:at');
             }
 
             #[\Override]
             protected function configure(): void
             {
-                $this->addOption(GraceCommandOption::NAME, GraceCommandOption::SHORTCUT, InputOption::VALUE_REQUIRED);
+                $this->addOption(AtCommandOption::NAME, AtCommandOption::SHORTCUT, InputOption::VALUE_REQUIRED);
             }
 
             #[\Override]
             protected function execute(InputInterface $input, OutputInterface $output): int
             {
-                $grace = $this->graceCommandOption->getValueOrNull($input);
-                $output->writeln('grace: ' . ($grace ?? 'none'));
+                $at = $this->atCommandOption->getValueOrNull($input);
+                $output->writeln('at: ' . ($at ?? 'none'));
 
                 return self::SUCCESS;
             }

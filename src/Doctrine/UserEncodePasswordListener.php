@@ -15,6 +15,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Doctrine;
 
 use SerendipityHQ\Bundle\UsersBundle\Exception\UserClassMustImplementHasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
+use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordRenewalManager;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -30,6 +31,7 @@ final class UserEncodePasswordListener
 {
     public function __construct(
         private readonly PasswordManager $passwordManager,
+        private readonly ?PasswordRenewalManager $passwordRenewalManager = null,
     ) {}
 
     public function preFlush(UserInterface $user): void
@@ -48,8 +50,8 @@ final class UserEncodePasswordListener
 
         $user->setPassword($encodedPassword);
 
-        if ($user instanceof HasPasswordRenewalInterface) {
-            $user->setPasswordChangedAt(new \DateTimeImmutable());
+        if ($user instanceof HasPasswordRenewalInterface && null !== $this->passwordRenewalManager) {
+            $this->passwordRenewalManager->markChanged($user);
         }
     }
 }

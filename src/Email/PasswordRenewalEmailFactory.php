@@ -47,7 +47,7 @@ final class PasswordRenewalEmailFactory
         }
 
         $subject  = null === $this->translator ? 'password_renewal.subject' : $this->translator->trans('password_renewal.subject', [], self::TRANSLATION_DOMAIN, $locale);
-        $deadline = $user->getPasswordRenewalDeadline();
+        $deadline = $user->getPasswordExpiresAt();
 
         $message = (new TemplatedEmail())
             ->to($email)

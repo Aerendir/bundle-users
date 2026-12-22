@@ -31,6 +31,7 @@ final class ConfigurationTest extends TestCase
         $expected = [
             Configuration::BUNDLE_CONFIG_PASS => [
                 Configuration::BUNDLE_CONFIG_PASS_MAX_AGE                           => null,
+                Configuration::BUNDLE_CONFIG_PASS_WARNING_PERIOD                    => null,
                 Configuration::BUNDLE_CONFIG_PASS_FORCE_RENEWAL_ON_MAGIC_LINK_LOGIN => true,
                 Configuration::BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE             => '@SHQUsers/email/password_renewal.txt.twig',
                 Configuration::BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE             => null,
@@ -122,6 +123,7 @@ final class ConfigurationTest extends TestCase
                     ],
                 ],
                 Configuration::BUNDLE_CONFIG_PASS_MAX_AGE                           => null,
+                Configuration::BUNDLE_CONFIG_PASS_WARNING_PERIOD                    => null,
                 Configuration::BUNDLE_CONFIG_PASS_FORCE_RENEWAL_ON_MAGIC_LINK_LOGIN => true,
                 Configuration::BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE             => '@SHQUsers/email/password_renewal.txt.twig',
                 Configuration::BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE             => null,

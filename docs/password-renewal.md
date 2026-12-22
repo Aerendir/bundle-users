@@ -1,13 +1,13 @@
 # Password renewal
 
-A password has to be renewed when it is too old, or when the app forces every user to renew it, for example after a data breach. A grace period can leave the user free to log in for a while; afterwards the login is refused until the password is renewed. Renewing is a dedicated flow: the user gives the current password and the new one.
+A password has to be renewed when it gets too old, or when the app forces every user to renew it, for example after a data breach. Either way the password **expires on a date**: from that date on the login is refused until the password is renewed. What an app chooses is how long before that date it starts warning the user: the **warning period**. Renewing is a dedicated flow: the user gives the current password and the new one.
 
-The state is the state machine `shq_users_password_renewal`, which the bundle adds to the framework's configuration by itself.
+The date is the user's `passwordExpiresAt`. The state machine `shq_users_password_renewal`, which the bundle adds to the framework's configuration by itself, records why the password is to renew.
 
 | Place | Meaning |
 |---|---|
-| `valid` | The password is valid. A new user starts here. |
-| `expired` | The password is older than `shq_users.password.max_age`. |
+| `valid` | The password is valid until its expiry, if it has one. A new user starts here. |
+| `expired` | The password reached its expiry: `shq:user:password:expire` records it. |
 | `renewal_forced` | The app asked every user to renew the password. |
 
 | Transition | From | To |
@@ -20,26 +20,34 @@ The names are constants of `SerendipityHQ\Bundle\UsersBundle\Workflow\PasswordRe
 
 ## The user
 
-The user implements `HasPasswordRenewalInterface` and uses `HasPasswordRenewalTrait`, which maps three columns: the state (`passwordRenewalState`), when the password was set or last changed (`passwordChangedAt`), and until when a user whose password is to renew can still log in (`passwordRenewalDeadline`). See [The user entity](user-entity.md).
+The user implements `HasPasswordRenewalInterface` and uses `HasPasswordRenewalTrait`, which maps three columns: the state (`passwordRenewalState`), when the password was set or last changed (`passwordChangedAt`), and when it expires (`passwordExpiresAt`). See [The user entity](user-entity.md).
 
-The bundle's [hashing listener](password.md#hashing) records `passwordChangedAt` every time it hashes a new password.
+The bundle's [hashing listener](password.md#hashing) records both dates every time it hashes a new password: `passwordChangedAt` is now, `passwordExpiresAt` is now plus `max_age`, or none without it.
 
-## Expiring the old passwords
-
-Passwords do not expire by themselves: `shq:user:password:expire` finds the valid ones older than `max_age` and expires them. Run it from a cron, for example once a day:
+## When a password expires
 
 ```yaml
 # config/packages/shq_users.yaml
 shq_users:
     password:
         max_age: '90 days'
+        warning_period: '14 days'
 ```
 
+- A password expires `max_age` after it was set. Without `max_age` it never expires.
+- Within the `warning_period` before its expiry, the user still logs in and is warned (see [The login](#the-login)). Without `warning_period` the user is not warned before the login is refused.
+
+The expiry is written on the user when the password changes, so a new `max_age` applies from the next change of each password. To apply it at once, recompute the expiries:
+
 ```
-0 3 * * * cd /srv/app && bin/console shq:user:password:expire --grace="+7 days" --notify
+bin/console shq:user:password:expire --recompute
 ```
 
-Without `max_age` the command throws `PasswordMaxAgeNotConfigured`.
+The login is refused from the expiry on whether or not anything runs. `shq:user:password:expire`, run from a cron, also records it on the user, moving the passwords whose expiry came to `expired`, and with `--notify` asks the app to tell them:
+
+```
+0 3 * * * cd /srv/app && bin/console shq:user:password:expire --notify
+```
 
 ## Forcing the renewal for everybody
 
@@ -49,28 +57,32 @@ $ bin/console shq:user:password:force-renew --notify
  [OK] 1250 users have to renew their password.
 ```
 
-Without `--grace` there is no grace period: from now on nobody logs in until the password is renewed. See [Commands](commands.md) for every option.
+Without `--at` the passwords expire now: from now on nobody logs in until the password is renewed. With `--at` (`--at="+7 days"`, `--at=2027-01-31`) they expire on that date, and until then every user is warned at login, whatever the `warning_period`. See [Commands](commands.md) for every option.
 
 ## From code
 
-`PasswordRenewalManager` does the same work and never flushes.
+`PasswordRenewalManager` does the same work and never flushes; `PasswordExpiryPolicy` answers the questions about dates and changes nothing.
 
 | Method | What it does |
 |---|---|
-| `isOutdated($user)` | Whether the password is older than `max_age`. |
-| `findOutdated()` | The users whose password is valid but older than `max_age`. |
-| `findForceable()` | The users whose renewal is not forced yet. |
-| `canExpire($user)`, `expire($user, $grace)` | Expires the password; `$grace` is a relative date format (`+7 days`), null for none. |
-| `canForceRenewal($user)`, `forceRenewal($user, $grace)` | Forces the renewal, with the same grace. |
+| `PasswordRenewalManager::findOutdated()` | The users whose password is still `valid` although its expiry came. |
+| `findForceable()`, `findValid()` | The users whose renewal is not forced yet; the valid ones. |
+| `canExpire($user)`, `expire($user)`, `expireOutdated()` | Records that the password expired; for every password whose expiry came. |
+| `canForceRenewal($user)`, `forceRenewal($user, $at)`, `forceRenewalOfAll($at)` | Forces the renewal, the password expiring at `$at` (a date or a relative date format), now when null. |
+| `recomputeExpiry($user)`, `recomputeExpiries()` | Sets the expiry of a valid password from the current `max_age`. |
+| `markChanged($user)` | Records that the password changed now and sets its expiry: the hashing listener calls it. |
+| `requestRenewal($users, $locale, $url)` | Dispatches `PasswordRenewalRequestedEvent` for each user. |
 | `canRenew($user)`, `renew($user, $current, $new)` | The dedicated renewal flow, below. |
 | `markRenewed($user)` | Makes the password valid again whatever the flow that set the new one. |
+| `PasswordExpiryPolicy::expiresAt($changedAt)` | When a password set then expires. |
+| `isExpired($user, $now)`, `isInWarningPeriod($user, $now)` | Whether the login is refused; whether the user is to be warned. |
 
 ## The login
 
-`UserPasswordRenewalStatusChecker` decides what happens at login to a user whose password is to renew:
+`UserPasswordRenewalStatusChecker` decides what happens at login to a user whose password is about to expire or expired:
 
-- during the grace period, the user logs in, and the checker dispatches `PasswordRenewalPendingEvent`, with the reason (`expired` or `renewal_forced`) and the deadline, so the app can tell the user;
-- after it, or without one, the login is refused with `PasswordExpired` or `PasswordRenewalForced`, so the app knows which one and can lead the user to the renewal page.
+- within the warning period, or before the date of a forced renewal, the user logs in, and the checker dispatches `PasswordRenewalPendingEvent`, with the reason (`expired` for a password getting too old, `renewal_forced`) and the date it expires, so the app can tell the user;
+- from the expiry on, the login is refused with `PasswordExpired` or `PasswordRenewalForced`, so the app knows which one and can lead the user to the renewal.
 
 The bundle puts it on no firewall: set it as the other checkers, see [Activation](activation.md#refusing-the-login-of-a-deactivated-user).
 
@@ -78,7 +90,7 @@ The bundle puts it on no firewall: set it as the other checkers, see [Activation
 use SerendipityHQ\Bundle\UsersBundle\Event\PasswordRenewalPendingEvent;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
-// Keeps the reason and the deadline for the response of the login, for the frontend to show a banner.
+// Keeps the reason and the expiry for the response of the login, for the frontend to show a banner.
 #[AsEventListener]
 final class TellThePasswordIsToRenew
 {
@@ -89,8 +101,8 @@ final class TellThePasswordIsToRenew
     public function __invoke(PasswordRenewalPendingEvent $event): void
     {
         $this->requestStack->getCurrentRequest()?->attributes->set('password_renewal', [
-            'reason'   => $event->getReason(),
-            'deadline' => $event->getDeadline()?->format(\DATE_ATOM),
+            'reason'     => $event->getReason(),
+            'expires_at' => $event->getExpiresAt()?->format(\DATE_ATOM),
         ]);
     }
 }
@@ -128,7 +140,7 @@ A password set through the [password reset](password-reset.md) makes the passwor
 
 The bundle never sends emails: every app sends them its own way. With `--notify` the commands dispatch `PasswordRenewalRequestedEvent` for each user, with the locale and the URL of the options, and the app writes to the address it chooses — a user can have more than one.
 
-`PasswordRenewalEmailFactory::create($user, $email, $locale, $url)` can write the email for it: a Symfony `TemplatedEmail` addressed to `$email`, that says why the password is to renew, until when the user can still log in and where to renew it, in the locale asked, with no sender. The app adds the sender and sends it, or ignores the factory. The bundle registers it only when `symfony/twig-bridge` and `symfony/mime` are installed.
+`PasswordRenewalEmailFactory::create($user, $email, $locale, $url)` can write the email for it: a Symfony `TemplatedEmail` addressed to `$email`, that says why the password is to renew, when it expires and where to renew it, in the locale asked, with no sender. The app adds the sender and sends it, or ignores the factory. The bundle registers it only when `symfony/twig-bridge` and `symfony/mime` are installed.
 
 ```php
 use SerendipityHQ\Bundle\UsersBundle\Email\PasswordRenewalEmailFactory;
@@ -153,4 +165,4 @@ final class SendPasswordRenewalEmail
 }
 ```
 
-The text part and the HTML part come from Twig templates the configuration can replace, each optional: `shq_users.password.renewal_text_template` (the bundle's plain text one by default) and `shq_users.password.renewal_html_template` (none by default). A template receives `reason`, `deadline`, `url` and `locale`. The texts are translated in six languages, in the domain `shq_users`, under `password_renewal`.
+The text part and the HTML part come from Twig templates the configuration can replace, each optional: `shq_users.password.renewal_text_template` (the bundle's plain text one by default) and `shq_users.password.renewal_html_template` (none by default). A template receives `reason`, `deadline` (when the password expires), `url` and `locale`. The texts are translated in six languages, in the domain `shq_users`, under `password_renewal`.

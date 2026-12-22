@@ -25,63 +25,96 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class PasswordRenewalManagerTest extends KernelTestCase
 {
-    public function testChangingThePasswordRecordsWhen(): void
+    public function testChangingThePasswordRecordsWhenAndSetsTheExpiry(): void
     {
         self::bootKernel();
         $user = UserFactory::createOne(['email' => 'test@example.com', 'plainPassword' => 'password123']);
 
-        $this->assertNotNull($user->getPasswordChangedAt());
+        $changedAt = $user->getPasswordChangedAt();
+        $this->assertNotNull($changedAt);
+        $this->assertEquals($changedAt->modify('+90 days'), $user->getPasswordExpiresAt());
         $this->assertFalse($user->isPasswordRenewalRequired());
     }
 
-    public function testFindsThePasswordsOlderThanTheMaxAge(): void
+    public function testFindsTheValidPasswordsWhoseExpiryCame(): void
     {
         self::bootKernel();
-        $old   = UserFactory::createOne(['email' => 'old@example.com', 'passwordChangedAt' => new \DateTimeImmutable('-91 days')]);
-        $fresh = UserFactory::createOne(['email' => 'fresh@example.com', 'passwordChangedAt' => new \DateTimeImmutable('-1 day')]);
+        $old = UserFactory::createOne(['email' => 'old@example.com', 'passwordExpiresAt' => new \DateTimeImmutable('-1 day')]);
+        UserFactory::createOne(['email' => 'fresh@example.com', 'passwordExpiresAt' => new \DateTimeImmutable('+1 day')]);
+        UserFactory::createOne(['email' => 'never@example.com']);
 
-        $manager = $this->getManager();
-        $found   = $manager->findOutdated();
+        $found = $this->getManager()->findOutdated();
 
         $this->assertCount(1, $found);
         $this->assertSame($old->getEmail(), $found[0] instanceof User ? $found[0]->getEmail() : null);
-        $this->assertTrue($manager->isOutdated($old));
-        $this->assertFalse($manager->isOutdated($fresh));
     }
 
-    public function testExpiresWithAGracePeriod(): void
+    public function testExpiringRecordsTheStateAndKeepsTheExpiry(): void
     {
         self::bootKernel();
-        $manager = $this->getManager();
-        $user    = UserFactory::createOne(['email' => 'test@example.com']);
-        $now     = new \DateTimeImmutable('2026-12-17 10:00:00');
+        $manager   = $this->getManager();
+        $expiresAt = new \DateTimeImmutable('-1 day');
+        $user      = UserFactory::createOne(['email' => 'test@example.com', 'passwordExpiresAt' => $expiresAt]);
 
         $this->assertTrue($manager->canExpire($user));
-        $manager->expire($user, '+7 days', $now);
+        $expired = $manager->expireOutdated();
 
+        $this->assertCount(1, $expired);
         $this->assertSame(PasswordRenewal::PLACE_EXPIRED, $user->getPasswordRenewalState());
-        $this->assertEquals(new \DateTimeImmutable('2026-12-24 10:00:00'), $user->getPasswordRenewalDeadline());
+        $this->assertEquals($expiresAt, $user->getPasswordExpiresAt());
         $this->assertFalse($manager->canExpire($user));
     }
 
-    public function testForcesTheRenewalWithoutGrace(): void
+    public function testForcesTheRenewalFromNowOrFromTheDateGiven(): void
     {
         self::bootKernel();
         $manager = $this->getManager();
-        $user    = UserFactory::createOne(['email' => 'test@example.com']);
         $now     = new \DateTimeImmutable('2026-12-17 10:00:00');
+        $user    = UserFactory::createOne(['email' => 'test@example.com']);
+        $later   = UserFactory::createOne(['email' => 'later@example.com']);
 
-        $manager->expire($user, null, $now);
         $this->assertTrue($manager->canForceRenewal($user));
         $manager->forceRenewal($user, null, $now);
+        $manager->forceRenewal($later, '+7 days', $now);
 
         $this->assertSame(PasswordRenewal::PLACE_RENEWAL_FORCED, $user->getPasswordRenewalState());
-        $this->assertEquals($now, $user->getPasswordRenewalDeadline());
+        $this->assertEquals($now, $user->getPasswordExpiresAt());
+        $this->assertEquals(new \DateTimeImmutable('2026-12-24 10:00:00'), $later->getPasswordExpiresAt());
 
         $entityManager = self::getContainer()->get('doctrine.orm.default_entity_manager');
         $this->assertInstanceOf(EntityManagerInterface::class, $entityManager);
         $entityManager->flush();
         $this->assertCount(0, $manager->findForceable());
+    }
+
+    public function testForcesTheRenewalOfEveryUserNotForcedYet(): void
+    {
+        self::bootKernel();
+        $manager = $this->getManager();
+        UserFactory::createOne(['email' => 'one@example.com']);
+        UserFactory::createOne(['email' => 'two@example.com', 'passwordRenewalState' => PasswordRenewal::PLACE_RENEWAL_FORCED]);
+
+        $forced = $manager->forceRenewalOfAll();
+
+        $this->assertCount(1, $forced);
+    }
+
+    public function testRecomputesTheExpiryOfTheValidPasswordsFromTheMaxAge(): void
+    {
+        self::bootKernel();
+        $manager   = $this->getManager();
+        $changedAt = new \DateTimeImmutable('2026-12-01 10:00:00');
+        $valid     = UserFactory::createOne(['email' => 'valid@example.com', 'passwordChangedAt' => $changedAt, 'passwordExpiresAt' => new \DateTimeImmutable('2026-12-08 10:00:00')]);
+        $forcedAt  = new \DateTimeImmutable('2026-12-20 10:00:00');
+        $forced    = UserFactory::createOne(['email' => 'forced@example.com', 'passwordChangedAt' => $changedAt, 'passwordRenewalState' => PasswordRenewal::PLACE_RENEWAL_FORCED, 'passwordExpiresAt' => $forcedAt]);
+        $neverSet  = UserFactory::createOne(['email' => 'never@example.com']);
+
+        $recomputed = $manager->recomputeExpiries();
+
+        $this->assertCount(2, $recomputed);
+        $this->assertEquals($changedAt->modify('+90 days'), $valid->getPasswordExpiresAt());
+        $this->assertEquals($forcedAt, $forced->getPasswordExpiresAt());
+        $this->assertNull($neverSet->getPasswordExpiresAt());
     }
 
     public function testRenewsWithTheCurrentPassword(): void
@@ -95,8 +128,24 @@ final class PasswordRenewalManagerTest extends KernelTestCase
         $manager->renew($user, 'password123', 'new-password-456');
 
         $this->assertSame(PasswordRenewal::PLACE_VALID, $user->getPasswordRenewalState());
-        $this->assertNull($user->getPasswordRenewalDeadline());
         $this->assertSame('new-password-456', $user->getPlainPassword());
+    }
+
+    public function testTheNewPasswordOfARenewalExpiresFromTheMaxAge(): void
+    {
+        self::bootKernel();
+        $manager = $this->getManager();
+        $user    = UserFactory::createOne(['email' => 'test@example.com', 'plainPassword' => 'password123']);
+        $manager->forceRenewal($user);
+        $manager->renew($user, 'password123', 'new-password-456');
+
+        $entityManager = self::getContainer()->get('doctrine.orm.default_entity_manager');
+        $this->assertInstanceOf(EntityManagerInterface::class, $entityManager);
+        $entityManager->flush();
+
+        $changedAt = $user->getPasswordChangedAt();
+        $this->assertNotNull($changedAt);
+        $this->assertEquals($changedAt->modify('+90 days'), $user->getPasswordExpiresAt());
     }
 
     public function testANewPasswordFromAnyFlowMakesItValidAgain(): void
@@ -104,12 +153,10 @@ final class PasswordRenewalManagerTest extends KernelTestCase
         self::bootKernel();
         $manager = $this->getManager();
         $user    = UserFactory::createOne(['email' => 'test@example.com']);
-        $manager->expire($user, '+7 days');
+        $manager->forceRenewal($user);
 
         $manager->markRenewed($user);
-
         $this->assertSame(PasswordRenewal::PLACE_VALID, $user->getPasswordRenewalState());
-        $this->assertNull($user->getPasswordRenewalDeadline());
 
         $manager->markRenewed($user);
         $this->assertSame(PasswordRenewal::PLACE_VALID, $user->getPasswordRenewalState());
