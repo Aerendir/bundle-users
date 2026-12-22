@@ -16,8 +16,10 @@ namespace SerendipityHQ\Bundle\UsersBundle\DependencyInjection;
 use Doctrine\ORM\Events;
 use SerendipityHQ\Bundle\UsersBundle\Doctrine\UserEncodePasswordListener;
 use SerendipityHQ\Bundle\UsersBundle\Email\EmailConfirmationEmailFactory;
+use SerendipityHQ\Bundle\UsersBundle\Email\PasswordExpiryWarningEmailFactory;
 use SerendipityHQ\Bundle\UsersBundle\Email\PasswordRenewalEmailFactory;
 use SerendipityHQ\Bundle\UsersBundle\Email\PasswordResetEmailFactory;
+use SerendipityHQ\Bundle\UsersBundle\EventListener\NotificationDeliveryListener;
 use SerendipityHQ\Bundle\UsersBundle\Form\PasswordResetFormHandler;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordHelper;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
@@ -51,6 +53,8 @@ use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpKernel\DependencyInjection\Extension;
+use Symfony\Component\Mailer\Event\FailedMessageEvent;
+use Symfony\Component\Mailer\Event\SentMessageEvent;
 use Symfony\Component\Mime\Email;
 
 final class SHQUsersExtension extends Extension implements PrependExtensionInterface
@@ -121,7 +125,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $emailConfirmationTextTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE];
         $emailConfirmationHtmlTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE];
 
-        /** @var array{max_age: string|null, warning_period: string|null, force_renewal_on_magic_link_login: bool, renewal_text_template: string|null, renewal_html_template: string|null, reset_text_template: string|null, reset_html_template: string|null, reset_request: array{token_lifetime: int, then_sign_in: array{enabled: bool, firewall: string|null, authenticator: string|null}}} $passwordConfig */
+        /** @var array{max_age: string|null, warning_period: string|null, force_renewal_on_magic_link_login: bool, renewal_text_template: string|null, renewal_html_template: string|null, expiry_warning_text_template: string|null, expiry_warning_html_template: string|null, reset_text_template: string|null, reset_html_template: string|null, reset_request: array{token_lifetime: int, then_sign_in: array{enabled: bool, firewall: string|null, authenticator: string|null}}} $passwordConfig */
         $passwordConfig               = $config[Configuration::BUNDLE_CONFIG_PASS];
         $passwordMaxAge               = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_MAX_AGE];
         $passwordWarningPeriod        = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_WARNING_PERIOD];
@@ -129,6 +133,8 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $passwordRenewalTextTemplate  = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE];
         $passwordRenewalHtmlTemplate  = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE];
         $passwordResetTextTemplate    = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RESET_TEXT_TEMPLATE];
+        $expiryWarningTextTemplate    = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_EXPIRY_WARNING_TEXT_TEMPLATE];
+        $expiryWarningHtmlTemplate    = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_EXPIRY_WARNING_HTML_TEMPLATE];
         $passwordResetHtmlTemplate    = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RESET_HTML_TEMPLATE];
         $passResetTokenLifetime       = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RESET][Configuration::BUNDLE_CONFIG_PASS_RESET_TOKEN_LIFETIME];
         $passResetSignIn              = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RESET][Configuration::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN];
@@ -139,6 +145,14 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $notificationClass             = $config[Configuration::BUNDLE_CONFIG_NOTIFICATION_CLASS];
         $notificationManagerDefinition = new Definition(NotificationManager::class, [$entityManagerReference, $dispatcherReference, $notificationClass]);
         $containerBuilder->setDefinition(NotificationManager::class, $notificationManagerDefinition)->setPublic(true);
+
+        // Marks the notifications sent or failed: only when there are notifications, and a mailer to tell.
+        if (null !== $notificationClass && class_exists(SentMessageEvent::class)) {
+            $notificationDeliveryListenerDefinition = (new Definition(NotificationDeliveryListener::class, [new Reference(NotificationManager::class), $entityManagerReference]))
+                ->addTag('kernel.event_listener', ['event' => SentMessageEvent::class, 'method' => 'onSent'])
+                ->addTag('kernel.event_listener', ['event' => FailedMessageEvent::class, 'method' => 'onFailed']);
+            $containerBuilder->setDefinition(NotificationDeliveryListener::class, $notificationDeliveryListenerDefinition);
+        }
 
         $passwordExpiryPolicyDefinition = new Definition(PasswordExpiryPolicy::class, [$passwordMaxAge, $passwordWarningPeriod]);
         $containerBuilder->setDefinition(PasswordExpiryPolicy::class, $passwordExpiryPolicyDefinition)->setPublic(true);
@@ -156,6 +170,9 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
 
             $passwordRenewalEmailFactoryDefinition = new Definition(PasswordRenewalEmailFactory::class, [$translatorReference, $passwordRenewalTextTemplate, $passwordRenewalHtmlTemplate]);
             $containerBuilder->setDefinition(PasswordRenewalEmailFactory::class, $passwordRenewalEmailFactoryDefinition)->setPublic(true);
+
+            $expiryWarningEmailFactoryDefinition = new Definition(PasswordExpiryWarningEmailFactory::class, [$translatorReference, $expiryWarningTextTemplate, $expiryWarningHtmlTemplate]);
+            $containerBuilder->setDefinition(PasswordExpiryWarningEmailFactory::class, $expiryWarningEmailFactoryDefinition)->setPublic(true);
 
             $passwordResetEmailFactoryDefinition = new Definition(PasswordResetEmailFactory::class, [$translatorReference, $passwordResetTextTemplate, $passwordResetHtmlTemplate]);
             $containerBuilder->setDefinition(PasswordResetEmailFactory::class, $passwordResetEmailFactoryDefinition)->setPublic(true);
@@ -214,6 +231,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
                 $dispatcherReference,
                 new Reference(PasswordExpiryPolicy::class),
                 $secUserClass,
+                new Reference(NotificationManager::class),
             ]);
             $containerBuilder->setDefinition(PasswordRenewalManager::class, $passwordRenewalManagerDefinition)->setPublic(true);
 

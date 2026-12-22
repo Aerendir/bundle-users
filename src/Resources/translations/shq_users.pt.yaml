@@ -13,6 +13,9 @@ password_renewal:
         renewal_forced: 'A sua palavra-passe tem de ser renovada: renove-a.'
     deadline: 'Ainda pode iniciar sessão até %deadline%.'
     url: 'Renove-a aqui: %url%'
+password_expiry_warning:
+    subject: 'A sua palavra-passe está prestes a expirar'
+    body: 'A sua palavra-passe expira em %expires_at%: renove-a antes, ou deixará de poder iniciar sessão.'
 password_reset:
     subject: 'Redefina a sua palavra-passe'
     body: |

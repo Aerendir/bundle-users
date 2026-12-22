@@ -64,6 +64,12 @@ Without `notification_class` nothing is recorded, and what needs it — the comm
 
 The types and the channels are constants of `NotificationInterface`: `TYPE_PASSWORD_EXPIRY_WARNING`, `CHANNEL_EMAIL`. The reference says what a notification is about, so that the same one is not sent twice: for the warning of an expiry, the date the password expires.
 
+## Sent or failed
+
+An email that carries a notification names it in the header `X-SHQ-Users-Notification` (`NotificationInterface::EMAIL_HEADER`); `PasswordExpiryWarningEmailFactory` adds it. When `symfony/mailer` is installed and `notification_class` is set, `NotificationDeliveryListener` listens to the mailer's `SentMessageEvent` and `FailedMessageEvent` and marks the notification sent or failed: in the request that sent the email, or in the worker of the queue the app routes its emails through.
+
+## Your own data
+
 `NotificationCreatedEvent` comes before the notification is saved: the app fills there the data of its own.
 
 ```php

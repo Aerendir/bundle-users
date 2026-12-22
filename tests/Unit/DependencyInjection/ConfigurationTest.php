@@ -35,6 +35,8 @@ final class ConfigurationTest extends TestCase
                 Configuration::BUNDLE_CONFIG_PASS_FORCE_RENEWAL_ON_MAGIC_LINK_LOGIN => true,
                 Configuration::BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE             => '@SHQUsers/email/password_renewal.txt.twig',
                 Configuration::BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE             => null,
+                Configuration::BUNDLE_CONFIG_PASS_EXPIRY_WARNING_TEXT_TEMPLATE      => '@SHQUsers/email/password_expiry_warning.txt.twig',
+                Configuration::BUNDLE_CONFIG_PASS_EXPIRY_WARNING_HTML_TEMPLATE      => null,
                 Configuration::BUNDLE_CONFIG_PASS_RESET_TEXT_TEMPLATE               => '@SHQUsers/email/password_reset.txt.twig',
                 Configuration::BUNDLE_CONFIG_PASS_RESET_HTML_TEMPLATE               => null,
                 Configuration::BUNDLE_CONFIG_PASS_RESET                             => [
@@ -128,6 +130,8 @@ final class ConfigurationTest extends TestCase
                 Configuration::BUNDLE_CONFIG_PASS_FORCE_RENEWAL_ON_MAGIC_LINK_LOGIN => true,
                 Configuration::BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE             => '@SHQUsers/email/password_renewal.txt.twig',
                 Configuration::BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE             => null,
+                Configuration::BUNDLE_CONFIG_PASS_EXPIRY_WARNING_TEXT_TEMPLATE      => '@SHQUsers/email/password_expiry_warning.txt.twig',
+                Configuration::BUNDLE_CONFIG_PASS_EXPIRY_WARNING_HTML_TEMPLATE      => null,
                 Configuration::BUNDLE_CONFIG_PASS_RESET_TEXT_TEMPLATE               => '@SHQUsers/email/password_reset.txt.twig',
                 Configuration::BUNDLE_CONFIG_PASS_RESET_HTML_TEMPLATE               => null,
             ],

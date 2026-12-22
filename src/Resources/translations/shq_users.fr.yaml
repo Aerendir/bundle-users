@@ -13,6 +13,9 @@ password_renewal:
         renewal_forced: 'Votre mot de passe doit être renouvelé : renouvelez-le.'
     deadline: 'Vous pouvez encore vous connecter jusqu''au %deadline%.'
     url: 'Renouvelez-le ici : %url%'
+password_expiry_warning:
+    subject: 'Votre mot de passe va bientôt expirer'
+    body: 'Votre mot de passe expire le %expires_at% : renouvelez-le avant, sinon vous ne pourrez plus vous connecter.'
 password_reset:
     subject: 'Réinitialisez votre mot de passe'
     body: |

@@ -166,3 +166,40 @@ final class SendPasswordRenewalEmail
 ```
 
 The text part and the HTML part come from Twig templates the configuration can replace, each optional: `shq_users.password.renewal_text_template` (the bundle's plain text one by default) and `shq_users.password.renewal_html_template` (none by default). A template receives `reason`, `deadline` (when the password expires), `url` and `locale`. The texts are translated in six languages, in the domain `shq_users`, under `password_renewal`.
+
+## Warning by email before the expiry
+
+`shq:user:password:warn`, run from a cron, warns once each user whose password is about to expire: within the warning period, or before the date of a forced renewal.
+
+```
+0 4 * * * cd /srv/app && bin/console shq:user:password:warn --locale=en --url=https://acme.example/password/renew
+```
+
+It needs the log of [Notifications](notifications.md): for each user it records a notification whose reference is the date the password expires, so the same expiry is never warned twice, and a new expiry — a new password, a forced renewal — is warned again. It reads the users a batch at a time, saves each batch and clears the entity manager, so its memory does not grow with the users.
+
+The command sends no email. For each warning it dispatches `PasswordExpiryWarningEvent`, with the user, the notification, the locale and the URL, and the app sends the email through its mailer: whether it goes through a queue is the app's routing of Messenger, not the bundle's.
+
+`PasswordExpiryWarningEmailFactory::create($user, $notification, $email, $locale, $url)` writes it: when the password expires and where to renew it, with no sender, and with the notification named in the header `X-SHQ-Users-Notification`.
+
+```php
+#[AsEventListener]
+final class SendPasswordExpiryWarning
+{
+    public function __construct(
+        private readonly PasswordExpiryWarningEmailFactory $emailFactory,
+        private readonly MailerInterface $mailer,
+    ) {
+    }
+
+    public function __invoke(PasswordExpiryWarningEvent $event): void
+    {
+        $user  = $event->getUserWithPasswordRenewal();
+        $email = $this->emailFactory->create($user, $event->getNotification(), $user->getEmail(), $event->getLocale(), $event->getRenewalUrl());
+
+        $this->mailer->send($email->from('noreply@acme.example'));
+    }
+}
+```
+
+When `symfony/mailer` is installed, the bundle listens to the mailer: once the email is handed to the server, or fails to be, it marks the notification sent or failed, in the request or in the worker that sent it. The templates are `shq_users.password.expiry_warning_text_template` (the bundle's plain text one by default) and `expiry_warning_html_template` (none by default); a template receives `expires_at`, `url` and `locale`, and the texts are translated in six languages under `password_expiry_warning`.
+

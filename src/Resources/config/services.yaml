@@ -36,3 +36,5 @@ services:
         tags: ['console.command']
     SerendipityHQ\Bundle\UsersBundle\Command\UserPasswordForceRenewCommand:
         tags: ['console.command']
+    SerendipityHQ\Bundle\UsersBundle\Command\UserPasswordWarnCommand:
+        tags: ['console.command']

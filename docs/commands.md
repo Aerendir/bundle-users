@@ -11,6 +11,7 @@ Every command takes the user's unique (the value of the provider's property) and
 | `shq:user:role:rem` | `<unique> <roles>...` | Removes one or more roles from the user. |
 | `shq:user:password:expire` | — | Records as expired the passwords whose expiry came; with `--recompute`, recomputes the expiries from `shq_users.password.max_age`. |
 | `shq:user:password:force-renew` | — | Asks every user to renew its password. |
+| `shq:user:password:warn` | — | Warns once, by an event the app turns into an email, each user whose password is about to expire. See [Password renewal](password-renewal.md#warning-by-email-before-the-expiry). |
 
 The commands save the user themselves: they are the ones that receive the input.
 

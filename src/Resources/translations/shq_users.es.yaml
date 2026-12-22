@@ -13,6 +13,9 @@ password_renewal:
         renewal_forced: 'Tu contraseña debe renovarse: renuévala.'
     deadline: 'Todavía puedes acceder hasta el %deadline%.'
     url: 'Renuévala aquí: %url%'
+password_expiry_warning:
+    subject: 'Tu contraseña está a punto de caducar'
+    body: 'Tu contraseña caduca el %expires_at%: renuévala antes, o ya no podrás acceder.'
 password_reset:
     subject: 'Restablece tu contraseña'
     body: |
