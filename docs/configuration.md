@@ -57,6 +57,8 @@ shq_users:
 | `password.max_age` | none | How old a password can get: from then on the login is refused until it is renewed. See [Password renewal](password-renewal.md). |
 | `password.warning_period` | none | How long before its password expires the user is warned at login. |
 | `password.force_renewal_on_magic_link_login` | `true` | Whether a user whose password is to renew is refused also when it logs in with a magic link: see [Magic links](magic-links.md). |
+| `password.expiry_warning_text_template` | `@SHQUsers/email/password_expiry_warning.txt.twig` | The text part of the email `PasswordExpiryWarningEmailFactory` builds; null for none. |
+| `password.expiry_warning_html_template` | none | The HTML part of that email; null for none. |
 | `password.renewal_text_template` | `@SHQUsers/email/password_renewal.txt.twig` | The text part of the email `PasswordRenewalEmailFactory` builds; null for none. |
 | `password.renewal_html_template` | none | The HTML part of that email; null for none. |
 | `password.reset_text_template` | `@SHQUsers/email/password_reset.txt.twig` | The text part of the email `PasswordResetEmailFactory` builds; null for none. |

@@ -48,6 +48,7 @@
         "symfony/dotenv": "^6.4 || ^7.4 || ^8.0",
         "symfony/flex": "^2.10",
         "symfony/framework-bundle": "^6.4 || ^7.4 || ^8.0",
+        "symfony/mailer": "^6.4 || ^7.4 || ^8.0",
         "symfony/mime": "^6.4 || ^7.4 || ^8.0",
         "symfony/monolog-bundle": "^2 || ^3 || ^4",
         "symfony/phpunit-bridge": "^6.4 || ^7.4 || ^8.0",
@@ -63,8 +64,9 @@
         "zenstruck/foundry": "^2.9"
     },
     "suggest": {
-        "symfony/mime": "To build the emails of the bundle with EmailConfirmationEmailFactory and PasswordRenewalEmailFactory (with egulias/email-validator).",
-        "symfony/twig-bridge": "To build the emails of the bundle with EmailConfirmationEmailFactory and PasswordRenewalEmailFactory (with symfony/mime and twig/twig)."
+        "symfony/mailer": "To mark the notifications sent or failed once the mailer is done with their email.",
+        "symfony/mime": "To build the emails of the bundle with EmailConfirmationEmailFactory, PasswordRenewalEmailFactory and PasswordExpiryWarningEmailFactory (with egulias/email-validator).",
+        "symfony/twig-bridge": "To build the emails of the bundle with EmailConfirmationEmailFactory, PasswordRenewalEmailFactory and PasswordExpiryWarningEmailFactory (with symfony/mime and twig/twig)."
     },
     "autoload": {
         "psr-4": {

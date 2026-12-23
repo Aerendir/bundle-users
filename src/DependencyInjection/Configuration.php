@@ -41,6 +41,8 @@ final class Configuration implements ConfigurationInterface
     public const BUNDLE_CONFIG_PASS_FORCE_RENEWAL_ON_MAGIC_LINK_LOGIN             = 'force_renewal_on_magic_link_login';
     public const BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE                         = 'renewal_text_template';
     public const BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE                         = 'renewal_html_template';
+    public const BUNDLE_CONFIG_PASS_EXPIRY_WARNING_TEXT_TEMPLATE                  = 'expiry_warning_text_template';
+    public const BUNDLE_CONFIG_PASS_EXPIRY_WARNING_HTML_TEMPLATE                  = 'expiry_warning_html_template';
     public const BUNDLE_CONFIG_PASS_RESET_TEXT_TEMPLATE                           = 'reset_text_template';
     public const BUNDLE_CONFIG_PASS_RESET_HTML_TEMPLATE                           = 'reset_html_template';
     public const BUNDLE_CONFIG_NOTIFICATION_CLASS                                 = 'notification_class';
@@ -82,6 +84,14 @@ final class Configuration implements ConfigurationInterface
                         ->end()
                         ->scalarNode(self::BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE)
                             ->info('The Twig template of the HTML part of the email PasswordRenewalEmailFactory builds; null for none.')
+                            ->defaultNull()
+                        ->end()
+                        ->scalarNode(self::BUNDLE_CONFIG_PASS_EXPIRY_WARNING_TEXT_TEMPLATE)
+                            ->info('The Twig template of the text part of the email PasswordExpiryWarningEmailFactory builds; null for none.')
+                            ->defaultValue('@SHQUsers/email/password_expiry_warning.txt.twig')
+                        ->end()
+                        ->scalarNode(self::BUNDLE_CONFIG_PASS_EXPIRY_WARNING_HTML_TEMPLATE)
+                            ->info('The Twig template of the HTML part of the email PasswordExpiryWarningEmailFactory builds; null for none.')
                             ->defaultNull()
                         ->end()
                         ->scalarNode(self::BUNDLE_CONFIG_PASS_RESET_TEXT_TEMPLATE)
