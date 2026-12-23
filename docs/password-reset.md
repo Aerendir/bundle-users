@@ -53,7 +53,7 @@ Without this entity the flow is off: its methods throw `PasswordResetTokenClassN
 
 The forms come from `PasswordHelper`, and `PasswordResetFormHandler` reads them and keeps the session; they post to routes with fixed names (`SerendipityHQ\Bundle\UsersBundle\Routes`): `user_password_reset_request` (`Routes::PASSWORD_RESET_REQUEST`) and `user_password_reset_reset_password` (`Routes::PASSWORD_RESET_RESET`). The bundle uses the session to remember a request and the token between pages.
 
-`PasswordResetHelper` handles that session and knows the lifetime of the tokens: inject it on its own. With a single provider it is autowired by its type; with more, by the name of the argument, as the [managers](users-manager.md) are: `PasswordResetHelper $adminsPasswordResetHelper`.
+`PasswordResetHelper` handles that session: inject it on its own. With a single provider it is autowired by its type; with more, by the name of the argument, as the [managers](users-manager.md) are: `PasswordResetHelper $adminsPasswordResetHelper`. `PasswordResetPolicy` holds the rules of the reset, the same for every provider: how long a token is valid, how often a user can ask for one, how long an expired one is kept.
 
 ```php
 // src/Controller/PasswordResetController.php
@@ -65,6 +65,7 @@ use SerendipityHQ\Bundle\UsersBundle\Form\PasswordResetFormHandler;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
 use SerendipityHQ\Bundle\UsersBundle\Routes;
+use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordResetPolicy;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -76,6 +77,7 @@ final class PasswordResetController extends AbstractController
         private readonly PasswordManager $passwordManager,
         private readonly PasswordResetFormHandler $passwordResetFormHandler,
         private readonly PasswordResetHelper $passwordResetHelper,
+        private readonly PasswordResetPolicy $passwordResetPolicy,
         private readonly EntityManagerInterface $entityManager,
     ) {
     }
@@ -109,7 +111,7 @@ final class PasswordResetController extends AbstractController
         }
 
         return $this->render('password_reset/check_email.html.twig', [
-            'tokenLifetime' => $this->passwordResetHelper->getTokenLifetime(),
+            'tokenLifetime' => $this->passwordResetPolicy->getTokenLifetime(),
         ]);
     }
 

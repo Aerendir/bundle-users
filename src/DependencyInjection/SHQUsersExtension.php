@@ -34,6 +34,7 @@ use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationTokenInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordExpiryPolicy;
+use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordResetPolicy;
 use SerendipityHQ\Bundle\UsersBundle\Security\UserPasswordRenewalStatusChecker;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenEncoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGenerator;
@@ -157,6 +158,8 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $passwordExpiryPolicyDefinition = new Definition(PasswordExpiryPolicy::class, [$passwordMaxAge, $passwordWarningPeriod]);
         $containerBuilder->setDefinition(PasswordExpiryPolicy::class, $passwordExpiryPolicyDefinition)->setPublic(true);
 
+        $containerBuilder->setDefinition(PasswordResetPolicy::class, new Definition(PasswordResetPolicy::class, [$passResetTokenLifetime, $passResetThrottlingMaxActiveTokens, $passResetThrottlingMinTimeBetweenTokens, sprintf('%d %s', $passResetLifespanAmountOf, $passResetLifespanUnit)]))->setPublic(true);
+
         $passwordRenewalStatusCheckerDefinition = $containerBuilder->getDefinition(UserPasswordRenewalStatusChecker::class);
         $passwordRenewalStatusCheckerDefinition->setArgument('$forceRenewalOnMagicLinkLogin', $forceRenewalOnMagicLinkLogin);
         $passwordRenewalStatusCheckerDefinition->setArgument('$expiryPolicy', new Reference(PasswordExpiryPolicy::class));
@@ -249,11 +252,11 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
 
             // Like the manager, the helper is a service of each provider, autowired by the name of the argument: PasswordResetHelper $adminsPasswordResetHelper.
             $passwordResetHelper           = 'shq_users.password_reset.helper.' . $provider;
-            $passwordResetHelperDefinition = new Definition(PasswordResetHelper::class, [new Reference($passwordResetTokenGenerator), $sessionReference, $passResetTokenLifetime]);
+            $passwordResetHelperDefinition = new Definition(PasswordResetHelper::class, [new Reference($passwordResetTokenGenerator), $sessionReference, new Reference(PasswordResetPolicy::class)]);
             $containerBuilder->setDefinition($passwordResetHelper, $passwordResetHelperDefinition);
             $containerBuilder->registerAliasForArgument($passwordResetHelper, PasswordResetHelper::class, $provider . 'PasswordResetHelper');
 
-            $passwordManagerDefinition = new Definition(PasswordManager::class, [$passResetThrottlingMaxActiveTokens, $passResetThrottlingMinTimeBetweenTokens, $passResetLifespanAmountOf, $passResetLifespanUnit, $secUserClass, $secUserProperty, $entityManagerReference, $dispatcherReference, $passwordHelperDefinition, new Reference($passwordResetHelper), new Reference(PasswordResetTokenEncoder::class), new Reference($passwordResetTokenValidator), $passResetTokenClass, $passwordRenewalManagerDefinition, new Reference('security.helper', ContainerInterface::NULL_ON_INVALID_REFERENCE), $passResetSignInFirewall, $passResetSignInAuthenticator]);
+            $passwordManagerDefinition = new Definition(PasswordManager::class, [$secUserClass, $secUserProperty, $entityManagerReference, $dispatcherReference, $passwordHelperDefinition, new Reference($passwordResetHelper), new Reference(PasswordResetPolicy::class), new Reference(PasswordResetTokenEncoder::class), new Reference($passwordResetTokenValidator), $passResetTokenClass, $passwordRenewalManagerDefinition, new Reference('security.helper', ContainerInterface::NULL_ON_INVALID_REFERENCE), $passResetSignInFirewall, $passResetSignInAuthenticator]);
             $containerBuilder->setDefinition(PasswordManager::class, $passwordManagerDefinition);
 
             $passwordResetFormHandlerDefinition = new Definition(PasswordResetFormHandler::class, [$passwordManagerDefinition, new Reference($passwordResetHelper), $secUserProperty]);

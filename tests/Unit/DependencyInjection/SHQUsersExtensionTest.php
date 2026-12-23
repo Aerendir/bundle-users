@@ -21,6 +21,7 @@ use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
+use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordResetPolicy;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
@@ -118,6 +119,9 @@ final class SHQUsersExtensionTest extends TestCase
         self::assertTrue($this->container->hasAlias(UsersManagerInterface::class));
         self::assertSame('shq_users.managers.main', (string) $this->container->getAlias(UsersManagerInterface::class));
         self::assertSame('shq_users.managers.main', (string) $this->container->getAlias(UsersManagerInterface::class . ' $mainManager'));
+
+        self::assertTrue($this->container->getDefinition(PasswordResetPolicy::class)->isPublic());
+        self::assertSame([3600, 3, 180, '3 week'], $this->container->getDefinition(PasswordResetPolicy::class)->getArguments());
 
         // The same for the helper of the password reset: injectable on its own, without going through the manager.
         self::assertSame(PasswordResetHelper::class, $this->container->getDefinition('shq_users.password_reset.helper.main')->getClass());

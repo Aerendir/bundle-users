@@ -48,16 +48,20 @@ final class PasswordResetTokenRepository extends EntityRepository
         return $this->findOneBy(['selector' => $selector]);
     }
 
-    public function removeExpiredResetPasswordRequests(int $passResetLifespanAmountOf, string $passResetLifespanUnit): int
+    /**
+     * Deletes the tokens that expired at `$expiredUntil` or before, and returns how many they were.
+     */
+    public function removeExpiredResetPasswordRequests(\DateTimeImmutable $expiredUntil): int
     {
-        $time  = new \DateTimeImmutable(sprintf('-%s %s', $passResetLifespanAmountOf, $passResetLifespanUnit));
-
-        return $this
+        /** @var int $deleted */
+        $deleted = $this
             ->createQueryBuilder('t')
             ->delete()
-            ->where('t.expiresAt <= :time')
-            ->setParameter('time', $time)
+            ->where('t.expiresAt <= :expiredUntil')
+            ->setParameter('expiredUntil', $expiredUntil)
             ->getQuery()
-            ->getResult();
+            ->execute();
+
+        return $deleted;
     }
 }
