@@ -68,13 +68,13 @@ Without `--at` the passwords expire now: from now on nobody logs in until the pa
 | `PasswordRenewalManager::findOutdated()` | The users whose password is still `valid` although its expiry came. |
 | `findForceable()`, `findValid()` | The users whose renewal is not forced yet; the valid ones. |
 | `canExpire($user)`, `expire($user)`, `expireOutdated()` | Records that the password expired; for every password whose expiry came. |
-| `canForceRenewal($user)`, `forceRenewal($user, $at)`, `forceRenewalOfAll($at)` | Forces the renewal, the password expiring at `$at` (a date or a relative date format), now when null. |
+| `canForceRenewal($user)`, `forceRenewal($user, $at)`, `forceRenewalOfAll($at)` | Forces the renewal, the password expiring at `$at` (a `DateTimeImmutable`), now when null. |
 | `recomputeExpiry($user)`, `recomputeExpiries()` | Sets the expiry of a valid password from the current `max_age`. |
 | `markChanged($user)` | Records that the password changed now and sets its expiry: the hashing listener calls it. |
 | `requestRenewal($users, $locale, $url)` | Dispatches `PasswordRenewalRequestedEvent` for each user. |
 | `canRenew($user)`, `renew($user, $current, $new)` | The dedicated renewal flow, below. |
 | `markRenewed($user)` | Makes the password valid again whatever the flow that set the new one. |
-| `PasswordExpiryPolicy::expiresAt($changedAt)` | When a password set then expires. |
+| `PasswordExpiryPolicy::calculateExpiresAt($changedAt)` | When a password set then expires. |
 | `isExpired($user, $now)`, `isInWarningPeriod($user, $now)` | Whether the login is refused; whether the user is to be warned. |
 
 ## The login

@@ -69,17 +69,20 @@ final class PasswordRenewalManagerTest extends KernelTestCase
     {
         self::bootKernel();
         $manager = $this->getManager();
-        $now     = new \DateTimeImmutable('2026-12-17 10:00:00');
+        $at      = new \DateTimeImmutable('2099-01-31 10:00:00');
         $user    = UserFactory::createOne(['email' => 'test@example.com']);
         $later   = UserFactory::createOne(['email' => 'later@example.com']);
 
         $this->assertTrue($manager->canForceRenewal($user));
-        $manager->forceRenewal($user, null, $now);
-        $manager->forceRenewal($later, '+7 days', $now);
+        $before = new \DateTimeImmutable();
+        $manager->forceRenewal($user);
+        $after = new \DateTimeImmutable();
+        $manager->forceRenewal($later, $at);
 
         $this->assertSame(PasswordRenewal::PLACE_RENEWAL_FORCED, $user->getPasswordRenewalState());
-        $this->assertEquals($now, $user->getPasswordExpiresAt());
-        $this->assertEquals(new \DateTimeImmutable('2026-12-24 10:00:00'), $later->getPasswordExpiresAt());
+        $this->assertGreaterThanOrEqual($before, $user->getPasswordExpiresAt());
+        $this->assertLessThanOrEqual($after, $user->getPasswordExpiresAt());
+        $this->assertSame($at, $later->getPasswordExpiresAt());
 
         $entityManager = self::getContainer()->get('doctrine.orm.default_entity_manager');
         $this->assertInstanceOf(EntityManagerInterface::class, $entityManager);

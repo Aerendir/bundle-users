@@ -28,9 +28,13 @@ final class AtCommandOptionTest extends TestCase
     public function testReturnsTheExpiry(): void
     {
         $commandTester = new CommandTester($this->createCommand());
+        $before        = new \DateTimeImmutable('+7 days');
         $commandTester->execute(['--' . AtCommandOption::NAME => '+7 days']);
+        $after = new \DateTimeImmutable('+7 days');
 
-        $this->assertSame('at: +7 days', trim($commandTester->getDisplay()));
+        $at = new \DateTimeImmutable(str_replace('at: ', '', trim($commandTester->getDisplay())));
+        $this->assertGreaterThanOrEqual($before->getTimestamp(), $at->getTimestamp());
+        $this->assertLessThanOrEqual($after->getTimestamp(), $at->getTimestamp());
     }
 
     public function testTakesADate(): void
@@ -38,7 +42,7 @@ final class AtCommandOptionTest extends TestCase
         $commandTester = new CommandTester($this->createCommand());
         $commandTester->execute(['--' . AtCommandOption::NAME => '2099-01-31']);
 
-        $this->assertSame('at: 2099-01-31', trim($commandTester->getDisplay()));
+        $this->assertSame('at: ' . (new \DateTimeImmutable('2099-01-31 00:00:00'))->format(\DateTimeInterface::ATOM), trim($commandTester->getDisplay()));
     }
 
     public function testReturnsNullWithoutTheOption(): void
@@ -90,7 +94,7 @@ final class AtCommandOptionTest extends TestCase
             protected function execute(InputInterface $input, OutputInterface $output): int
             {
                 $at = $this->atCommandOption->getValueOrNull($input);
-                $output->writeln('at: ' . ($at ?? 'none'));
+                $output->writeln('at: ' . ($at?->format(\DateTimeInterface::ATOM) ?? 'none'));
 
                 return self::SUCCESS;
             }

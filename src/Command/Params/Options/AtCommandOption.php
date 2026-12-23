@@ -26,14 +26,14 @@ class AtCommandOption
     public const NAME     = 'at';
     public const SHORTCUT = 't';
 
-    public function getValueOrNull(InputInterface $input): ?string
+    public function getValueOrNull(InputInterface $input): ?\DateTimeImmutable
     {
         $at = $input->getOption(self::NAME);
 
         return null === $at ? null : $this->createValue($at);
     }
 
-    private function createValue(mixed $at): string
+    private function createValue(mixed $at): \DateTimeImmutable
     {
         $validationCallback = $this->getValidationCallback();
 
@@ -41,22 +41,22 @@ class AtCommandOption
     }
 
     /**
-     * @return \Closure(mixed): string
+     * @return \Closure(mixed): \DateTimeImmutable
      */
     private function getValidationCallback(): \Closure
     {
-        return static function (mixed $at): string {
+        return static function (mixed $at): \DateTimeImmutable {
             if (false === is_string($at) || '' === trim($at)) {
                 throw new InvalidOptionException('The expiry must be a date or a relative date format, as "+7 days".');
             }
 
-            $expiresAt = strtotime($at);
+            $timestamp = strtotime($at);
 
-            if (false === $expiresAt || $expiresAt < time()) {
+            if (false === $timestamp || $timestamp < time()) {
                 throw new InvalidOptionException('The expiry must be a date or a relative date format not in the past, as "+7 days".');
             }
 
-            return $at;
+            return new \DateTimeImmutable($at);
         };
     }
 }

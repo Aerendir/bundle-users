@@ -16,9 +16,9 @@ namespace SerendipityHQ\Bundle\UsersBundle\Manager;
 use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Event\PasswordRenewalRequestedEvent;
 use SerendipityHQ\Bundle\UsersBundle\Exception\CurrentPasswordInvalid;
-use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordExpiryPolicy;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
+use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordExpiryPolicy;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\PasswordRenewal;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -124,27 +124,28 @@ final class PasswordRenewalManager
     }
 
     /**
-     * @param string|null $at When the password expires, as a date or a relative date format ("+7 days"); null: now
+     * @param \DateTimeImmutable|null $at When the password expires; null: now
      */
-    public function forceRenewal(HasPasswordRenewalInterface $user, ?string $at = null, ?\DateTimeImmutable $now = null): void
+    public function forceRenewal(HasPasswordRenewalInterface $user, ?\DateTimeImmutable $at = null): void
     {
         $this->passwordRenewal->apply($user, PasswordRenewal::TRANSITION_FORCE_RENEWAL);
-        $user->setPasswordExpiresAt($this->expiryAt($at, $now));
+        $user->setPasswordExpiresAt($at ?? new \DateTimeImmutable());
     }
 
     /**
      * Forces every user to renew its password, whatever its age.
      *
-     * @param string|null $at When the passwords expire, as a date or a relative date format ("+7 days"); null: now
+     * @param \DateTimeImmutable|null $at When the passwords expire; null: now
      *
      * @return list<HasPasswordRenewalInterface> The users forced
      */
-    public function forceRenewalOfAll(?string $at = null, ?\DateTimeImmutable $now = null): array
+    public function forceRenewalOfAll(?\DateTimeImmutable $at = null): array
     {
+        $at ??= new \DateTimeImmutable();
         $users = $this->findForceable();
 
         foreach ($users as $user) {
-            $this->forceRenewal($user, $at, $now);
+            $this->forceRenewal($user, $at);
         }
 
         return $users;
@@ -158,7 +159,7 @@ final class PasswordRenewalManager
     {
         $changedAt = $user->getPasswordChangedAt();
 
-        $user->setPasswordExpiresAt(null === $changedAt ? null : $this->expiryPolicy->expiresAt($changedAt));
+        $user->setPasswordExpiresAt(null === $changedAt ? null : $this->expiryPolicy->calculateExpiresAt($changedAt));
     }
 
     /**
@@ -185,7 +186,7 @@ final class PasswordRenewalManager
         $now ??= new \DateTimeImmutable();
 
         $user->setPasswordChangedAt($now);
-        $user->setPasswordExpiresAt($this->expiryPolicy->expiresAt($now));
+        $user->setPasswordExpiresAt($this->expiryPolicy->calculateExpiresAt($now));
     }
 
     /**
@@ -249,12 +250,5 @@ final class PasswordRenewalManager
             ->getResult();
 
         return $users;
-    }
-
-    private function expiryAt(?string $at, ?\DateTimeImmutable $now): \DateTimeImmutable
-    {
-        $now ??= new \DateTimeImmutable();
-
-        return null === $at ? $now : PasswordExpiryPolicy::shift($now, $at);
     }
 }

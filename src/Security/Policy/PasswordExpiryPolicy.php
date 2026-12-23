@@ -11,7 +11,7 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace SerendipityHQ\Bundle\UsersBundle\Helper;
+namespace SerendipityHQ\Bundle\UsersBundle\Security\Policy;
 
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\PasswordRenewal;
@@ -36,9 +36,9 @@ final class PasswordExpiryPolicy
     /**
      * When a password set at `$changedAt` expires: null when passwords do not expire.
      */
-    public function expiresAt(\DateTimeImmutable $changedAt): ?\DateTimeImmutable
+    public function calculateExpiresAt(\DateTimeImmutable $changedAt): ?\DateTimeImmutable
     {
-        return null === $this->maxAge ? null : self::shift($changedAt, '+' . ltrim($this->maxAge, '+'));
+        return null === $this->maxAge ? null : $this->addPeriod($changedAt, $this->maxAge);
     }
 
     /**
@@ -71,28 +71,28 @@ final class PasswordExpiryPolicy
             return true;
         }
 
-        return null !== $this->warningPeriod && $expiresAt <= $this->warnedUntil($now);
+        return null !== $this->warningPeriod && $expiresAt <= $this->calculateWarnedUntil($now);
     }
 
     /**
      * The latest expiry whose user is in its warning period at `$now`: null when there is no warning period.
      */
-    public function warnedUntil(\DateTimeImmutable $now): ?\DateTimeImmutable
+    public function calculateWarnedUntil(\DateTimeImmutable $now): ?\DateTimeImmutable
     {
-        return null === $this->warningPeriod ? null : self::shift($now, '+' . ltrim($this->warningPeriod, '+'));
+        return null === $this->warningPeriod ? null : $this->addPeriod($now, $this->warningPeriod);
     }
 
     /**
-     * `$date` moved by `$modifier`, a date or a relative date format; a modifier PHP cannot read is refused.
+     * `$date` moved forward by a period of the configuration ("90 days"); a period PHP cannot read is refused.
      */
-    public static function shift(\DateTimeImmutable $date, string $modifier): \DateTimeImmutable
+    private function addPeriod(\DateTimeImmutable $date, string $period): \DateTimeImmutable
     {
-        $shifted = @$date->modify($modifier);
+        $moved = @$date->modify('+' . ltrim($period, '+'));
 
-        if (false === $shifted) {
-            throw new \InvalidArgumentException(sprintf('"%s" is not a date nor a relative date format.', $modifier));
+        if (false === $moved) {
+            throw new \InvalidArgumentException(sprintf('"%s" is not a relative date format.', $period));
         }
 
-        return $shifted;
+        return $moved;
     }
 }
