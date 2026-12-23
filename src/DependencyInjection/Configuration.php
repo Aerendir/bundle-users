@@ -21,35 +21,35 @@ use Symfony\Component\Config\Definition\ConfigurationInterface;
 
 final class Configuration implements ConfigurationInterface
 {
-    public const BUNDLE_CONFIG_NAME                                          = 'shq_users';
-    public const BUNDLE_CONFIG_PASS                                          = 'password';
-    public const BUNDLE_CONFIG_PASS_RESET                                    = 'reset_request';
-    public const BUNDLE_CONFIG_PASS_RESET_TOKEN_CLASS                        = 'token_class';
-    public const BUNDLE_CONFIG_PASS_RESET_TOKEN_LIFETIME                     = 'token_lifetime';
-    public const BUNDLE_CONFIG_PASS_RESET_THROTTLING                         = 'throttling';
-    public const BUNDLE_CONFIG_PASS_RESET_THROTTLING_MAX_ACTIVE_TOKENS       = 'max_active_tokens';
-    public const BUNDLE_CONFIG_PASS_RESET_THROTTLING_MIN_TIME_BETWEEN_TOKENS = 'min_time_between_tokens';
-    public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN                           = 'lifespan';
-    public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_AMOUNT_OF                 = 'amount_of';
-    public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_UNIT                      = 'unit';
-    public const BUNDLE_CONFIG_PASS_RESET_SIGN_IN                            = 'sign_in';
-    public const BUNDLE_CONFIG_PASS_RESET_SIGN_IN_FIREWALL                   = 'firewall';
-    public const BUNDLE_CONFIG_PASS_RESET_SIGN_IN_AUTHENTICATOR              = 'authenticator';
-    public const BUNDLE_CONFIG_PASS_MAX_AGE                                  = 'max_age';
-    public const BUNDLE_CONFIG_PASS_FORCE_RENEWAL_ON_MAGIC_LINK_LOGIN        = 'force_renewal_on_magic_link_login';
-    public const BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE                    = 'renewal_text_template';
-    public const BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE                    = 'renewal_html_template';
-    public const BUNDLE_CONFIG_PASS_RESET_TEXT_TEMPLATE                      = 'reset_text_template';
-    public const BUNDLE_CONFIG_PASS_RESET_HTML_TEMPLATE                      = 'reset_html_template';
-    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION                            = 'email_confirmation';
-    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN                   = 'lifespan';
-    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_TOKEN_CLASS                = 'token_class';
-    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE              = 'text_template';
-    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE              = 'html_template';
-    public const SECURITY_PROVIDERS                                          = 'providers';
-    public const SECURITY_PROVIDERS_ENTITY                                   = 'entity';
-    public const SECURITY_PROVIDERS_ENTITY_CLASS                             = 'class';
-    public const SECURITY_PROVIDERS_ENTITY_PROPERTY                          = 'property';
+    public const BUNDLE_CONFIG_NAME                                               = 'shq_users';
+    public const BUNDLE_CONFIG_PASS                                               = 'password';
+    public const BUNDLE_CONFIG_PASS_RESET                                         = 'reset_request';
+    public const BUNDLE_CONFIG_PASS_RESET_TOKEN_CLASS                             = 'token_class';
+    public const BUNDLE_CONFIG_PASS_RESET_TOKEN_LIFETIME                          = 'token_lifetime';
+    public const BUNDLE_CONFIG_PASS_RESET_THROTTLING                              = 'throttling';
+    public const BUNDLE_CONFIG_PASS_RESET_THROTTLING_MAX_ACTIVE_TOKENS            = 'max_active_tokens';
+    public const BUNDLE_CONFIG_PASS_RESET_THROTTLING_MIN_TIME_BETWEEN_TOKENS      = 'min_time_between_tokens';
+    public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN                                = 'lifespan';
+    public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_AMOUNT_OF                      = 'amount_of';
+    public const BUNDLE_CONFIG_PASS_RESET_LIFESPAN_UNIT                           = 'unit';
+    public const BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN                            = 'then_sign_in';
+    public const BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_FIREWALL                   = 'firewall';
+    public const BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_AUTHENTICATOR              = 'authenticator';
+    public const BUNDLE_CONFIG_PASS_MAX_AGE                                       = 'max_age';
+    public const BUNDLE_CONFIG_PASS_FORCE_RENEWAL_ON_MAGIC_LINK_LOGIN             = 'force_renewal_on_magic_link_login';
+    public const BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE                         = 'renewal_text_template';
+    public const BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE                         = 'renewal_html_template';
+    public const BUNDLE_CONFIG_PASS_RESET_TEXT_TEMPLATE                           = 'reset_text_template';
+    public const BUNDLE_CONFIG_PASS_RESET_HTML_TEMPLATE                           = 'reset_html_template';
+    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION                                 = 'email_confirmation';
+    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN                        = 'lifespan';
+    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_TOKEN_CLASS                     = 'token_class';
+    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE                   = 'text_template';
+    public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE                   = 'html_template';
+    public const SECURITY_PROVIDERS                                               = 'providers';
+    public const SECURITY_PROVIDERS_ENTITY                                        = 'entity';
+    public const SECURITY_PROVIDERS_ENTITY_CLASS                                  = 'class';
+    public const SECURITY_PROVIDERS_ENTITY_PROPERTY                               = 'property';
 
     public function getConfigTreeBuilder(): TreeBuilder
     {
@@ -125,21 +125,21 @@ final class Configuration implements ConfigurationInterface
                                         ->end()
                                     ->end()
                                 ->end()
-                                ->arrayNode(self::BUNDLE_CONFIG_PASS_RESET_SIGN_IN)
+                                ->arrayNode(self::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN)
                                     ->info('Whether a reset signs the user in, through PasswordManager::signInAfterReset(). Off: the user signs in with the new password, which proves it was written as meant and that it works.')
                                     ->canBeEnabled()
                                     ->children()
-                                        ->scalarNode(self::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_FIREWALL)
+                                        ->scalarNode(self::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_FIREWALL)
                                             ->info('The firewall the user signs in to: its authenticator answers, as at any sign-in.')
                                             ->defaultNull()
                                         ->end()
-                                        ->scalarNode(self::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_AUTHENTICATOR)
+                                        ->scalarNode(self::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_AUTHENTICATOR)
                                             ->info('The authenticator of the firewall that signs the user in, when the firewall has more than one: "json_login", "form_login" or a service id.')
                                             ->defaultNull()
                                         ->end()
                                     ->end()
                                     ->validate()
-                                        ->ifTrue(static fn (array $signIn): bool => true === $signIn['enabled'] && null === $signIn[self::BUNDLE_CONFIG_PASS_RESET_SIGN_IN_FIREWALL])
+                                        ->ifTrue(static fn (array $signIn): bool => true === $signIn['enabled'] && null === $signIn[self::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_FIREWALL])
                                         ->thenInvalid('Signing in after a reset needs the firewall to sign in to: set "firewall".')
                                     ->end()
                                 ->end()

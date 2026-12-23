@@ -200,7 +200,7 @@ final class PasswordManager
     }
 
     /**
-     * Signs in the user whose password was just reset, when `password.reset_request.sign_in` is enabled: through the
+     * Signs in the user whose password was just reset, when `password.reset_request.then_sign_in` is enabled: through the
      * firewall it names, whose authenticator answers as at any sign-in — a JWT, a redirect. Null when the user signs in
      * with the new password instead, the default, or when the authenticator answers nothing.
      */
