@@ -30,4 +30,28 @@ final class PasswordResetPolicyTest extends TestCase
     {
         $this->assertSame(3600, (new PasswordResetPolicy())->getTokenLifetime());
     }
+
+    public function testAUserCannotHaveMoreValidTokensThanTheMaximum(): void
+    {
+        $policy = new PasswordResetPolicy(maxActiveTokens: 3);
+
+        $this->assertFalse($policy->hasTooManyActiveTokens(2));
+        $this->assertTrue($policy->hasTooManyActiveTokens(3));
+    }
+
+    public function testARequestWaitsTheMinimumTimeAfterTheLastOne(): void
+    {
+        $policy = new PasswordResetPolicy(minTimeBetweenTokens: 180);
+        $last   = new \DateTimeImmutable('2026-12-23 10:00:00');
+
+        $this->assertTrue($policy->isRequestTooSoon($last, $last->modify('+179 seconds')));
+        $this->assertFalse($policy->isRequestTooSoon($last, $last->modify('+180 seconds')));
+    }
+
+    public function testAnExpiredTokenIsKeptForItsLifespan(): void
+    {
+        $policy = new PasswordResetPolicy(expiredTokensLifespan: '3 week');
+
+        $this->assertEquals(new \DateTimeImmutable('2026-12-02 10:00:00'), $policy->calculateExpiredTokensKeptSince(new \DateTimeImmutable('2026-12-23 10:00:00')));
+    }
 }

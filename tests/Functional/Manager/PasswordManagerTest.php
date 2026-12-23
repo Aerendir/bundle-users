@@ -337,7 +337,7 @@ final class PasswordManagerTest extends KernelTestCase
 
     public function testCleanExpiredTokens(): void
     {
-        $manager = $this->createManager(lifespanAmount: 1, lifespanUnit: 'hour');
+        $manager = $this->createManager(lifespan: '1 hour');
 
         $user = (new User())->setEmail('clean@example.com');
         $user->setPassword('secret');
@@ -507,20 +507,16 @@ final class PasswordManagerTest extends KernelTestCase
         return new PasswordResetFormHandler($manager, $this->passwordResetHelper, 'email');
     }
 
-    private function createManager(int $maxActive = 3, int $minSeconds = 180, int $lifespanAmount = 3, string $lifespanUnit = 'week', ?Security $security = null, ?string $signInFirewall = null, ?string $signInAuthenticator = null): PasswordManager
+    private function createManager(int $maxActive = 3, int $minSeconds = 180, string $lifespan = '3 week', ?Security $security = null, ?string $signInFirewall = null, ?string $signInAuthenticator = null): PasswordManager
     {
         return new PasswordManager(
-            $maxActive,
-            $minSeconds,
-            $lifespanAmount,
-            $lifespanUnit,
             User::class,
             'email',
             $this->entityManager,
             self::getContainer()->get('event_dispatcher'),
             $this->passwordHelper,
             $this->passwordResetHelper,
-            new PasswordResetPolicy(),
+            new PasswordResetPolicy(maxActiveTokens: $maxActive, minTimeBetweenTokens: $minSeconds, expiredTokensLifespan: $lifespan),
             new TokenEncoder(),
             $this->tokenValidator,
             PasswordResetToken::class,

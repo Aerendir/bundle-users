@@ -53,7 +53,7 @@ Without this entity the flow is off: its methods throw `PasswordResetTokenClassN
 
 The forms come from `PasswordHelper`, and `PasswordResetFormHandler` reads them and keeps the session; they post to routes with fixed names (`SerendipityHQ\Bundle\UsersBundle\Routes`): `user_password_reset_request` (`Routes::PASSWORD_RESET_REQUEST`) and `user_password_reset_reset_password` (`Routes::PASSWORD_RESET_RESET`). The bundle uses the session to remember a request and the token between pages.
 
-`PasswordResetHelper` handles that session: inject it on its own. With a single provider it is autowired by its type; with more, by the name of the argument, as the [managers](users-manager.md) are: `PasswordResetHelper $adminsPasswordResetHelper`. `PasswordResetPolicy` knows how long a token is valid, the same for every provider.
+`PasswordResetHelper` handles that session: inject it on its own. With a single provider it is autowired by its type; with more, by the name of the argument, as the [managers](users-manager.md) are: `PasswordResetHelper $adminsPasswordResetHelper`. `PasswordResetPolicy` holds the rules of the reset, the same for every provider: how long a token is valid, how often a user can ask for one, how long an expired one is kept.
 
 ```php
 // src/Controller/PasswordResetController.php

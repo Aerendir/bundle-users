@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Manager;
 
-use Carbon\Carbon;
 use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Event\PasswordResetTokenCreatedEvent;
 use SerendipityHQ\Bundle\UsersBundle\Event\PasswordResetTokenCreationFailedEvent;
@@ -45,10 +44,6 @@ final class PasswordManager
     private readonly ?PasswordResetTokenRepository $passwordResetTokenRepository;
 
     public function __construct(
-        private readonly int $passResetThrottlingMaxActiveTokens,
-        private readonly int $passResetThrottlingMinTimeBetweenTokens,
-        private readonly int $passResetLifespanAmountOf,
-        private readonly string $passResetLifespanUnit,
         private readonly string $secUserClass,
         private readonly string $secUserProperty,
         private readonly EntityManagerInterface $entityManager,
@@ -193,7 +188,9 @@ final class PasswordManager
             throw new PasswordResetTokenClassNotImplemented($this->passResetTokenClass);
         }
 
-        return $this->passwordResetTokenRepository->removeExpiredResetPasswordRequests($this->passResetLifespanAmountOf, $this->passResetLifespanUnit);
+        $expiredUntil = $this->passwordResetPolicy->calculateExpiredTokensKeptSince(new \DateTimeImmutable());
+
+        return $this->passwordResetTokenRepository->removeExpiredResetPasswordRequests($expiredUntil);
     }
 
     public function removeResetToken(PasswordResetTokenInterface $resetToken): void
@@ -240,7 +237,7 @@ final class PasswordManager
             return null;
         }
 
-        if (\count($tokens) >= $this->passResetThrottlingMaxActiveTokens) {
+        if ($this->passwordResetPolicy->hasTooManyActiveTokens(\count($tokens))) {
             throw new PasswordResetTokenTooMuchStillActive();
         }
 
@@ -251,11 +248,7 @@ final class PasswordManager
             return null;
         }
 
-        $now  = new Carbon();
-        // Absolute: Carbon 3 returns a negative difference for a date in the past, Carbon 2 a positive one.
-        $diff = $now->diffInSeconds($lastToken->getRequestedAt(), true);
-
-        if ($this->passResetThrottlingMinTimeBetweenTokens > $diff) {
+        if ($this->passwordResetPolicy->isRequestTooSoon($lastToken->getRequestedAt(), new \DateTimeImmutable())) {
             // Do not specify how much time the user has to wait before
             // the next request to avoid disclosing sensitive information.
             throw new PasswordResetTokenTooMuchFastRequests();

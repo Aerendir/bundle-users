@@ -158,7 +158,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $passwordExpiryPolicyDefinition = new Definition(PasswordExpiryPolicy::class, [$passwordMaxAge, $passwordWarningPeriod]);
         $containerBuilder->setDefinition(PasswordExpiryPolicy::class, $passwordExpiryPolicyDefinition)->setPublic(true);
 
-        $containerBuilder->setDefinition(PasswordResetPolicy::class, new Definition(PasswordResetPolicy::class, [$passResetTokenLifetime]))->setPublic(true);
+        $containerBuilder->setDefinition(PasswordResetPolicy::class, new Definition(PasswordResetPolicy::class, [$passResetTokenLifetime, $passResetThrottlingMaxActiveTokens, $passResetThrottlingMinTimeBetweenTokens, sprintf('%d %s', $passResetLifespanAmountOf, $passResetLifespanUnit)]))->setPublic(true);
 
         $passwordRenewalStatusCheckerDefinition = $containerBuilder->getDefinition(UserPasswordRenewalStatusChecker::class);
         $passwordRenewalStatusCheckerDefinition->setArgument('$forceRenewalOnMagicLinkLogin', $forceRenewalOnMagicLinkLogin);
@@ -256,7 +256,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $containerBuilder->setDefinition($passwordResetHelper, $passwordResetHelperDefinition);
             $containerBuilder->registerAliasForArgument($passwordResetHelper, PasswordResetHelper::class, $provider . 'PasswordResetHelper');
 
-            $passwordManagerDefinition = new Definition(PasswordManager::class, [$passResetThrottlingMaxActiveTokens, $passResetThrottlingMinTimeBetweenTokens, $passResetLifespanAmountOf, $passResetLifespanUnit, $secUserClass, $secUserProperty, $entityManagerReference, $dispatcherReference, $passwordHelperDefinition, new Reference($passwordResetHelper), new Reference(PasswordResetPolicy::class), new Reference(PasswordResetTokenEncoder::class), new Reference($passwordResetTokenValidator), $passResetTokenClass, $passwordRenewalManagerDefinition, new Reference('security.helper', ContainerInterface::NULL_ON_INVALID_REFERENCE), $passResetSignInFirewall, $passResetSignInAuthenticator]);
+            $passwordManagerDefinition = new Definition(PasswordManager::class, [$secUserClass, $secUserProperty, $entityManagerReference, $dispatcherReference, $passwordHelperDefinition, new Reference($passwordResetHelper), new Reference(PasswordResetPolicy::class), new Reference(PasswordResetTokenEncoder::class), new Reference($passwordResetTokenValidator), $passResetTokenClass, $passwordRenewalManagerDefinition, new Reference('security.helper', ContainerInterface::NULL_ON_INVALID_REFERENCE), $passResetSignInFirewall, $passResetSignInAuthenticator]);
             $containerBuilder->setDefinition(PasswordManager::class, $passwordManagerDefinition);
 
             $passwordResetFormHandlerDefinition = new Definition(PasswordResetFormHandler::class, [$passwordManagerDefinition, new Reference($passwordResetHelper), $secUserProperty]);

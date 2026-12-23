@@ -121,7 +121,7 @@ final class SHQUsersExtensionTest extends TestCase
         self::assertSame('shq_users.managers.main', (string) $this->container->getAlias(UsersManagerInterface::class . ' $mainManager'));
 
         self::assertTrue($this->container->getDefinition(PasswordResetPolicy::class)->isPublic());
-        self::assertSame([3600], $this->container->getDefinition(PasswordResetPolicy::class)->getArguments());
+        self::assertSame([3600, 3, 180, '3 week'], $this->container->getDefinition(PasswordResetPolicy::class)->getArguments());
 
         // The same for the helper of the password reset: injectable on its own, without going through the manager.
         self::assertSame(PasswordResetHelper::class, $this->container->getDefinition('shq_users.password_reset.helper.main')->getClass());

@@ -277,12 +277,6 @@ parameters:
 			path: src/Repository/PasswordResetTokenRepository.php
 
 		-
-			message: '#^Method SerendipityHQ\\Bundle\\UsersBundle\\Repository\\PasswordResetTokenRepository\:\:removeExpiredResetPasswordRequests\(\) should return int but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Repository/PasswordResetTokenRepository.php
-
-		-
 			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -487,7 +481,7 @@ parameters:
 			path: tests/Functional/Manager/PasswordManagerTest.php
 
 		-
-			message: '#^Parameter \#8 \$eventDispatcher of class SerendipityHQ\\Bundle\\UsersBundle\\Manager\\PasswordManager constructor expects Symfony\\Component\\EventDispatcher\\EventDispatcherInterface, object given\.$#'
+			message: '#^Parameter \#4 \$eventDispatcher of class SerendipityHQ\\Bundle\\UsersBundle\\Manager\\PasswordManager constructor expects Symfony\\Component\\EventDispatcher\\EventDispatcherInterface, object given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Functional/Manager/PasswordManagerTest.php
