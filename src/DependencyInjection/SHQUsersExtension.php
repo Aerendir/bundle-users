@@ -22,12 +22,14 @@ use SerendipityHQ\Bundle\UsersBundle\Form\PasswordResetFormHandler;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordHelper;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Manager\EmailConfirmationManager;
+use SerendipityHQ\Bundle\UsersBundle\Manager\NotificationManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordRenewalManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationTokenInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordExpiryPolicy;
 use SerendipityHQ\Bundle\UsersBundle\Security\UserPasswordRenewalStatusChecker;
@@ -132,6 +134,11 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $passResetSignIn              = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RESET][Configuration::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN];
         $passResetSignInFirewall      = $passResetSignIn['enabled'] ? $passResetSignIn[Configuration::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_FIREWALL] : null;
         $passResetSignInAuthenticator = $passResetSignIn[Configuration::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_AUTHENTICATOR];
+
+        /** @var class-string<NotificationInterface>|null $notificationClass */
+        $notificationClass             = $config[Configuration::BUNDLE_CONFIG_NOTIFICATION_CLASS];
+        $notificationManagerDefinition = new Definition(NotificationManager::class, [$entityManagerReference, $dispatcherReference, $notificationClass]);
+        $containerBuilder->setDefinition(NotificationManager::class, $notificationManagerDefinition)->setPublic(true);
 
         $passwordExpiryPolicyDefinition = new Definition(PasswordExpiryPolicy::class, [$passwordMaxAge, $passwordWarningPeriod]);
         $containerBuilder->setDefinition(PasswordExpiryPolicy::class, $passwordExpiryPolicyDefinition)->setPublic(true);

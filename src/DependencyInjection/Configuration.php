@@ -16,6 +16,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\DependencyInjection;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationTokenInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
@@ -42,6 +43,7 @@ final class Configuration implements ConfigurationInterface
     public const BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE                         = 'renewal_html_template';
     public const BUNDLE_CONFIG_PASS_RESET_TEXT_TEMPLATE                           = 'reset_text_template';
     public const BUNDLE_CONFIG_PASS_RESET_HTML_TEMPLATE                           = 'reset_html_template';
+    public const BUNDLE_CONFIG_NOTIFICATION_CLASS                                 = 'notification_class';
     public const BUNDLE_CONFIG_EMAIL_CONFIRMATION                                 = 'email_confirmation';
     public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN                        = 'lifespan';
     public const BUNDLE_CONFIG_EMAIL_CONFIRMATION_TOKEN_CLASS                     = 'token_class';
@@ -150,6 +152,14 @@ final class Configuration implements ConfigurationInterface
                                 ->end()
                             ->end()
                         ->end()
+                    ->end()
+                ->end()
+                ->scalarNode(self::BUNDLE_CONFIG_NOTIFICATION_CLASS)
+                    ->info('The class of the app that records the notifications sent to the users, implementing NotificationInterface. Null: none are recorded, and what needs them refuses to run.')
+                    ->defaultNull()
+                    ->validate()
+                        ->ifTrue(static fn (mixed $class): bool => ! is_string($class) || ! is_a($class, NotificationInterface::class, true))
+                        ->thenInvalid('The class of the notifications must implement ' . NotificationInterface::class . ': %s given.')
                     ->end()
                 ->end()
                 ->arrayNode(self::BUNDLE_CONFIG_EMAIL_CONFIRMATION)

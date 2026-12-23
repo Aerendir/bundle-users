@@ -18,6 +18,7 @@ use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\SHQUsersBundle;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Controller\TestController;
+use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\Notification;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
@@ -124,7 +125,8 @@ final class SHQBundleUsersTestKernel extends BaseKernel
         ]);
 
         $container->loadFromExtension('shq_users', [
-            'password' => ['max_age' => '90 days'],
+            'password'           => ['max_age' => '90 days', 'warning_period' => '14 days'],
+            'notification_class' => Notification::class,
         ]);
 
         $zenstruckFoundryConfig = [];

@@ -5,6 +5,7 @@ Every exception of the bundle extends `UsersException`, so an app can catch them
 - `UsersException`
     - `UsersManagerException` — `managerNotFound()`: no manager for that provider; `providerMustBeSpecified()`: there are more providers and none was named.
     - `UserClassMustImplementInterface` — the user class lacks an interface a feature needs.
+    - `NotificationClassNotConfigured` — a notification has to be recorded, but `shq_users.notification_class` names no class.
         - `UserClassMustImplementUserInterface`
         - `UserClassMustImplementHasPlainPasswordInterface`
         - `UserClassMustImplementHasRolesInterface`

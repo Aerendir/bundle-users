@@ -55,6 +55,7 @@ final class ConfigurationTest extends TestCase
                     ],
                 ],
             ],
+            Configuration::BUNDLE_CONFIG_NOTIFICATION_CLASS => null,
             Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION => [
                 Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN      => '+1 day',
                 Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TOKEN_CLASS   => EmailConfirmationToken::class,
@@ -136,6 +137,7 @@ final class ConfigurationTest extends TestCase
                     Configuration::SECURITY_PROVIDERS_ENTITY_PROPERTY => 'email',
                 ],
             ],
+            Configuration::BUNDLE_CONFIG_NOTIFICATION_CLASS => null,
             Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION => [
                 Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_LIFESPAN      => '+1 day',
                 Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TOKEN_CLASS   => EmailConfirmationToken::class,

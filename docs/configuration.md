@@ -7,6 +7,8 @@ Every option has a default: the bundle works without any `shq_users` configurati
 ```yaml
 # config/packages/shq_users.yaml
 shq_users:
+    # The class of the app that records the notifications sent to the users. Null: none are recorded.
+    notification_class: ~
     password:
         # How old a password can get before it expires, as a relative date format ("90 days"). Null: never.
         max_age: ~
@@ -51,6 +53,7 @@ shq_users:
 
 | Option | Default | What it does |
 |---|---|---|
+| `notification_class` | none | The class of the app that records the notifications sent to the users: see [Notifications](notifications.md). |
 | `password.max_age` | none | How old a password can get: from then on the login is refused until it is renewed. See [Password renewal](password-renewal.md). |
 | `password.warning_period` | none | How long before its password expires the user is warned at login. |
 | `password.force_renewal_on_magic_link_login` | `true` | Whether a user whose password is to renew is refused also when it logs in with a magic link: see [Magic links](magic-links.md). |
