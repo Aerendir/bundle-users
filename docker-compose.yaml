@@ -4,8 +4,8 @@ services:
     container_name: ${PROJECT_NAME:-bundle-users}-${PHP_V:-8.2}
     build:
       context: .
-      # This has to be the same name as set in Dockerfiles `as container-name-xx´
-      target: ${PROJECT_NAME:-bundle-users}-${PHP_V_ID:-82}
+      # The name of the stage in the Dockerfiles: the bundle's, whatever the folder is called, as a worktree's.
+      target: bundle-users-${PHP_V_ID:-82}
       dockerfile: .docker/php/${PHP_V:-8.2}/Dockerfile
     volumes:
       - .:/project

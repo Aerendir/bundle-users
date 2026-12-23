@@ -9,10 +9,8 @@ SF_V ?= 6.4
 # Helper variable to use in `docker-compose.yaml`
 PHP_V_ID := $(shell echo $(PHP_V) | tr -d .)
 
-# This value is the root folder of the library.
-# It has to correspond to the name of the image in each Dockerfile:
-#
-#    FROM php:8.3-cli as folder-name-83
+# The name of the folder, which names the image and the containers: each worktree of the bundle has its own, so they
+# run side by side.
 PROJECT_NAME := $(notdir $(shell pwd))
 
 # Executables (local)
@@ -76,7 +74,7 @@ start: ## Starts the containers to run the bundle (all in detached mode - no log
 	$(MAKE) stop
 	$(DOCKER_COMP) up -d
 	@docker image rm bundle-users-php:current 2>/dev/null || true
-	@docker tag bundle-users-php:$(PHP_V) bundle-users-php:current
+	@docker tag $(PROJECT_NAME)-php:$(PHP_V) bundle-users-php:current
 
 stax: ## Starts, WITH XDEBUG, the containers to run the bundle (all in detached mode - no logs). Ex.: make stax 8.2
 	$(MAKE) stop
