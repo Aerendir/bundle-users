@@ -32,6 +32,7 @@ use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
 use SerendipityHQ\Bundle\UsersBundle\Repository\PasswordResetTokenRepository;
+use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordResetPolicy;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenEncoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenValidatorInterface;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -54,6 +55,7 @@ final class PasswordManager
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly PasswordHelper $passwordHelper,
         private readonly PasswordResetHelper $passwordResetHelper,
+        private readonly PasswordResetPolicy $passwordResetPolicy,
         private readonly TokenEncoder $passwordResetTokenEncoder,
         private readonly TokenValidatorInterface $passwordResetTokenValidator,
         private readonly ?string $passResetTokenClass,
@@ -118,7 +120,7 @@ final class PasswordManager
         $this->entityManager->persist($resetToken);
         $publicToken = $this->passwordResetTokenEncoder->encode($publicResetToken);
         $expiresAt   = $resetToken->getExpiresAt();
-        $lifetime    = $this->passwordResetHelper->getTokenLifetime();
+        $lifetime    = $this->passwordResetPolicy->getTokenLifetime();
         $event       = new PasswordResetTokenCreatedEvent($user, $publicToken, $expiresAt, $lifetime);
         $this->eventDispatcher->dispatch($event);
 

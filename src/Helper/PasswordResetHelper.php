@@ -15,6 +15,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Helper;
 
 use SerendipityHQ\Bundle\UsersBundle\Model\PasswordResetTokenPublic;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
+use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordResetPolicy;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGeneratorInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -35,28 +36,17 @@ final class PasswordResetHelper
      */
     public const SESSION_PUBLIC_TOKEN = 'shq_users.password_reset.public_token';
 
-    /** @var int The default life time of a token (in seconds): `shq_users.password.reset_request.token_lifetime` changes it */
-    public const RESET_TOKEN_LIFETIME = 3600;
-
     private SessionInterface $session;
 
     public function __construct(
         private readonly TokenGeneratorInterface $passwordResetTokenGenerator,
         RequestStack $requestStack,
-        private readonly int $tokenLifetime = self::RESET_TOKEN_LIFETIME,
+        private readonly PasswordResetPolicy $resetPolicy = new PasswordResetPolicy(),
     ) {
         try {
             $this->session = $requestStack->getSession();
         } catch (\Throwable) {
         }
-    }
-
-    /**
-     * How long a reset token is valid, in seconds.
-     */
-    public function getTokenLifetime(): int
-    {
-        return $this->tokenLifetime;
     }
 
     public function getPasswordResetTokenGenerator(): TokenGeneratorInterface
@@ -97,11 +87,11 @@ final class PasswordResetHelper
     }
 
     /**
-     * Activates the stored token for the configured lifetime, and returns the part of it that travels in the link.
+     * Activates the stored token for the lifetime the policy gives it, and returns the part of it that travels in the link.
      */
     public function activateResetToken(PasswordResetTokenInterface $resetToken): PasswordResetTokenPublic
     {
-        $expiresAt = new \DateTimeImmutable(sprintf('+%d seconds', $this->tokenLifetime));
+        $expiresAt = $this->resetPolicy->calculateTokenExpiresAt(new \DateTimeImmutable());
 
         return $this->passwordResetTokenGenerator->create($resetToken, $expiresAt);
     }

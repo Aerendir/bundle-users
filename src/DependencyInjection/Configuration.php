@@ -13,10 +13,10 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\DependencyInjection;
 
-use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationToken;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationTokenInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
+use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordResetPolicy;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
@@ -112,7 +112,7 @@ final class Configuration implements ConfigurationInterface
                                 ->integerNode(self::BUNDLE_CONFIG_PASS_RESET_TOKEN_LIFETIME)
                                     ->info('How long a reset token is valid, in seconds.')
                                     ->min(1)
-                                    ->defaultValue(PasswordResetHelper::RESET_TOKEN_LIFETIME)
+                                    ->defaultValue(PasswordResetPolicy::DEFAULT_TOKEN_LIFETIME)
                                 ->end()
                                 ->arrayNode(self::BUNDLE_CONFIG_PASS_RESET_THROTTLING)
                                     ->addDefaultsIfNotSet()

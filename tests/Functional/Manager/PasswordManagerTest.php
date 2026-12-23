@@ -25,6 +25,7 @@ use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordHelper;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
+use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordResetPolicy;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\PasswordResetToken;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenEncoder;
@@ -519,6 +520,7 @@ final class PasswordManagerTest extends KernelTestCase
             self::getContainer()->get('event_dispatcher'),
             $this->passwordHelper,
             $this->passwordResetHelper,
+            new PasswordResetPolicy(),
             new TokenEncoder(),
             $this->tokenValidator,
             PasswordResetToken::class,
