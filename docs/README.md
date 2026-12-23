@@ -15,7 +15,7 @@ It offers tools, and takes no decision for the app: it never flushes the entity 
 - [Email confirmation](email-confirmation.md): confirming an email with a link, the email the bundle can write for the app, and refusing the login of an unconfirmed user.
 - [Activation](activation.md): activating and deactivating users, and refusing the login of a deactivated one.
 - [Passwords](password.md): how passwords are hashed, and how a user changes its own.
-- [Password renewal](password-renewal.md): expiring old passwords, forcing everybody to renew theirs, the grace period and the dedicated renewal flow.
+- [Password renewal](password-renewal.md): expiring old passwords, forcing everybody to renew theirs, warning the user before its password expires, and the dedicated renewal flow.
 - [Password reset](password-reset.md): the whole flow to reset a forgotten password.
 - [Magic links](magic-links.md): what the bundle does when a user logs in with Symfony's login link.
 - [Events](events.md): every event the bundle dispatches, and when.

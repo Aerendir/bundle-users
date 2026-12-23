@@ -17,13 +17,13 @@ use Symfony\Component\Security\Core\Exception\AccountStatusException;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
- * Thrown at login when the password of the user is to renew because the renewal was forced, and its grace period is over.
+ * Thrown at login when the password of the user is to renew because the renewal was forced, and its date came.
  */
 final class PasswordRenewalForced extends AccountStatusException
 {
     public function __construct(UserInterface $user)
     {
-        parent::__construct('The renewal of the password of the user was forced, and its grace period is over.');
+        parent::__construct('The renewal of the password of the user was forced, and its date came.');
         $this->setUser($user);
     }
 

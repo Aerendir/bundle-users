@@ -14,17 +14,21 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Manager;
 
 use Doctrine\ORM\EntityManagerInterface;
+use SerendipityHQ\Bundle\UsersBundle\Event\PasswordRenewalRequestedEvent;
 use SerendipityHQ\Bundle\UsersBundle\Exception\CurrentPasswordInvalid;
-use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordMaxAgeNotConfigured;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
+use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordExpiryPolicy;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\PasswordRenewal;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
- * Applies the transitions of the password's state machine, finds the passwords to renew and renews one. It sends no
- * email: the app does, for example with `PasswordRenewalEmailFactory`.
+ * Applies the transitions of the password's state machine, moves the date its password expires, finds the passwords to
+ * act on and renews one. It sends no email: it dispatches the events an app sends them from, for example with
+ * `PasswordRenewalEmailFactory`.
  *
  * It does not flush: whoever handles the input (a controller, a command) saves the users.
  *
@@ -39,22 +43,13 @@ final class PasswordRenewalManager
         private readonly WorkflowInterface $passwordRenewal,
         private readonly PasswordHasherFactoryInterface $hasherFactory,
         private readonly EntityManagerInterface $entityManager,
+        private readonly EventDispatcherInterface $dispatcher,
+        private readonly PasswordExpiryPolicy $expiryPolicy,
         private readonly string $secUserClass,
-        private readonly ?string $maxAge,
     ) {}
 
     /**
-     * Whether the password is older than `shq_users.password.max_age`.
-     */
-    public function isOutdated(HasPasswordRenewalInterface $user, ?\DateTimeImmutable $now = null): bool
-    {
-        $changedAt = $user->getPasswordChangedAt();
-
-        return null !== $changedAt && $changedAt <= $this->outdatedBefore($now ?? new \DateTimeImmutable());
-    }
-
-    /**
-     * The users whose password is valid but older than `shq_users.password.max_age`.
+     * The users whose password is still valid although its expiry has come.
      *
      * @return list<HasPasswordRenewalInterface>
      */
@@ -65,9 +60,9 @@ final class PasswordRenewalManager
             ->select('u')
             ->from($this->secUserClass, 'u')
             ->where('u.passwordRenewalState = :valid')
-            ->andWhere('u.passwordChangedAt <= :before')
+            ->andWhere('u.passwordExpiresAt <= :now')
             ->setParameter('valid', PasswordRenewal::PLACE_VALID)
-            ->setParameter('before', $this->outdatedBefore($now ?? new \DateTimeImmutable()))
+            ->setParameter('now', $now ?? new \DateTimeImmutable())
             ->getQuery()
             ->getResult();
 
@@ -81,16 +76,17 @@ final class PasswordRenewalManager
      */
     public function findForceable(): array
     {
-        /** @var list<HasPasswordRenewalInterface> $users */
-        $users = $this->entityManager->createQueryBuilder()
-            ->select('u')
-            ->from($this->secUserClass, 'u')
-            ->where('u.passwordRenewalState != :forced')
-            ->setParameter('forced', PasswordRenewal::PLACE_RENEWAL_FORCED)
-            ->getQuery()
-            ->getResult();
+        return $this->findByState('!=', PasswordRenewal::PLACE_RENEWAL_FORCED);
+    }
 
-        return $users;
+    /**
+     * The users whose expiry follows the age of their password: all the valid ones.
+     *
+     * @return list<HasPasswordRenewalInterface>
+     */
+    public function findValid(): array
+    {
+        return $this->findByState('=', PasswordRenewal::PLACE_VALID);
     }
 
     public function canExpire(HasPasswordRenewalInterface $user): bool
@@ -99,12 +95,27 @@ final class PasswordRenewalManager
     }
 
     /**
-     * @param string|null $grace How long the user can still log in, as a relative date format (`+7 days`); null for none
+     * Marks the password as expired: the login is already refused from its expiry on, this records it on the user.
      */
-    public function expire(HasPasswordRenewalInterface $user, ?string $grace = null, ?\DateTimeImmutable $now = null): void
+    public function expire(HasPasswordRenewalInterface $user): void
     {
         $this->passwordRenewal->apply($user, PasswordRenewal::TRANSITION_EXPIRE);
-        $user->setPasswordRenewalDeadline($this->deadline($grace, $now));
+    }
+
+    /**
+     * Expires every password whose expiry has come.
+     *
+     * @return list<HasPasswordRenewalInterface> The users whose password expired
+     */
+    public function expireOutdated(?\DateTimeImmutable $now = null): array
+    {
+        $users = $this->findOutdated($now);
+
+        foreach ($users as $user) {
+            $this->expire($user);
+        }
+
+        return $users;
     }
 
     public function canForceRenewal(HasPasswordRenewalInterface $user): bool
@@ -113,12 +124,83 @@ final class PasswordRenewalManager
     }
 
     /**
-     * @param string|null $grace How long the user can still log in, as a relative date format (`+7 days`); null for none
+     * @param \DateTimeImmutable|null $at When the password expires; null: now
      */
-    public function forceRenewal(HasPasswordRenewalInterface $user, ?string $grace = null, ?\DateTimeImmutable $now = null): void
+    public function forceRenewal(HasPasswordRenewalInterface $user, ?\DateTimeImmutable $at = null): void
     {
         $this->passwordRenewal->apply($user, PasswordRenewal::TRANSITION_FORCE_RENEWAL);
-        $user->setPasswordRenewalDeadline($this->deadline($grace, $now));
+        $user->setPasswordExpiresAt($at ?? new \DateTimeImmutable());
+    }
+
+    /**
+     * Forces every user to renew its password, whatever its age.
+     *
+     * @param \DateTimeImmutable|null $at When the passwords expire; null: now
+     *
+     * @return list<HasPasswordRenewalInterface> The users forced
+     */
+    public function forceRenewalOfAll(?\DateTimeImmutable $at = null): array
+    {
+        $at ??= new \DateTimeImmutable();
+        $users = $this->findForceable();
+
+        foreach ($users as $user) {
+            $this->forceRenewal($user, $at);
+        }
+
+        return $users;
+    }
+
+    /**
+     * Sets when the password expires from the age `shq_users.password.max_age` allows: for a user whose expiry was set
+     * under another `max_age`. Without `max_age`, the password no longer expires.
+     */
+    public function recomputeExpiry(HasPasswordRenewalInterface $user): void
+    {
+        $changedAt = $user->getPasswordChangedAt();
+
+        $user->setPasswordExpiresAt(null === $changedAt ? null : $this->expiryPolicy->calculateExpiresAt($changedAt));
+    }
+
+    /**
+     * Recomputes the expiry of every valid password, after `shq_users.password.max_age` changed.
+     *
+     * @return list<HasPasswordRenewalInterface> The users whose expiry was recomputed
+     */
+    public function recomputeExpiries(): array
+    {
+        $users = $this->findValid();
+
+        foreach ($users as $user) {
+            $this->recomputeExpiry($user);
+        }
+
+        return $users;
+    }
+
+    /**
+     * Records that the password changed now, and sets when it expires.
+     */
+    public function markChanged(HasPasswordRenewalInterface $user, ?\DateTimeImmutable $now = null): void
+    {
+        $now ??= new \DateTimeImmutable();
+
+        $user->setPasswordChangedAt($now);
+        $user->setPasswordExpiresAt($this->expiryPolicy->calculateExpiresAt($now));
+    }
+
+    /**
+     * Dispatches PasswordRenewalRequestedEvent for each user, for the app to tell it.
+     *
+     * @param list<HasPasswordRenewalInterface> $users
+     */
+    public function requestRenewal(array $users, string $locale, ?string $renewalUrl): void
+    {
+        foreach ($users as $user) {
+            if ($user instanceof UserInterface) {
+                $this->dispatcher->dispatch(new PasswordRenewalRequestedEvent($user, $locale, $renewalUrl));
+            }
+        }
     }
 
     public function canRenew(HasPasswordRenewalInterface $user): bool
@@ -143,30 +225,30 @@ final class PasswordRenewalManager
     }
 
     /**
-     * The user has a new password, whatever the way it got it (the renewal or a reset): it is valid again.
+     * The user has a new password, whatever the way it got it (the renewal or a reset): it is valid again. Its new expiry
+     * is set when the new password is hashed.
      */
     public function markRenewed(HasPasswordRenewalInterface $user): void
     {
         if ($this->canRenew($user)) {
             $this->passwordRenewal->apply($user, PasswordRenewal::TRANSITION_RENEW);
         }
-
-        $user->setPasswordRenewalDeadline(null);
     }
 
-    private function outdatedBefore(\DateTimeImmutable $now): \DateTimeImmutable
+    /**
+     * @return list<HasPasswordRenewalInterface>
+     */
+    private function findByState(string $operator, string $state): array
     {
-        if (null === $this->maxAge) {
-            throw new PasswordMaxAgeNotConfigured();
-        }
+        /** @var list<HasPasswordRenewalInterface> $users */
+        $users = $this->entityManager->createQueryBuilder()
+            ->select('u')
+            ->from($this->secUserClass, 'u')
+            ->where('u.passwordRenewalState ' . $operator . ' :state')
+            ->setParameter('state', $state)
+            ->getQuery()
+            ->getResult();
 
-        return $now->modify('-' . ltrim($this->maxAge, '+'));
-    }
-
-    private function deadline(?string $grace, ?\DateTimeImmutable $now): \DateTimeImmutable
-    {
-        $now ??= new \DateTimeImmutable();
-
-        return null === $grace ? $now : $now->modify($grace);
+        return $users;
     }
 }

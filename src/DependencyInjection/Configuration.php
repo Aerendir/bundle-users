@@ -36,6 +36,7 @@ final class Configuration implements ConfigurationInterface
     public const BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_FIREWALL                   = 'firewall';
     public const BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_AUTHENTICATOR              = 'authenticator';
     public const BUNDLE_CONFIG_PASS_MAX_AGE                                       = 'max_age';
+    public const BUNDLE_CONFIG_PASS_WARNING_PERIOD                                = 'warning_period';
     public const BUNDLE_CONFIG_PASS_FORCE_RENEWAL_ON_MAGIC_LINK_LOGIN             = 'force_renewal_on_magic_link_login';
     public const BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE                         = 'renewal_text_template';
     public const BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE                         = 'renewal_html_template';
@@ -63,6 +64,10 @@ final class Configuration implements ConfigurationInterface
                     ->children()
                         ->scalarNode(self::BUNDLE_CONFIG_PASS_MAX_AGE)
                             ->info('How old a password can get before it expires, as a relative date format ("90 days"). Null: passwords do not expire.')
+                            ->defaultNull()
+                        ->end()
+                        ->scalarNode(self::BUNDLE_CONFIG_PASS_WARNING_PERIOD)
+                            ->info('How long before its password expires the user is warned, as a relative date format ("14 days"). Null: not before the login is refused.')
                             ->defaultNull()
                         ->end()
                         ->booleanNode(self::BUNDLE_CONFIG_PASS_FORCE_RENEWAL_ON_MAGIC_LINK_LOGIN)

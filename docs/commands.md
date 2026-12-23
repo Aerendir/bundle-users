@@ -9,7 +9,7 @@ Every command takes the user's unique (the value of the provider's property) and
 | `shq:user:deactivate` | `<unique>` | Deactivates the user. |
 | `shq:user:role:add` | `<unique> <roles>...` | Adds one or more roles to the user. |
 | `shq:user:role:rem` | `<unique> <roles>...` | Removes one or more roles from the user. |
-| `shq:user:password:expire` | — | Expires the passwords older than `shq_users.password.max_age`. |
+| `shq:user:password:expire` | — | Records as expired the passwords whose expiry came; with `--recompute`, recomputes the expiries from `shq_users.password.max_age`. |
 | `shq:user:password:force-renew` | — | Asks every user to renew its password. |
 
 The commands save the user themselves: they are the ones that receive the input.
@@ -102,19 +102,20 @@ $ bin/console shq:user:role:add jane@example.com ROLE_ADMIN ROLE_EDITOR
 
 They act on every user at once, so they take no unique. See [Password renewal](password-renewal.md).
 
-- `shq:user:password:expire` expires the valid passwords older than `shq_users.password.max_age`. **Run it from a cron**, for example once a day: passwords do not expire by themselves, only when this command finds them.
+- `shq:user:password:expire` moves to `expired` the valid passwords whose expiry came: the login is refused from the expiry on anyway, this records it, and with `--notify` asks the app to tell the users. Run it from a cron, for example once a day. With `-r`, `--recompute` it sets instead when each valid password expires from the current `shq_users.password.max_age`, after it changed.
 - `shq:user:password:force-renew` asks every user to renew its password, whatever its age: for example after a data breach. Run it by hand, when it is needed.
 
 | Option | What it does |
 |---|---|
-| `-g`, `--grace` | How long the users can still log in, as a relative date format in the future (`+7 days`). Without it, they cannot log in until they renew their password. |
+| `-t`, `--at` | `force-renew` only. When the passwords expire, as a date or a relative date format not in the past (`+7 days`, `2027-01-31`): until then the users log in and are warned. Without it, they cannot log in until they renew their password. |
+| `-r`, `--recompute` | `expire` only. Recomputes the expiries from `shq_users.password.max_age` instead of recording the expired passwords. |
 | `-a`, `--notify` | Dispatches `PasswordRenewalRequestedEvent` for each user: the app sends the email, to the address it chooses. |
 | `-l`, `--locale` | The locale of the email, `en` by default, passed to the event: a language, optionally with its region (`it`, `pt_BR`). |
 | `-u`, `--url` | The absolute URL of the page of the app where the password is renewed, passed to the event. |
 
 ```
 # crontab
-0 3 * * * cd /srv/app && bin/console shq:user:password:expire -g "+7 days" -a -u https://acme.example/password/renew
+0 3 * * * cd /srv/app && bin/console shq:user:password:expire -a -u https://acme.example/password/renew
 ```
 
 ```console

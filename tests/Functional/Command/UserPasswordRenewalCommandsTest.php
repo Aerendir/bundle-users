@@ -27,11 +27,11 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class UserPasswordRenewalCommandsTest extends KernelTestCase
 {
-    public function testExpireOutdatedExpiresOnlyTheOldPasswords(): void
+    public function testExpireMarksOnlyThePasswordsWhoseExpiryCame(): void
     {
         $kernel = self::bootKernel();
-        UserFactory::createOne(['email' => 'old@example.com', 'passwordChangedAt' => new \DateTimeImmutable('-91 days')]);
-        UserFactory::createOne(['email' => 'fresh@example.com', 'passwordChangedAt' => new \DateTimeImmutable('-1 day')]);
+        UserFactory::createOne(['email' => 'old@example.com', 'passwordExpiresAt' => new \DateTimeImmutable('-1 day')]);
+        UserFactory::createOne(['email' => 'fresh@example.com', 'passwordExpiresAt' => new \DateTimeImmutable('+1 day')]);
 
         $events     = [];
         $dispatcher = self::getContainer()->get('event_dispatcher');
@@ -41,14 +41,41 @@ final class UserPasswordRenewalCommandsTest extends KernelTestCase
         });
 
         $tester = new CommandTester((new Application($kernel))->find('shq:user:password:expire'));
-        $tester->execute(['-g' => '+7 days']);
+        $tester->execute([]);
 
         $tester->assertCommandIsSuccessful();
-        $this->assertStringContainsString('1 users have to renew their password.', $tester->getDisplay());
+        $this->assertStringContainsString('1 passwords expired.', $tester->getDisplay());
         $this->assertSame(PasswordRenewal::PLACE_EXPIRED, $this->reload('old@example.com')->getPasswordRenewalState());
         $this->assertSame(PasswordRenewal::PLACE_VALID, $this->reload('fresh@example.com')->getPasswordRenewalState());
         // Without --notify, nobody is told.
         $this->assertSame([], $events);
+    }
+
+    public function testExpireRecomputesTheExpiriesFromTheMaxAge(): void
+    {
+        $kernel    = self::bootKernel();
+        $changedAt = new \DateTimeImmutable('2026-12-01 10:00:00');
+        UserFactory::createOne(['email' => 'one@example.com', 'passwordChangedAt' => $changedAt, 'passwordExpiresAt' => new \DateTimeImmutable('2026-12-08 10:00:00')]);
+
+        $tester = new CommandTester((new Application($kernel))->find('shq:user:password:expire'));
+        $tester->execute(['--recompute' => true]);
+
+        $tester->assertCommandIsSuccessful();
+        $this->assertStringContainsString('1 passwords have a new expiry.', $tester->getDisplay());
+        $this->assertEquals($changedAt->modify('+90 days'), $this->reload('one@example.com')->getPasswordExpiresAt());
+        $this->assertSame(PasswordRenewal::PLACE_VALID, $this->reload('one@example.com')->getPasswordRenewalState());
+    }
+
+    public function testForceRenewalSetsTheExpiryItIsGiven(): void
+    {
+        $kernel = self::bootKernel();
+        UserFactory::createOne(['email' => 'one@example.com']);
+
+        $tester = new CommandTester((new Application($kernel))->find('shq:user:password:force-renew'));
+        $tester->execute(['--at' => '2099-01-31 00:00:00']);
+
+        $tester->assertCommandIsSuccessful();
+        $this->assertEquals(new \DateTimeImmutable('2099-01-31 00:00:00'), $this->reload('one@example.com')->getPasswordExpiresAt());
     }
 
     public function testForceRenewalReachesEveryUserAndAsksTheAppToNotifyThem(): void

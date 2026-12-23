@@ -30,7 +30,7 @@ final class PasswordRenewalEmailFactoryTest extends KernelTestCase
 
         $user = new User();
         $user->setPasswordRenewalState(PasswordRenewal::PLACE_RENEWAL_FORCED);
-        $user->setPasswordRenewalDeadline(new \DateTimeImmutable('2026-12-24 10:00:00'));
+        $user->setPasswordExpiresAt(new \DateTimeImmutable('2026-12-24 10:00:00'));
 
         $email = $factory->create($user, 'test@example.com', 'en', 'https://example.com/renew');
 

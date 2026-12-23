@@ -29,6 +29,7 @@ use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Manager\UsersManagerRegistry;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationTokenInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
+use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordExpiryPolicy;
 use SerendipityHQ\Bundle\UsersBundle\Security\UserPasswordRenewalStatusChecker;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenEncoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGenerator;
@@ -118,9 +119,10 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $emailConfirmationTextTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_TEXT_TEMPLATE];
         $emailConfirmationHtmlTemplate = $emailConfirmationConfig[Configuration::BUNDLE_CONFIG_EMAIL_CONFIRMATION_HTML_TEMPLATE];
 
-        /** @var array{max_age: string|null, force_renewal_on_magic_link_login: bool, renewal_text_template: string|null, renewal_html_template: string|null, reset_text_template: string|null, reset_html_template: string|null, reset_request: array{token_lifetime: int, then_sign_in: array{enabled: bool, firewall: string|null, authenticator: string|null}}} $passwordConfig */
+        /** @var array{max_age: string|null, warning_period: string|null, force_renewal_on_magic_link_login: bool, renewal_text_template: string|null, renewal_html_template: string|null, reset_text_template: string|null, reset_html_template: string|null, reset_request: array{token_lifetime: int, then_sign_in: array{enabled: bool, firewall: string|null, authenticator: string|null}}} $passwordConfig */
         $passwordConfig               = $config[Configuration::BUNDLE_CONFIG_PASS];
         $passwordMaxAge               = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_MAX_AGE];
+        $passwordWarningPeriod        = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_WARNING_PERIOD];
         $forceRenewalOnMagicLinkLogin = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_FORCE_RENEWAL_ON_MAGIC_LINK_LOGIN];
         $passwordRenewalTextTemplate  = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RENEWAL_TEXT_TEMPLATE];
         $passwordRenewalHtmlTemplate  = $passwordConfig[Configuration::BUNDLE_CONFIG_PASS_RENEWAL_HTML_TEMPLATE];
@@ -131,8 +133,12 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
         $passResetSignInFirewall      = $passResetSignIn['enabled'] ? $passResetSignIn[Configuration::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_FIREWALL] : null;
         $passResetSignInAuthenticator = $passResetSignIn[Configuration::BUNDLE_CONFIG_PASS_RESET_THEN_SIGN_IN_AUTHENTICATOR];
 
+        $passwordExpiryPolicyDefinition = new Definition(PasswordExpiryPolicy::class, [$passwordMaxAge, $passwordWarningPeriod]);
+        $containerBuilder->setDefinition(PasswordExpiryPolicy::class, $passwordExpiryPolicyDefinition)->setPublic(true);
+
         $passwordRenewalStatusCheckerDefinition = $containerBuilder->getDefinition(UserPasswordRenewalStatusChecker::class);
         $passwordRenewalStatusCheckerDefinition->setArgument('$forceRenewalOnMagicLinkLogin', $forceRenewalOnMagicLinkLogin);
+        $passwordRenewalStatusCheckerDefinition->setArgument('$expiryPolicy', new Reference(PasswordExpiryPolicy::class));
 
         // Optional: only when the app can build templated emails.
         if (class_exists(Email::class) && class_exists(TemplatedEmail::class)) {
@@ -198,8 +204,9 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
                 new Reference('state_machine.' . PasswordRenewal::NAME),
                 $userPasswordHasherFactoryReference,
                 $entityManagerReference,
+                $dispatcherReference,
+                new Reference(PasswordExpiryPolicy::class),
                 $secUserClass,
-                $passwordMaxAge,
             ]);
             $containerBuilder->setDefinition(PasswordRenewalManager::class, $passwordRenewalManagerDefinition)->setPublic(true);
 
@@ -228,7 +235,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
             $containerBuilder->setDefinition(PasswordResetFormHandler::class, $passwordResetFormHandlerDefinition)->setPublic(true);
 
             if (\is_subclass_of($secUserClass, HasPlainPasswordInterface::class)) {
-                $userEncodePasswordListenerDefinition = (new Definition(UserEncodePasswordListener::class, [$passwordManagerDefinition]))
+                $userEncodePasswordListenerDefinition = (new Definition(UserEncodePasswordListener::class, [$passwordManagerDefinition, $passwordRenewalManagerDefinition]))
                     ->addTag(
                         'doctrine.orm.entity_listener',
                         [

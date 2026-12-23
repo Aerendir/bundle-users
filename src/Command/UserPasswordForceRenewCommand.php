@@ -13,8 +13,15 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Command;
 
-use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
+use Doctrine\ORM\EntityManagerInterface;
+use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\AtCommandOption;
+use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\LocaleCommandOption;
+use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\NotifyCommandOption;
+use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\UrlCommandOption;
+use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordRenewalManager;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 
 /**
  * @psalm-api
@@ -22,15 +29,34 @@ use Symfony\Component\Console\Attribute\AsCommand;
 #[AsCommand('shq:user:password:force-renew', 'Forces every user to renew its password, whatever its age: for example after a data breach.')]
 final class UserPasswordForceRenewCommand extends AbstractUserPasswordRenewalCommand
 {
-    #[\Override]
-    protected function findUsers(): array
-    {
-        return $this->passwordRenewalManager->findForceable();
+    public function __construct(
+        PasswordRenewalManager $passwordRenewalManager,
+        EntityManagerInterface $entityManager,
+        NotifyCommandOption $notifyCommandOption,
+        LocaleCommandOption $localeCommandOption,
+        UrlCommandOption $urlCommandOption,
+        private readonly AtCommandOption $atCommandOption,
+    ) {
+        parent::__construct($passwordRenewalManager, $entityManager, $notifyCommandOption, $localeCommandOption, $urlCommandOption);
     }
 
     #[\Override]
-    protected function apply(HasPasswordRenewalInterface $user, ?string $grace): void
+    protected function configure(): void
     {
-        $this->passwordRenewalManager->forceRenewal($user, $grace);
+        parent::configure();
+
+        $this->addOption(AtCommandOption::NAME, AtCommandOption::SHORTCUT, InputOption::VALUE_REQUIRED, 'When the passwords expire, as a date or a relative date format ("+7 days"): until then the users log in and are warned. Without it, they cannot log in until they renew it.');
+    }
+
+    #[\Override]
+    protected function act(InputInterface $input): array
+    {
+        return $this->passwordRenewalManager->forceRenewalOfAll($this->atCommandOption->getValueOrNull($input));
+    }
+
+    #[\Override]
+    protected function report(int $count, InputInterface $input): string
+    {
+        return sprintf('%d users have to renew their password.', $count);
     }
 }

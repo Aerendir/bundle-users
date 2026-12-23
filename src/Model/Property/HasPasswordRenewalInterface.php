@@ -32,11 +32,12 @@ interface HasPasswordRenewalInterface
     public function setPasswordChangedAt(\DateTimeImmutable $passwordChangedAt): void;
 
     /**
-     * Until when a user whose password is to renew can still log in: null when the password is valid.
+     * When the password expires, from which on the login is refused: set at every change of the password from
+     * `shq_users.password.max_age`, and moved by a forced renewal. Null when it never expires.
      */
-    public function getPasswordRenewalDeadline(): ?\DateTimeImmutable;
+    public function getPasswordExpiresAt(): ?\DateTimeImmutable;
 
-    public function setPasswordRenewalDeadline(?\DateTimeImmutable $passwordRenewalDeadline): void;
+    public function setPasswordExpiresAt(?\DateTimeImmutable $passwordExpiresAt): void;
 
     public function isPasswordRenewalRequired(): bool;
 }
