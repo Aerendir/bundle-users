@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Email;
 
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Builds the email that carries the link of a password reset, without sending it: the app sends it the way it sends its
@@ -25,16 +24,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * @psalm-api
  */
-final class PasswordResetEmailFactory
+final class PasswordResetEmailFactory extends AbstractEmailFactory
 {
-    public const TRANSLATION_DOMAIN = 'shq_users';
-
-    public function __construct(
-        private readonly ?TranslatorInterface $translator,
-        private readonly ?string $textTemplate,
-        private readonly ?string $htmlTemplate,
-    ) {}
-
     /**
      * @param string             $email     The address of the user who asked for the reset
      * @param string             $resetUrl  The page of the app that receives the token
@@ -42,30 +33,12 @@ final class PasswordResetEmailFactory
      */
     public function create(string $email, string $resetUrl, \DateTimeInterface $expiresAt, string $locale = 'en'): TemplatedEmail
     {
-        if (null === $this->textTemplate && null === $this->htmlTemplate) {
-            throw new \LogicException('The password reset email needs a text template, an HTML one, or both.');
-        }
+        return $this->build($email, ['url' => $resetUrl, 'expires_at' => $expiresAt->format(\DateTimeInterface::ATOM)], $locale);
+    }
 
-        $subject = null === $this->translator ? 'password_reset.subject' : $this->translator->trans('password_reset.subject', [], self::TRANSLATION_DOMAIN, $locale);
-
-        $message = (new TemplatedEmail())
-            ->to($email)
-            ->subject($subject)
-            ->context([
-                'url'        => $resetUrl,
-                'expires_at' => $expiresAt->format(\DateTimeInterface::ATOM),
-                'locale'     => $locale,
-            ])
-            ->locale($locale);
-
-        if (null !== $this->textTemplate) {
-            $message->textTemplate($this->textTemplate);
-        }
-
-        if (null !== $this->htmlTemplate) {
-            $message->htmlTemplate($this->htmlTemplate);
-        }
-
-        return $message;
+    #[\Override]
+    protected function getTranslationKey(): string
+    {
+        return 'password_reset';
     }
 }
