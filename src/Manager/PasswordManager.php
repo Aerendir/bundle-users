@@ -27,9 +27,11 @@ use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenTooMuchStillAct
 use SerendipityHQ\Bundle\UsersBundle\Exception\UserClassMustImplementHasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordHelper;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\RequestedPasswordReset;
 use SerendipityHQ\Bundle\UsersBundle\Repository\PasswordResetTokenRepository;
 use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordResetPolicy;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenEncoder;
@@ -58,6 +60,7 @@ final class PasswordManager
         private readonly ?Security $security = null,
         private readonly ?string $signInFirewall = null,
         private readonly ?string $signInAuthenticator = null,
+        private readonly ?NotificationManager $notificationManager = null,
     ) {
         // Only load the repository if the reset password feature is activated,
         // That means, the entity class that represents the token is implemented.
@@ -78,16 +81,18 @@ final class PasswordManager
     }
 
     /**
-     * Asks for a reset of the password of the user with this identifier: creates the token and dispatches
-     * `PasswordResetTokenCreatedEvent`, whose listener sends the link. False when no user has that identifier, or the
-     * token could not be created.
+     * Asks for a reset of the password of the user with this identifier: creates the token and records the notification of
+     * its email. Null when no user has that identifier, or the token could not be created.
+     *
+     * It sends nothing: the app saves, then calls `dispatchRequestedReset()`. An email that left before would carry a link
+     * that does not work, were the saving to fail, and name a notification that does not exist yet.
      */
-    public function requestReset(string $userIdentifier): bool
+    public function requestReset(string $userIdentifier): ?RequestedPasswordReset
     {
         $user = $this->entityManager->getRepository($this->secUserClass)->findOneBy([$this->secUserProperty => $userIdentifier]);
 
         if ( ! $user instanceof UserInterface) {
-            return false;
+            return null;
         }
 
         $this->checkThrottling($user);
@@ -109,17 +114,24 @@ final class PasswordManager
             $event = new PasswordResetTokenCreationFailedEvent($passwordResetException);
             $this->eventDispatcher->dispatch($event);
 
-            return false;
+            return null;
         }
 
         $this->entityManager->persist($resetToken);
-        $publicToken = $this->passwordResetTokenEncoder->encode($publicResetToken);
-        $expiresAt   = $resetToken->getExpiresAt();
-        $lifetime    = $this->passwordResetPolicy->getTokenLifetime();
-        $event       = new PasswordResetTokenCreatedEvent($user, $publicToken, $expiresAt, $lifetime);
-        $this->eventDispatcher->dispatch($event);
+        $publicToken  = $this->passwordResetTokenEncoder->encode($publicResetToken);
+        $expiresAt    = $resetToken->getExpiresAt();
+        $lifetime     = $this->passwordResetPolicy->getTokenLifetime();
+        $notification = $this->notificationManager?->recordWhenConfigured($user, NotificationInterface::TYPE_PASSWORD_RESET, NotificationInterface::CHANNEL_EMAIL);
 
-        return true;
+        return new RequestedPasswordReset($user, $publicToken, $expiresAt, $lifetime, $notification);
+    }
+
+    /**
+     * Dispatches `PasswordResetTokenCreatedEvent`, whose listener sends the link: to call once the reset is saved.
+     */
+    public function dispatchRequestedReset(RequestedPasswordReset $reset): void
+    {
+        $this->eventDispatcher->dispatch(new PasswordResetTokenCreatedEvent($reset->user, $reset->publicToken, $reset->expiresAt, $reset->lifetime, $reset->notification));
     }
 
     /**

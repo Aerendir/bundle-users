@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Email;
 
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 
 /**
@@ -27,13 +28,14 @@ use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 final class PasswordResetEmailFactory extends AbstractEmailFactory
 {
     /**
-     * @param string             $email     The address of the user who asked for the reset
-     * @param string             $resetUrl  The page of the app that receives the token
-     * @param \DateTimeInterface $expiresAt When the link stops working
+     * @param string                     $email        The address of the user who asked for the reset
+     * @param string                     $resetUrl     The page of the app that receives the token
+     * @param \DateTimeInterface         $expiresAt    When the link stops working
+     * @param NotificationInterface|null $notification The notification of the event, named in the email so that it is marked sent or failed
      */
-    public function create(string $email, string $resetUrl, \DateTimeInterface $expiresAt, string $locale = 'en'): TemplatedEmail
+    public function create(string $email, string $resetUrl, \DateTimeInterface $expiresAt, string $locale = 'en', ?NotificationInterface $notification = null): TemplatedEmail
     {
-        return $this->build($email, ['url' => $resetUrl, 'expires_at' => $expiresAt->format(\DateTimeInterface::ATOM)], $locale);
+        return $this->build($email, ['url' => $resetUrl, 'expires_at' => $expiresAt->format(\DateTimeInterface::ATOM)], $locale, $notification);
     }
 
     #[\Override]

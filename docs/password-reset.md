@@ -90,9 +90,14 @@ final class PasswordResetController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             try {
-                // False when no user has that identifier: say nothing different, to not disclose who is registered.
-                $this->passwordResetFormHandler->handleResetRequest($form);
+                // Null when no user has that identifier: say nothing different, to not disclose who is registered.
+                $reset = $this->passwordResetFormHandler->handleResetRequest($form);
                 $this->entityManager->flush();
+
+                // Only now the link can leave: see "Sending the link" below.
+                if (null !== $reset) {
+                    $this->passwordManager->dispatchRequestedReset($reset);
+                }
             } catch (PasswordResetException) {
                 // Too many requests: see "Throttling" below.
             }
@@ -167,9 +172,10 @@ The request form has one field, named after the provider's property (`email` in 
 
 ## An API, without forms and without a session
 
-An app whose frontend talks to it in JSON, behind stateless firewalls, has no pages and no session to keep the request and the token in. It calls `PasswordManager` alone, whose two methods take plain values and touch no session — `PasswordResetFormHandler` builds the pages above on them:
+An app whose frontend talks to it in JSON, behind stateless firewalls, has no pages and no session to keep the request and the token in. It calls `PasswordManager` alone, whose methods take plain values and touch no session — `PasswordResetFormHandler` builds the pages above on them:
 
-- `PasswordManager::requestReset(string $userIdentifier): bool` creates the token and dispatches `PasswordResetTokenCreatedEvent`;
+- `PasswordManager::requestReset(string $userIdentifier): ?RequestedPasswordReset` creates the token, and returns null when no user has that identifier;
+- `PasswordManager::dispatchRequestedReset(RequestedPasswordReset $reset)`, called once the app saved, dispatches `PasswordResetTokenCreatedEvent`;
 - `PasswordManager::resetPassword(string $publicToken, string $plainPassword)` checks the token, deletes it, sets the new plain password and returns the user; it throws a `PasswordResetException` when the token is unknown, expired or not valid.
 
 ```php
@@ -177,8 +183,12 @@ An app whose frontend talks to it in JSON, behind stateless firewalls, has no pa
 public function requestReset(#[MapRequestPayload] PasswordResetRequest $request): JsonResponse
 {
     try {
-        $this->passwordManager->requestReset($request->email);
+        $reset = $this->passwordManager->requestReset($request->email);
         $this->entityManager->flush();
+
+        if (null !== $reset) {
+            $this->passwordManager->dispatchRequestedReset($reset);
+        }
     } catch (PasswordResetRequestException) {
         // Too many requests: answer as for any other, to disclose nothing.
     }
@@ -225,9 +235,13 @@ shq_users:
 
 ## 3. Sending the link
 
-`requestReset()`, and so `handleResetRequest()`, dispatches `PasswordResetTokenCreatedEvent` with the user, the public token and when it expires: the only place where the token is in clear. A listener sends it.
+A reset takes two steps, with the app's `flush()` between them. `requestReset()`, and so `handleResetRequest()`, creates the token and returns a `RequestedPasswordReset`; `dispatchRequestedReset()` dispatches `PasswordResetTokenCreatedEvent` with the user, the public token and when it expires, and a listener sends the link. **Without the second call no email leaves.** An email sent before the `flush()` would carry a link that does not work, were the saving to fail.
 
-The bundle never sends emails, but `PasswordResetEmailFactory::create($email, $url, $expiresAt, $locale)` can write it: a Symfony `TemplatedEmail` addressed to `$email`, with the link and until when it works, in the locale asked, with no sender. The app adds the sender and sends it, or ignores the factory and writes its own. The bundle registers it only when `symfony/twig-bridge` and `symfony/mime` are installed.
+The `RequestedPasswordReset` and the event are the only places where the token is in clear: do not save them nor log them.
+
+When the app keeps the log of the [Notifications](notifications.md), `requestReset()` records the email there, and the event carries its notification: passed to the factory, it is named in the email, and so marked sent or failed. Without the log, `getNotification()` is null and the email is sent all the same.
+
+The bundle never sends emails, but `PasswordResetEmailFactory::create($email, $url, $expiresAt, $locale, $notification)` can write it: a Symfony `TemplatedEmail` addressed to `$email`, with the link and until when it works, in the locale asked, with no sender. The app adds the sender and sends it, or ignores the factory and writes its own. The bundle registers it only when `symfony/twig-bridge` and `symfony/mime` are installed.
 
 ```php
 // src/EventListener/SendPasswordResetLink.php
@@ -253,7 +267,7 @@ final class SendPasswordResetLink
     public function __invoke(PasswordResetTokenCreatedEvent $event): void
     {
         $url   = $this->urlGenerator->generate(Routes::PASSWORD_RESET_RESET, ['token' => $event->getPublicToken()], UrlGeneratorInterface::ABSOLUTE_URL);
-        $email = $this->emailFactory->create($event->getUser()->getEmail(), $url, $event->getExpiresAt());
+        $email = $this->emailFactory->create($event->getUser()->getEmail(), $url, $event->getExpiresAt(), notification: $event->getNotification());
 
         $this->mailer->send($email->from('noreply@acme.example'));
     }
@@ -262,7 +276,7 @@ final class SendPasswordResetLink
 
 The text part and the HTML part come from Twig templates the configuration can replace, each optional: `shq_users.password.reset_text_template` (the bundle's plain text one by default) and `shq_users.password.reset_html_template` (none by default). A template receives `url`, `expires_at` and `locale`. The texts are translated in six languages, in the domain `shq_users`, under `password_reset`.
 
-When the token cannot be created, `PasswordResetTokenCreationFailedEvent` carries the exception instead, and `requestReset()` returns `false`.
+When the token cannot be created, `PasswordResetTokenCreationFailedEvent` carries the exception instead, and `requestReset()` returns null.
 
 ## The token and its services
 
