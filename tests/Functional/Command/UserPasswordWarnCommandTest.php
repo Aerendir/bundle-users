@@ -60,6 +60,42 @@ final class UserPasswordWarnCommandTest extends KernelTestCase
         $this->assertCount(2, $this->notifications());
     }
 
+    public function testAnInterruptionCostsAtMostTheWarningOfTheUserAtHand(): void
+    {
+        $kernel = self::bootKernel();
+        foreach (['one', 'two', 'three'] as $name) {
+            UserFactory::createOne(['email' => $name . '@example.com', 'passwordExpiresAt' => new \DateTimeImmutable('+7 days')]);
+        }
+
+        $events     = $this->listenToTheWarnings();
+        $dispatcher = self::getContainer()->get('event_dispatcher');
+        $this->assertInstanceOf(EventDispatcherInterface::class, $dispatcher);
+        $dispatcher->addListener(PasswordExpiryWarningEvent::class, static function () use ($events): void {
+            if (2 === $events->count()) {
+                throw new \RuntimeException('Interrupted.');
+            }
+        });
+        $command = (new Application($kernel))->find('shq:user:password:warn');
+        $tester  = new CommandTester($command);
+
+        try {
+            $tester->execute([]);
+            $this->fail('The command has to stop.');
+        } catch (\RuntimeException $runtimeException) {
+            $this->assertSame('Interrupted.', $runtimeException->getMessage());
+        }
+
+        $this->assertCount(2, $this->notifications());
+
+        $tester->execute([]);
+
+        $this->assertStringContainsString('1 users were warned', $tester->getDisplay());
+        $this->assertCount(3, $this->notifications());
+        $warned = array_map(static fn (PasswordExpiryWarningEvent $event): string => $event->getUserWithPasswordRenewal()->getUserIdentifier(), $events->getArrayCopy());
+        sort($warned);
+        $this->assertSame(['one@example.com', 'three@example.com', 'two@example.com'], $warned);
+    }
+
     public function testWarnsAgainWhenTheExpiryMoved(): void
     {
         $kernel = self::bootKernel();

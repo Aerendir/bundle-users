@@ -20,7 +20,6 @@ use SerendipityHQ\Bundle\UsersBundle\Exception\CurrentPasswordInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Model\NotificationChannelEnum;
 use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\NotificationTypeEnum;
-use SerendipityHQ\Bundle\UsersBundle\Model\PasswordExpiryWarnings;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordExpiryPolicy;
@@ -233,12 +232,11 @@ final class PasswordRenewalManager
     }
 
     /**
-     * The users whose password is about to expire, a batch at a time: within the warning period, or before the date of a
-     * forced renewal.
+     * The users whose password is about to expire: within the warning period, or before the date of a forced renewal.
      *
      * @return list<HasPasswordRenewalInterface>
      */
-    public function findExpiring(int $offset, int $limit, ?\DateTimeImmutable $now = null): array
+    public function findExpiring(?\DateTimeImmutable $now = null): array
     {
         $now ??= new \DateTimeImmutable();
         $queryBuilder = $this->entityManager->createQueryBuilder()
@@ -246,8 +244,6 @@ final class PasswordRenewalManager
             ->from($this->secUserClass, 'u')
             ->where('u.passwordExpiresAt > :now')
             ->orderBy('u.passwordExpiresAt')
-            ->setFirstResult($offset)
-            ->setMaxResults($limit)
             ->setParameter('now', $now)
             ->setParameter('forced', PasswordRenewal::PLACE_RENEWAL_FORCED);
 
@@ -268,37 +264,34 @@ final class PasswordRenewalManager
     }
 
     /**
-     * Records the warning of the expiry for each user of a batch who was not warned of that expiry yet. It does not
-     * flush: the warnings are dispatched once saved, so that each notification has its identifier.
+     * Records the warning of the expiry: null when the password is not about to expire any more, or the user was already
+     * warned of that expiry. It does not flush: the warning is dispatched once saved, so that its notification exists.
      */
-    public function recordExpiryWarnings(int $offset, int $limit, ?\DateTimeImmutable $now = null): PasswordExpiryWarnings
+    public function recordExpiryWarning(HasPasswordRenewalInterface&UserInterface $user, ?\DateTimeImmutable $now = null): ?NotificationInterface
     {
         $notificationManager = $this->notificationManager ?? throw new \LogicException('Warning of an expiry needs the NotificationManager.');
-        $users               = $this->findExpiring($offset, $limit, $now);
-        $warnings            = [];
+        $now ??= new \DateTimeImmutable();
 
-        foreach ($users as $user) {
-            $reference = $user->getPasswordExpiresAt()?->format(\DateTimeInterface::ATOM);
-
-            if ( ! $user instanceof UserInterface || $notificationManager->wasRecorded($user, NotificationTypeEnum::PasswordExpiryWarning, $reference)) {
-                continue;
-            }
-
-            $notification = $notificationManager->record($user, NotificationTypeEnum::PasswordExpiryWarning, NotificationChannelEnum::Email, $reference, $now);
-            $warnings[]   = ['user' => $user, 'notification' => $notification];
+        if (false === $this->expiryPolicy->isInWarningPeriod($user, $now)) {
+            return null;
         }
 
-        return new PasswordExpiryWarnings($warnings, \count($users));
+        $reference = $user->getPasswordExpiresAt()?->format(\DateTimeInterface::ATOM);
+
+        if ($notificationManager->wasRecorded($user, NotificationTypeEnum::PasswordExpiryWarning, $reference)) {
+            return null;
+        }
+
+        return $notificationManager->record($user, NotificationTypeEnum::PasswordExpiryWarning, NotificationChannelEnum::Email, $reference, $now);
     }
 
     /**
-     * Dispatches PasswordExpiryWarningEvent for each warning, for the app to send it.
+     * Dispatches PasswordExpiryWarningEvent, for the app to send the warning: to call once it is saved.
      */
-    public function dispatchExpiryWarnings(PasswordExpiryWarnings $warnings, string $locale, ?string $renewalUrl): void
+    public function dispatchExpiryWarning(HasPasswordRenewalInterface&UserInterface $user, NotificationInterface $notification, string $locale, ?string $renewalUrl): void
     {
-        foreach ($warnings->warnings as $warning) {
-            $this->dispatcher->dispatch(new PasswordExpiryWarningEvent($warning['user'], $warning['notification'], $locale, $renewalUrl));
-        }
+        $event = new PasswordExpiryWarningEvent($user, $notification, $locale, $renewalUrl);
+        $this->dispatcher->dispatch($event);
     }
 
     public function canRenew(HasPasswordRenewalInterface $user): bool

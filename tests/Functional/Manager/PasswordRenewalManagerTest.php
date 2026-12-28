@@ -25,6 +25,19 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class PasswordRenewalManagerTest extends KernelTestCase
 {
+    public function testRecordsNoWarningForAPasswordNoLongerAboutToExpire(): void
+    {
+        self::bootKernel();
+        $manager = self::getContainer()->get(PasswordRenewalManager::class);
+        $this->assertInstanceOf(PasswordRenewalManager::class, $manager);
+        $now     = new \DateTimeImmutable();
+        $soon    = UserFactory::createOne(['email' => 'soon@example.com', 'passwordExpiresAt' => $now->modify('+7 days')]);
+        $renewed = UserFactory::createOne(['email' => 'renewed@example.com', 'passwordExpiresAt' => $now->modify('+90 days')]);
+
+        $this->assertNotNull($manager->recordExpiryWarning($soon, $now));
+        $this->assertNull($manager->recordExpiryWarning($renewed, $now));
+    }
+
     public function testExpiresOnlyAPasswordStillValidWhoseExpiryCame(): void
     {
         self::bootKernel();
