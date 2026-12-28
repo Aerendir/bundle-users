@@ -56,6 +56,14 @@ final class NotificationManager
     }
 
     /**
+     * Records a notification the bundle sends whether or not the app keeps a log of them: null when it does not.
+     */
+    public function recordWhenConfigured(UserInterface $user, string $type, string $channel, ?string $reference = null, ?\DateTimeImmutable $now = null): ?NotificationInterface
+    {
+        return null === $this->notificationClass ? null : $this->record($user, $type, $channel, $reference, $now);
+    }
+
+    /**
      * Whether a notification of `$type` about `$reference` was already recorded for the user.
      */
     public function wasRecorded(UserInterface $user, string $type, ?string $reference): bool

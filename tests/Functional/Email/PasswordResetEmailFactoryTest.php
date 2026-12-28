@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Tests\Functional\Email;
 
 use SerendipityHQ\Bundle\UsersBundle\Email\PasswordResetEmailFactory;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
 use Symfony\Bridge\Twig\Mime\BodyRenderer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
@@ -42,6 +43,19 @@ final class PasswordResetEmailFactoryTest extends KernelTestCase
         $this->assertStringContainsString('Imposta una nuova password aprendo questo link', (string) $email->getTextBody());
         $this->assertStringContainsString('https://example.com/reset?token=abc', (string) $email->getTextBody());
         $this->assertStringContainsString('2026-12-21T18:00:00+00:00', (string) $email->getTextBody());
+    }
+
+    public function testNamesItsNotificationWhenThereIsOne(): void
+    {
+        $factory      = new PasswordResetEmailFactory(null, 'template.txt.twig', null);
+        $notification = $this->createStub(NotificationInterface::class);
+        $notification->method('getId')->willReturn(42);
+
+        $named   = $factory->create('test@example.com', 'https://example.com', new \DateTimeImmutable(), notification: $notification);
+        $unnamed = $factory->create('test@example.com', 'https://example.com', new \DateTimeImmutable());
+
+        $this->assertSame('42', $named->getHeaders()->get(NotificationInterface::EMAIL_HEADER)?->getBodyAsString());
+        $this->assertNull($unnamed->getHeaders()->get(NotificationInterface::EMAIL_HEADER));
     }
 
     public function testRefusesAnEmailWithoutTemplates(): void

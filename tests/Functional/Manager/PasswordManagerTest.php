@@ -15,6 +15,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Functional\Manager;
 
 use Carbon\Carbon;
 use Doctrine\ORM\EntityManagerInterface;
+use SerendipityHQ\Bundle\UsersBundle\Event\PasswordResetTokenCreatedEvent;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetException;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenExpired;
 use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenInvalid;
@@ -23,9 +24,13 @@ use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenTooMuchStillAct
 use SerendipityHQ\Bundle\UsersBundle\Form\PasswordResetFormHandler;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordHelper;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
+use SerendipityHQ\Bundle\UsersBundle\Manager\NotificationManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\RequestedPasswordReset;
 use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordResetPolicy;
+use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\Notification;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\PasswordResetToken;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenEncoder;
@@ -33,6 +38,8 @@ use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGenerator;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenValidator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -106,7 +113,7 @@ final class PasswordManagerTest extends KernelTestCase
             ->getForm();
         $form->submit(['email' => 'john@example.com']);
 
-        self::assertTrue($this->createFormHandler($manager)->handleResetRequest($form));
+        self::assertInstanceOf(RequestedPasswordReset::class, $this->createFormHandler($manager)->handleResetRequest($form));
 
         // After success, the helper should allow access to the "check your email" page
         self::assertTrue($this->passwordResetHelper->canAccessPageCheckYourEmail());
@@ -123,7 +130,7 @@ final class PasswordManagerTest extends KernelTestCase
             ->getForm();
         $form->submit(['email' => 'missing@example.com']);
 
-        self::assertFalse($this->createFormHandler($manager)->handleResetRequest($form));
+        self::assertNull($this->createFormHandler($manager)->handleResetRequest($form));
     }
 
     public function testThrottlingTooManyActive(): void
@@ -275,7 +282,7 @@ final class PasswordManagerTest extends KernelTestCase
             ->getForm();
         $form->submit([]);
 
-        self::assertFalse($this->createFormHandler($manager)->handleResetRequest($form));
+        self::assertNull($this->createFormHandler($manager)->handleResetRequest($form));
         self::assertFalse($this->passwordResetHelper->canAccessPageCheckYourEmail());
     }
 
@@ -288,7 +295,7 @@ final class PasswordManagerTest extends KernelTestCase
         $this->entityManager->persist($user);
         $this->entityManager->flush();
 
-        self::assertTrue($manager->requestReset('api@example.com'));
+        self::assertInstanceOf(RequestedPasswordReset::class, $manager->requestReset('api@example.com'));
         $this->entityManager->flush();
 
         $tokens = $this->entityManager->getRepository(PasswordResetToken::class)->findBy(['user' => $user]);
@@ -300,7 +307,7 @@ final class PasswordManagerTest extends KernelTestCase
     {
         $manager = $this->createManager();
 
-        self::assertFalse($manager->requestReset('nobody@example.com'));
+        self::assertNull($manager->requestReset('nobody@example.com'));
     }
 
     public function testResetPasswordSetsThePasswordAndDeletesTheTokenWithoutTouchingTheSession(): void
@@ -472,6 +479,61 @@ final class PasswordManagerTest extends KernelTestCase
         self::assertNull($method->invoke($manager, $user));
     }
 
+    public function testTheLinkLeavesOnlyOnceTheAppSavedAndNamesItsNotification(): void
+    {
+        $notificationManager = self::getContainer()->get(NotificationManager::class);
+        self::assertInstanceOf(NotificationManager::class, $notificationManager);
+        $manager = $this->createManager(notificationManager: $notificationManager);
+        $events  = $this->listenToTheCreatedTokens();
+        $user    = (new User())->setEmail('log@example.com');
+        $user->setPassword('secret');
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+
+        $reset = $manager->requestReset('log@example.com');
+        self::assertInstanceOf(RequestedPasswordReset::class, $reset);
+        self::assertCount(0, $events);
+
+        $this->entityManager->flush();
+        $manager->dispatchRequestedReset($reset);
+
+        self::assertCount(1, $events);
+        $event = $events[0];
+        self::assertInstanceOf(PasswordResetTokenCreatedEvent::class, $event);
+        self::assertSame('log@example.com', $event->getUser()->getUserIdentifier());
+        self::assertSame($reset->publicToken, $event->getPublicToken());
+        self::assertSame($reset->expiresAt, $event->getExpiresAt());
+        self::assertSame($reset->lifetime, $event->getLifetime());
+
+        $notification = $event->getNotification();
+        self::assertInstanceOf(Notification::class, $notification);
+        self::assertNotNull($notification->getId());
+        self::assertSame(NotificationInterface::TYPE_PASSWORD_RESET, $notification->getType());
+        self::assertSame(NotificationInterface::CHANNEL_EMAIL, $notification->getChannel());
+        self::assertNull($notification->getReference());
+        self::assertSame($event->getUser(), $notification->getUser());
+    }
+
+    public function testAnAppThatKeepsNoLogGetsTheLinkAllTheSame(): void
+    {
+        $notificationManager = new NotificationManager($this->entityManager, new EventDispatcher(), null);
+        $manager             = $this->createManager(notificationManager: $notificationManager);
+        $events              = $this->listenToTheCreatedTokens();
+        $user                = (new User())->setEmail('nolog@example.com');
+        $user->setPassword('secret');
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+
+        $reset = $manager->requestReset('nolog@example.com');
+        self::assertInstanceOf(RequestedPasswordReset::class, $reset);
+        $this->entityManager->flush();
+        $manager->dispatchRequestedReset($reset);
+
+        $event = $events[0];
+        self::assertInstanceOf(PasswordResetTokenCreatedEvent::class, $event);
+        self::assertNull($event->getNotification());
+    }
+
     public function testAResetSignsNobodyInByDefault(): void
     {
         $manager = $this->createManager();
@@ -492,6 +554,22 @@ final class PasswordManagerTest extends KernelTestCase
     }
 
     /**
+     * @return \ArrayObject<int, PasswordResetTokenCreatedEvent>
+     */
+    private function listenToTheCreatedTokens(): \ArrayObject
+    {
+        /** @var \ArrayObject<int, PasswordResetTokenCreatedEvent> $events */
+        $events     = new \ArrayObject();
+        $dispatcher = self::getContainer()->get('event_dispatcher');
+        self::assertInstanceOf(EventDispatcherInterface::class, $dispatcher);
+        $dispatcher->addListener(PasswordResetTokenCreatedEvent::class, static function (PasswordResetTokenCreatedEvent $event) use ($events): void {
+            $events->append($event);
+        });
+
+        return $events;
+    }
+
+    /**
      * Activates the token and returns the string of its link.
      */
     private function activate(PasswordResetToken $token): string
@@ -507,7 +585,7 @@ final class PasswordManagerTest extends KernelTestCase
         return new PasswordResetFormHandler($manager, $this->passwordResetHelper, 'email');
     }
 
-    private function createManager(int $maxActive = 3, int $minSeconds = 180, string $lifespan = '3 week', ?Security $security = null, ?string $signInFirewall = null, ?string $signInAuthenticator = null): PasswordManager
+    private function createManager(int $maxActive = 3, int $minSeconds = 180, string $lifespan = '3 week', ?Security $security = null, ?string $signInFirewall = null, ?string $signInAuthenticator = null, ?NotificationManager $notificationManager = null): PasswordManager
     {
         return new PasswordManager(
             User::class,
@@ -524,6 +602,7 @@ final class PasswordManagerTest extends KernelTestCase
             $security,
             $signInFirewall,
             $signInAuthenticator,
+            $notificationManager,
         );
     }
 }

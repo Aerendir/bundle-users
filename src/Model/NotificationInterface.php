@@ -27,6 +27,9 @@ interface NotificationInterface
     /** The warning that the password of the user is about to expire. */
     public const TYPE_PASSWORD_EXPIRY_WARNING = 'password_expiry_warning';
 
+    /** The link to reset the password, asked for by the user. */
+    public const TYPE_PASSWORD_RESET = 'password_reset';
+
     public const CHANNEL_EMAIL = 'email';
 
     /** The header of an email that names the notification it carries, read back once the email is sent or failed. */

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Event;
 
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Contracts\EventDispatcher\Event;
 
@@ -26,6 +27,7 @@ final class PasswordResetTokenCreatedEvent extends Event
         private readonly string $publicToken,
         private readonly \DateTimeInterface $expiresAt,
         private readonly int $lifetime,
+        private readonly ?NotificationInterface $notification = null,
     ) {}
 
     public function getUser(): UserInterface
@@ -52,5 +54,13 @@ final class PasswordResetTokenCreatedEvent extends Event
     public function getLifetime(): int
     {
         return $this->lifetime;
+    }
+
+    /**
+     * The notification recorded for this email, to pass to `PasswordResetEmailFactory`; null when the app records none.
+     */
+    public function getNotification(): ?NotificationInterface
+    {
+        return $this->notification;
     }
 }

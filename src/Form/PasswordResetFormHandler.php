@@ -16,6 +16,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Form;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\RequestedPasswordReset;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -34,21 +35,24 @@ final class PasswordResetFormHandler
     ) {}
 
     /**
-     * Asks for a reset from the form of the request, and lets the "check your email" page open. False when no user has
-     * the identifier the form holds, or the token could not be created.
+     * Asks for a reset from the form of the request, and lets the "check your email" page open. Null when no user has
+     * the identifier the form holds, or the token could not be created. The app saves, then passes what it returns to
+     * `PasswordManager::dispatchRequestedReset()`.
      */
-    public function handleResetRequest(FormInterface $form): bool
+    public function handleResetRequest(FormInterface $form): ?RequestedPasswordReset
     {
         $userIdentifier = $form->get($this->secUserProperty)->getData();
 
-        if ( ! \is_string($userIdentifier) || false === $this->passwordManager->requestReset($userIdentifier)) {
-            return false;
+        $reset          = \is_string($userIdentifier) ? $this->passwordManager->requestReset($userIdentifier) : null;
+
+        if (null === $reset) {
+            return null;
         }
 
         // Marks that the current user is allowed to see the user_password_reset_check_email page.
         $this->passwordResetHelper->allowAccessToPageCheckYourEmail();
 
-        return true;
+        return $reset;
     }
 
     /**

@@ -1,6 +1,6 @@
 # Notifications
 
-The bundle records the notifications it asks the app to send to a user: what, through which channel, about what, when it was queued, and when the mailer sent it or failed to. So it knows whether a notification was already sent, and an app can show or audit them. For now it records the warning that a password is about to expire (see [Password renewal](password-renewal.md)); the other emails of the bundle will follow.
+The bundle records the notifications it asks the app to send to a user: what, through which channel, about what, when it was queued, and when the mailer sent it or failed to. So it knows whether a notification was already sent, and an app can show or audit them. It records the warning that a password is about to expire (see [Password renewal](password-renewal.md)) and the link of a [password reset](password-reset.md); the other emails of the bundle will follow.
 
 ## The class of the notifications
 
@@ -50,7 +50,7 @@ shq_users:
     notification_class: App\Entity\Notification
 ```
 
-Without `notification_class` nothing is recorded, and what needs it — the command that warns of the expiry — throws `NotificationClassNotConfigured`.
+The log is optional. Without `notification_class` nothing is recorded and the emails are sent all the same; only the command that warns of the expiry needs it, to warn once, and throws `NotificationClassNotConfigured`.
 
 ## Recording a notification
 
@@ -59,14 +59,20 @@ Without `notification_class` nothing is recorded, and what needs it — the comm
 | Method | What it does |
 |---|---|
 | `record($user, $type, $channel, $reference)` | Creates the notification, queued now, dispatches `NotificationCreatedEvent` and persists it. |
+| `recordWhenConfigured($user, $type, $channel, $reference)` | The same, but returns null, and records nothing, without `notification_class`. |
 | `wasRecorded($user, $type, $reference)` | Whether a notification of that type about that reference was already recorded for the user. |
 | `markSent($id)`, `markFailed($id)` | Records when the mailer sent the notification, or failed to. |
 
-The types and the channels are constants of `NotificationInterface`: `TYPE_PASSWORD_EXPIRY_WARNING`, `CHANNEL_EMAIL`. The reference says what a notification is about, so that the same one is not sent twice: for the warning of an expiry, the date the password expires.
+The types and the channels are constants of `NotificationInterface`: `CHANNEL_EMAIL` and the types below. The reference says what a notification is about.
+
+| Type | Recorded by | Reference |
+|---|---|---|
+| `TYPE_PASSWORD_EXPIRY_WARNING` | `shq:user:password:warn` | the date the password expires, so that the same expiry is not warned twice |
+| `TYPE_PASSWORD_RESET` | `PasswordManager::requestReset()` | none |
 
 ## Sent or failed
 
-An email that carries a notification names it in the header `X-SHQ-Users-Notification` (`NotificationInterface::EMAIL_HEADER`); `PasswordExpiryWarningEmailFactory` adds it. When `symfony/mailer` is installed and `notification_class` is set, `NotificationDeliveryListener` listens to the mailer's `SentMessageEvent` and `FailedMessageEvent` and marks the notification sent or failed: in the request that sent the email, or in the worker of the queue the app routes its emails through.
+An email that carries a notification names it in the header `X-SHQ-Users-Notification` (`NotificationInterface::EMAIL_HEADER`); the factories of the bundle add it when they receive the notification of the event. The notification must be saved before the email leaves: until then it may have no identifier, and who sends the email may not find it. When `symfony/mailer` is installed and `notification_class` is set, `NotificationDeliveryListener` listens to the mailer's `SentMessageEvent` and `FailedMessageEvent` and marks the notification sent or failed: in the request that sent the email, or in the worker of the queue the app routes its emails through.
 
 ## Your own data
 
