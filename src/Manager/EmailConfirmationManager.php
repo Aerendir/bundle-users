@@ -17,11 +17,14 @@ use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenExpired;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationTokenInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasEmailConfirmationInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\RequestedEmailConfirmation;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenEncoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGeneratorInterface;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenValidatorInterface;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\EmailConfirmation;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
 
 /**
@@ -46,9 +49,28 @@ final class EmailConfirmationManager
         private readonly string $secUserClass,
         private readonly string $secUserProperty,
         private readonly string $lifespan,
+        private readonly ?NotificationManager $notificationManager = null,
     ) {}
 
     /**
+     * Asks the user to confirm an email: creates the token and records the notification of its email.
+     *
+     * It sends nothing: the app saves, then sends the link. An email that left before would name a notification that does
+     * not exist yet, or write to a user the app failed to save.
+     *
+     * @param string $email The email to confirm: the app chooses it, as a user can have more than one
+     */
+    public function requestConfirmation(HasEmailConfirmationInterface&UserInterface $user, string $email, ?\DateTimeImmutable $now = null): RequestedEmailConfirmation
+    {
+        $token        = $this->createToken($user, $email, $now);
+        $notification = $this->notificationManager?->recordWhenConfigured($user, NotificationInterface::TYPE_EMAIL_CONFIRMATION, NotificationInterface::CHANNEL_EMAIL, $email, $now);
+
+        return new RequestedEmailConfirmation($token, $email, $notification);
+    }
+
+    /**
+     * Creates the token alone, for the app that tells the user in a way of its own: nothing is recorded.
+     *
      * @param string $email The email to confirm: the app chooses it, as a user can have more than one
      */
     public function createToken(HasEmailConfirmationInterface $user, string $email, ?\DateTimeImmutable $now = null): string

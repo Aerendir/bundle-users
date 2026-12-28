@@ -224,6 +224,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
                 $secUserClass,
                 $secUserProperty,
                 $emailConfirmationLifespan,
+                new Reference(NotificationManager::class),
             ]);
             $containerBuilder->setDefinition(EmailConfirmationManager::class, $emailConfirmationManagerDefinition)->setPublic(true);
 

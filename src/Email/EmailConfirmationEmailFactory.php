@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Email;
 
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 
 /**
@@ -26,12 +27,13 @@ use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 final class EmailConfirmationEmailFactory extends AbstractEmailFactory
 {
     /**
-     * @param string $email           The address to confirm
-     * @param string $confirmationUrl The page of the app that receives the token
+     * @param string                     $email           The address to confirm
+     * @param string                     $confirmationUrl The page of the app that receives the token
+     * @param NotificationInterface|null $notification    The notification of the request, named in the email so that it is marked sent or failed
      */
-    public function create(string $email, string $confirmationUrl, string $locale = 'en'): TemplatedEmail
+    public function create(string $email, string $confirmationUrl, string $locale = 'en', ?NotificationInterface $notification = null): TemplatedEmail
     {
-        return $this->build($email, ['url' => $confirmationUrl], $locale);
+        return $this->build($email, ['url' => $confirmationUrl], $locale, $notification);
     }
 
     #[\Override]
