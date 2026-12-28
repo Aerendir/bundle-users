@@ -35,9 +35,16 @@ final class PasswordRenewalEmailFactory extends AbstractEmailFactory
      */
     public function create(HasPasswordRenewalInterface $user, string $email, string $locale = 'en', ?string $renewalUrl = null, ?NotificationInterface $notification = null): TemplatedEmail
     {
+        $expiresAt = $user->getPasswordExpiresAt();
+        $now       = new \DateTimeImmutable();
+
+        // Only a renewal forced for a later date leaves the user time to log in: once the password expired, there is no
+        // deadline to tell.
+        $deadline = null !== $expiresAt && $expiresAt > $now ? $expiresAt : null;
+
         $context = [
             'reason'   => $user->getPasswordRenewalState(),
-            'deadline' => $user->getPasswordExpiresAt()?->format(\DateTimeInterface::ATOM),
+            'deadline' => $deadline?->format(\DateTimeInterface::ATOM),
             'url'      => $renewalUrl,
         ];
 

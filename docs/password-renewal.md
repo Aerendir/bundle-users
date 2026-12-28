@@ -144,7 +144,7 @@ The bundle never sends emails: every app sends them its own way. With `--notify`
 
 The commands act on one user at a time: they change it, record the email in the log of the [Notifications](notifications.md) when the app keeps it, save, and dispatch its event before they touch the next, while a progress bar shows how many are done. It is slower than saving everybody at once, and safer: an interruption can cost the email of the user at hand alone, and running the command again reaches all the others.
 
-`PasswordRenewalEmailFactory::create($user, $email, $locale, $url, $notification)` can write the email for it: a Symfony `TemplatedEmail` addressed to `$email`, that says why the password is to renew, when it expires and where to renew it, in the locale asked, with no sender. The app adds the sender and sends it, or ignores the factory. The bundle registers it only when `symfony/twig-bridge` and `symfony/mime` are installed.
+`PasswordRenewalEmailFactory::create($user, $email, $locale, $url, $notification)` can write the email for it: a Symfony `TemplatedEmail` addressed to `$email`, that says why the password is to renew, until when the user still logs in, when the password did not expire yet, and where to renew it, in the locale asked, with no sender. The app adds the sender and sends it, or ignores the factory. The bundle registers it only when `symfony/twig-bridge` and `symfony/mime` are installed.
 
 ```php
 use SerendipityHQ\Bundle\UsersBundle\Email\PasswordRenewalEmailFactory;
@@ -169,7 +169,7 @@ final class SendPasswordRenewalEmail
 }
 ```
 
-The text part and the HTML part come from Twig templates the configuration can replace, each optional: `shq_users.password.renewal_text_template` (the bundle's plain text one by default) and `shq_users.password.renewal_html_template` (none by default). A template receives `reason`, `deadline` (when the password expires), `url` and `locale`. The texts are translated in six languages, in the domain `shq_users`, under `password_renewal`.
+The text part and the HTML part come from Twig templates the configuration can replace, each optional: `shq_users.password.renewal_text_template` (the bundle's plain text one by default) and `shq_users.password.renewal_html_template` (none by default). A template receives `reason`, `deadline` (until when the user still logs in; null once the password expired), `url` and `locale`. The texts are translated in six languages, in the domain `shq_users`, under `password_renewal`.
 
 ## Warning by email before the expiry
 

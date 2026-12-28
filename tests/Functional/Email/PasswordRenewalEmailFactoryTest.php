@@ -31,7 +31,7 @@ final class PasswordRenewalEmailFactoryTest extends KernelTestCase
 
         $user = new User();
         $user->setPasswordRenewalState(PasswordRenewal::PLACE_RENEWAL_FORCED);
-        $user->setPasswordExpiresAt(new \DateTimeImmutable('2026-12-24 10:00:00'));
+        $user->setPasswordExpiresAt(new \DateTimeImmutable('2099-12-24 10:00:00'));
 
         $email = $factory->create($user, 'test@example.com', 'en', 'https://example.com/renew');
 
@@ -45,8 +45,31 @@ final class PasswordRenewalEmailFactoryTest extends KernelTestCase
 
         $body = (string) $email->getTextBody();
         $this->assertStringContainsString('Your password must be renewed', $body);
-        $this->assertStringContainsString('2026-12-24', $body);
+        $this->assertStringContainsString('You can still log in until 2099-12-24', $body);
         $this->assertStringContainsString('https://example.com/renew', $body);
+    }
+
+    public function testAnExpiredPasswordHasNoDeadlineToTell(): void
+    {
+        self::bootKernel();
+        $factory = self::getContainer()->get(PasswordRenewalEmailFactory::class);
+        $this->assertInstanceOf(PasswordRenewalEmailFactory::class, $factory);
+
+        $user = new User();
+        $user->setPasswordRenewalState(PasswordRenewal::PLACE_EXPIRED);
+        $user->setPasswordExpiresAt(new \DateTimeImmutable('-1 day'));
+
+        $email = $factory->create($user, 'test@example.com', 'en', 'https://example.com/renew');
+
+        $this->assertNull($email->getContext()['deadline']);
+
+        $twig = self::getContainer()->get('twig');
+        $this->assertInstanceOf(Environment::class, $twig);
+        (new BodyRenderer($twig))->render($email);
+
+        $body = (string) $email->getTextBody();
+        $this->assertStringContainsString('Your password has expired', $body);
+        $this->assertStringNotContainsString('You can still log in', $body);
     }
 
     public function testNamesItsNotificationWhenThereIsOne(): void
