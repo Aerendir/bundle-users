@@ -17,33 +17,30 @@ use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\LocaleCommandOption;
 use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\UrlCommandOption;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordRenewalManager;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
-use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
- * Asks the manager to record, a batch at a time, the warning of each password about to expire, saves each batch, and
- * asks the manager to dispatch the warnings: the app sends them. It loops only to save and free each batch, which is
- * the input mapper's to do.
+ * Asks the manager to record the warning of each password about to expire, saves it, and asks the manager to dispatch it:
+ * the app sends it.
  *
  * @psalm-api
  */
 #[AsCommand('shq:user:password:warn', 'Warns, once per expiry, the users whose password is about to expire: dispatches PasswordExpiryWarningEvent, and the app sends the email. Run it from a cron, for example once a day.')]
-final class UserPasswordWarnCommand extends Command
+final class UserPasswordWarnCommand extends AbstractOneUserAtATimeCommand
 {
-    /** How many users a batch reads: the entity manager is cleared after each. */
-    public const BATCH_SIZE = 200;
-
     public function __construct(
         private readonly PasswordRenewalManager $passwordRenewalManager,
-        private readonly EntityManagerInterface $entityManager,
+        EntityManagerInterface $entityManager,
         private readonly LocaleCommandOption $localeCommandOption,
         private readonly UrlCommandOption $urlCommandOption,
     ) {
-        parent::__construct();
+        parent::__construct($entityManager);
     }
 
     #[\Override]
@@ -59,21 +56,27 @@ final class UserPasswordWarnCommand extends Command
     {
         $locale = $this->localeCommandOption->getValue($input);
         $url    = $this->urlCommandOption->getValueOrNull($input);
+        $style  = new SymfonyStyle($input, $output);
         $now    = new \DateTimeImmutable();
-        $warned = 0;
-        $offset = 0;
+        $users  = $this->passwordRenewalManager->findExpiring($now);
 
-        do {
-            $warnings = $this->passwordRenewalManager->recordExpiryWarnings($offset, self::BATCH_SIZE, $now);
+        $handle = function (HasPasswordRenewalInterface $user) use ($locale, $url, $now): bool {
+            $notification = $user instanceof UserInterface ? $this->passwordRenewalManager->recordExpiryWarning($user, $now) : null;
+
+            if ( ! $user instanceof UserInterface || null === $notification) {
+                return false;
+            }
+
+            // The email leaves after the saving: it names a notification that has to exist.
             $this->entityManager->flush();
-            $this->passwordRenewalManager->dispatchExpiryWarnings($warnings, $locale, $url);
-            $this->entityManager->clear();
+            $this->passwordRenewalManager->dispatchExpiryWarning($user, $notification, $locale, $url);
 
-            $warned += \count($warnings->warnings);
-            $offset += self::BATCH_SIZE;
-        } while (self::BATCH_SIZE === $warnings->read);
+            return true;
+        };
 
-        (new SymfonyStyle($input, $output))->success(sprintf('%d users were warned that their password is about to expire.', $warned));
+        $warned = $this->handleOneByOne($users, $handle, $style);
+        $report = sprintf('%d users were warned that their password is about to expire.', $warned);
+        $style->success($report);
 
         return self::SUCCESS;
     }

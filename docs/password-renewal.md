@@ -179,7 +179,7 @@ The text part and the HTML part come from Twig templates the configuration can r
 0 4 * * * cd /srv/app && bin/console shq:user:password:warn --locale=en --url=https://acme.example/password/renew
 ```
 
-It needs the log of [Notifications](notifications.md): for each user it records a notification whose reference is the date the password expires, so the same expiry is never warned twice, and a new expiry — a new password, a forced renewal — is warned again. It reads the users a batch at a time, saves each batch and clears the entity manager, so its memory does not grow with the users.
+It needs the log of [Notifications](notifications.md): for each user it records a notification whose reference is the date the password expires, so the same expiry is never warned twice, and a new expiry — a new password, a forced renewal — is warned again. Like the commands of the renewal, it finishes with a user — records the warning, saves it, dispatches its event — before it touches the next: an interruption can cost the warning of the user at hand alone, and running the command again warns all the others.
 
 The command sends no email. For each warning it dispatches `PasswordExpiryWarningEvent`, with the user, the notification, the locale and the URL, and the app sends the email through its mailer: whether it goes through a queue is the app's routing of Messenger, not the bundle's.
 
