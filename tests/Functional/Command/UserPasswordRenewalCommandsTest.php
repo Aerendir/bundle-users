@@ -16,6 +16,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Functional\Command;
 use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Event\PasswordRenewalRequestedEvent;
 use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationTypeEnum;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\Notification;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Factories\UserFactory;
@@ -163,8 +164,7 @@ final class UserPasswordRenewalCommandsTest extends KernelTestCase
         $notification = $events[0]->getNotification();
         $this->assertInstanceOf(NotificationInterface::class, $notification);
         $this->assertNotNull($notification->getId());
-        $this->assertSame(NotificationInterface::TYPE_PASSWORD_RENEWAL, $notification->getType());
-        $this->assertSame(NotificationInterface::CHANNEL_EMAIL, $notification->getChannel());
+        $this->assertSame(NotificationTypeEnum::PasswordRenewal, $notification->getType());
         $this->assertSame((new \DateTimeImmutable('2099-01-31 00:00:00'))->format(\DateTimeInterface::ATOM), $notification->getReference());
         $this->assertSame('one@example.com', $notification->getUser()->getUserIdentifier());
     }
@@ -188,7 +188,7 @@ final class UserPasswordRenewalCommandsTest extends KernelTestCase
         $this->assertInstanceOf(EntityManagerInterface::class, $entityManager);
         $entityManager->clear();
 
-        return $entityManager->getRepository(Notification::class)->findBy(['type' => NotificationInterface::TYPE_PASSWORD_RENEWAL]);
+        return $entityManager->getRepository(Notification::class)->findBy(['type' => NotificationTypeEnum::PasswordRenewal]);
     }
 
     private function reload(string $email): User

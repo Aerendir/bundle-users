@@ -16,7 +16,8 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Functional\Manager;
 use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Event\NotificationCreatedEvent;
 use SerendipityHQ\Bundle\UsersBundle\Manager\NotificationManager;
-use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationChannelEnum;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationTypeEnum;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\Notification;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Factories\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -38,14 +39,13 @@ final class NotificationManagerTest extends KernelTestCase
         $user = UserFactory::createOne(['email' => 'test@example.com']);
         $now  = new \DateTimeImmutable('2026-12-22 10:00:00');
 
-        $notification = $this->manager()->record($user, NotificationInterface::TYPE_PASSWORD_EXPIRY_WARNING, NotificationInterface::CHANNEL_EMAIL, '2027-01-05', $now);
+        $notification = $this->manager()->record($user, NotificationTypeEnum::PasswordExpiryWarning, NotificationChannelEnum::Email, '2027-01-05', $now);
         $this->entityManager()->flush();
 
         $this->assertInstanceOf(Notification::class, $notification);
         $this->assertNotNull($notification->getId());
         $this->assertSame($user, $notification->getUser());
-        $this->assertSame(NotificationInterface::TYPE_PASSWORD_EXPIRY_WARNING, $notification->getType());
-        $this->assertSame(NotificationInterface::CHANNEL_EMAIL, $notification->getChannel());
+        $this->assertSame(NotificationTypeEnum::PasswordExpiryWarning, $notification->getType());
         $this->assertSame('2027-01-05', $notification->getReference());
         $this->assertEquals($now, $notification->getQueuedAt());
         $this->assertNull($notification->getSentAt());
@@ -58,13 +58,13 @@ final class NotificationManagerTest extends KernelTestCase
         $manager = $this->manager();
         $user    = UserFactory::createOne(['email' => 'test@example.com']);
         $other   = UserFactory::createOne(['email' => 'other@example.com']);
-        $manager->record($user, NotificationInterface::TYPE_PASSWORD_EXPIRY_WARNING, NotificationInterface::CHANNEL_EMAIL, '2027-01-05');
+        $manager->record($user, NotificationTypeEnum::PasswordExpiryWarning, NotificationChannelEnum::Email, '2027-01-05');
         $this->entityManager()->flush();
 
-        $this->assertTrue($manager->wasRecorded($user, NotificationInterface::TYPE_PASSWORD_EXPIRY_WARNING, '2027-01-05'));
-        $this->assertFalse($manager->wasRecorded($user, NotificationInterface::TYPE_PASSWORD_EXPIRY_WARNING, '2027-04-05'));
-        $this->assertFalse($manager->wasRecorded($user, NotificationInterface::TYPE_PASSWORD_EXPIRY_WARNING, null));
-        $this->assertFalse($manager->wasRecorded($other, NotificationInterface::TYPE_PASSWORD_EXPIRY_WARNING, '2027-01-05'));
+        $this->assertTrue($manager->wasRecorded($user, NotificationTypeEnum::PasswordExpiryWarning, '2027-01-05'));
+        $this->assertFalse($manager->wasRecorded($user, NotificationTypeEnum::PasswordExpiryWarning, '2027-04-05'));
+        $this->assertFalse($manager->wasRecorded($user, NotificationTypeEnum::PasswordExpiryWarning, null));
+        $this->assertFalse($manager->wasRecorded($other, NotificationTypeEnum::PasswordExpiryWarning, '2027-01-05'));
     }
 
     public function testMarksANotificationSentOrFailed(): void
@@ -72,8 +72,8 @@ final class NotificationManagerTest extends KernelTestCase
         self::bootKernel();
         $manager = $this->manager();
         $user    = UserFactory::createOne(['email' => 'test@example.com']);
-        $sent    = $manager->record($user, NotificationInterface::TYPE_PASSWORD_EXPIRY_WARNING, NotificationInterface::CHANNEL_EMAIL, 'a');
-        $failed  = $manager->record($user, NotificationInterface::TYPE_PASSWORD_EXPIRY_WARNING, NotificationInterface::CHANNEL_EMAIL, 'b');
+        $sent    = $manager->record($user, NotificationTypeEnum::PasswordExpiryWarning, NotificationChannelEnum::Email, 'a');
+        $failed  = $manager->record($user, NotificationTypeEnum::PasswordExpiryWarning, NotificationChannelEnum::Email, 'b');
         $this->entityManager()->flush();
         $now = new \DateTimeImmutable('2026-12-22 10:05:00');
 

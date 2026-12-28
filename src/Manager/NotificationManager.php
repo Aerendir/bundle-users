@@ -16,7 +16,9 @@ namespace SerendipityHQ\Bundle\UsersBundle\Manager;
 use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Event\NotificationCreatedEvent;
 use SerendipityHQ\Bundle\UsersBundle\Exception\NotificationClassNotConfigured;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationChannelEnum;
 use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationTypeEnum;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -39,7 +41,7 @@ final class NotificationManager
     /**
      * Records that the bundle asks the app to send a notification now.
      */
-    public function record(UserInterface $user, string $type, string $channel, ?string $reference = null, ?\DateTimeImmutable $now = null): NotificationInterface
+    public function record(UserInterface $user, NotificationTypeEnum $type, NotificationChannelEnum $channel, ?string $reference = null, ?\DateTimeImmutable $now = null): NotificationInterface
     {
         $notificationClass = $this->notificationClass();
         $notification      = new $notificationClass();
@@ -58,7 +60,7 @@ final class NotificationManager
     /**
      * Records a notification the bundle sends whether or not the app keeps a log of them: null when it does not.
      */
-    public function recordWhenConfigured(UserInterface $user, string $type, string $channel, ?string $reference = null, ?\DateTimeImmutable $now = null): ?NotificationInterface
+    public function recordWhenConfigured(UserInterface $user, NotificationTypeEnum $type, NotificationChannelEnum $channel, ?string $reference = null, ?\DateTimeImmutable $now = null): ?NotificationInterface
     {
         return null === $this->notificationClass ? null : $this->record($user, $type, $channel, $reference, $now);
     }
@@ -66,7 +68,7 @@ final class NotificationManager
     /**
      * Whether a notification of `$type` about `$reference` was already recorded for the user.
      */
-    public function wasRecorded(UserInterface $user, string $type, ?string $reference): bool
+    public function wasRecorded(UserInterface $user, NotificationTypeEnum $type, ?string $reference): bool
     {
         $queryBuilder = $this->entityManager->createQueryBuilder()
             ->select('COUNT(n)')

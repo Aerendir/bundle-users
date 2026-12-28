@@ -27,7 +27,8 @@ use SerendipityHQ\Bundle\UsersBundle\Exception\PasswordResetTokenTooMuchStillAct
 use SerendipityHQ\Bundle\UsersBundle\Exception\UserClassMustImplementHasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordHelper;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
-use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationChannelEnum;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationTypeEnum;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
@@ -121,7 +122,7 @@ final class PasswordManager
         $publicToken  = $this->passwordResetTokenEncoder->encode($publicResetToken);
         $expiresAt    = $resetToken->getExpiresAt();
         $lifetime     = $this->passwordResetPolicy->getTokenLifetime();
-        $notification = $this->notificationManager?->recordWhenConfigured($user, NotificationInterface::TYPE_PASSWORD_RESET, NotificationInterface::CHANNEL_EMAIL);
+        $notification = $this->notificationManager?->recordWhenConfigured($user, NotificationTypeEnum::PasswordReset, NotificationChannelEnum::Email);
 
         return new RequestedPasswordReset($user, $publicToken, $expiresAt, $lifetime, $notification);
     }

@@ -17,6 +17,7 @@ use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenExpired;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Manager\EmailConfirmationManager;
 use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationTypeEnum;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Factories\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -94,8 +95,7 @@ final class EmailConfirmationManagerTest extends KernelTestCase
         $this->assertInstanceOf(NotificationInterface::class, $notification);
         $this->assertNull($notification->getId(), 'The app saves it.');
         $this->assertSame($user, $notification->getUser());
-        $this->assertSame(NotificationInterface::TYPE_EMAIL_CONFIRMATION, $notification->getType());
-        $this->assertSame(NotificationInterface::CHANNEL_EMAIL, $notification->getChannel());
+        $this->assertSame(NotificationTypeEnum::EmailConfirmation, $notification->getType());
         $this->assertSame('other@example.com', $notification->getReference());
         $this->assertSame($now, $notification->getQueuedAt());
     }

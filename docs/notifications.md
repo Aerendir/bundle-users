@@ -63,14 +63,14 @@ The log is optional. Without `notification_class` nothing is recorded and the em
 | `wasRecorded($user, $type, $reference)` | Whether a notification of that type about that reference was already recorded for the user. |
 | `markSent($id)`, `markFailed($id)` | Records when the mailer sent the notification, or failed to. |
 
-The types and the channels are constants of `NotificationInterface`: `CHANNEL_EMAIL` and the types below. The reference says what a notification is about.
+The type is a case of `NotificationTypeEnum`, below, and the channel one of `NotificationChannelEnum`, for now `Email` alone: the log holds the notifications of the bundle, and an app cannot add types of its own. The database keeps their values, as `password_reset`. The reference says what a notification is about.
 
 | Type | Recorded by | Reference |
 |---|---|---|
-| `TYPE_PASSWORD_EXPIRY_WARNING` | `shq:user:password:warn` | the date the password expires, so that the same expiry is not warned twice |
-| `TYPE_PASSWORD_RENEWAL` | `shq:user:password:expire` and `shq:user:password:force-renew`, with `--notify` | the date the password expires |
-| `TYPE_EMAIL_CONFIRMATION` | `EmailConfirmationManager::requestConfirmation()` | the email to confirm |
-| `TYPE_PASSWORD_RESET` | `PasswordManager::requestReset()` | none |
+| `PasswordExpiryWarning` | `shq:user:password:warn` | the date the password expires, so that the same expiry is not warned twice |
+| `PasswordRenewal` | `shq:user:password:expire` and `shq:user:password:force-renew`, with `--notify` | the date the password expires |
+| `EmailConfirmation` | `EmailConfirmationManager::requestConfirmation()` | the email to confirm |
+| `PasswordReset` | `PasswordManager::requestReset()` | none |
 
 ## Sent or failed
 

@@ -22,11 +22,11 @@ use Doctrine\ORM\Mapping as ORM;
  */
 trait NotificationTrait
 {
-    #[ORM\Column(type: Types::STRING, length: 100)]
-    private string $type = '';
+    #[ORM\Column(type: Types::STRING, length: 100, enumType: NotificationTypeEnum::class)]
+    private NotificationTypeEnum $type;
 
-    #[ORM\Column(type: Types::STRING, length: 20)]
-    private string $channel = NotificationInterface::CHANNEL_EMAIL;
+    #[ORM\Column(type: Types::STRING, length: 20, enumType: NotificationChannelEnum::class)]
+    private NotificationChannelEnum $channel = NotificationChannelEnum::Email;
 
     #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
     private ?string $reference = null;
@@ -40,22 +40,22 @@ trait NotificationTrait
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $failedAt = null;
 
-    public function getType(): string
+    public function getType(): NotificationTypeEnum
     {
         return $this->type;
     }
 
-    public function setType(string $type): void
+    public function setType(NotificationTypeEnum $type): void
     {
         $this->type = $type;
     }
 
-    public function getChannel(): string
+    public function getChannel(): NotificationChannelEnum
     {
         return $this->channel;
     }
 
-    public function setChannel(string $channel): void
+    public function setChannel(NotificationChannelEnum $channel): void
     {
         $this->channel = $channel;
     }

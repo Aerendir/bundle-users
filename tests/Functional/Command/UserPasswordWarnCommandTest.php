@@ -15,7 +15,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Functional\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Event\PasswordExpiryWarningEvent;
-use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationTypeEnum;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\Notification;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Factories\UserFactory;
@@ -102,7 +102,7 @@ final class UserPasswordWarnCommandTest extends KernelTestCase
         $entityManager = $this->entityManager();
         $entityManager->clear();
 
-        $notifications = $entityManager->getRepository(Notification::class)->findBy(['type' => NotificationInterface::TYPE_PASSWORD_EXPIRY_WARNING]);
+        $notifications = $entityManager->getRepository(Notification::class)->findBy(['type' => NotificationTypeEnum::PasswordExpiryWarning]);
 
         return $notifications;
     }

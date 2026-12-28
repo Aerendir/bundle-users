@@ -17,7 +17,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenExpired;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationTokenInterface;
-use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationChannelEnum;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationTypeEnum;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasEmailConfirmationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\RequestedEmailConfirmation;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenEncoder;
@@ -63,7 +64,7 @@ final class EmailConfirmationManager
     public function requestConfirmation(HasEmailConfirmationInterface&UserInterface $user, string $email, ?\DateTimeImmutable $now = null): RequestedEmailConfirmation
     {
         $token        = $this->createToken($user, $email, $now);
-        $notification = $this->notificationManager?->recordWhenConfigured($user, NotificationInterface::TYPE_EMAIL_CONFIRMATION, NotificationInterface::CHANNEL_EMAIL, $email, $now);
+        $notification = $this->notificationManager?->recordWhenConfigured($user, NotificationTypeEnum::EmailConfirmation, NotificationChannelEnum::Email, $email, $now);
 
         return new RequestedEmailConfirmation($token, $email, $notification);
     }

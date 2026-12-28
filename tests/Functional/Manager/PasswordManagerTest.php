@@ -26,7 +26,7 @@ use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordHelper;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Manager\NotificationManager;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordManager;
-use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationTypeEnum;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\RequestedPasswordReset;
 use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordResetPolicy;
@@ -508,8 +508,8 @@ final class PasswordManagerTest extends KernelTestCase
         $notification = $event->getNotification();
         self::assertInstanceOf(Notification::class, $notification);
         self::assertNotNull($notification->getId());
-        self::assertSame(NotificationInterface::TYPE_PASSWORD_RESET, $notification->getType());
-        self::assertSame(NotificationInterface::CHANNEL_EMAIL, $notification->getChannel());
+        self::assertSame(NotificationTypeEnum::PasswordReset, $notification->getType());
+        self::assertSame(['type' => 'password_reset', 'channel' => 'email'], $this->entityManager->getConnection()->fetchAssociative('SELECT type, channel FROM notifications WHERE id = ?', [$notification->getId()]));
         self::assertNull($notification->getReference());
         self::assertSame($event->getUser(), $notification->getUser());
     }
