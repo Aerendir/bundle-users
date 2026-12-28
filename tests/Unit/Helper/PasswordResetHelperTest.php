@@ -18,6 +18,7 @@ use PHPUnit\Framework\TestCase;
 use SerendipityHQ\Bundle\UsersBundle\Helper\PasswordResetHelper;
 use SerendipityHQ\Bundle\UsersBundle\Model\PasswordResetTokenPublic;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\PasswordResetTokenInterface;
+use SerendipityHQ\Bundle\UsersBundle\Security\Policy\PasswordResetPolicy;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
 use SerendipityHQ\Bundle\UsersBundle\Util\PasswordReset\TokenGenerator;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -146,7 +147,7 @@ final class PasswordResetHelperTest extends TestCase
         $requestStack = $this->createMock(RequestStack::class);
         $requestStack->method('getSession')->willReturn($this->createMock(SessionInterface::class));
 
-        $helper     = new PasswordResetHelper($generator, $requestStack, 600);
+        $helper     = new PasswordResetHelper($generator, $requestStack, new PasswordResetPolicy(600));
         $resetToken = $this->createMock(PasswordResetTokenInterface::class);
         $resetToken->method('getUser')->willReturn((new User())->setEmail('jane@example.com'));
 
@@ -160,13 +161,6 @@ final class PasswordResetHelperTest extends TestCase
             }), $this->isString(), $this->isString());
 
         $helper->activateResetToken($resetToken);
-
-        $this->assertSame(600, $helper->getTokenLifetime());
-    }
-
-    public function testTheDefaultLifetimeIsOneHour(): void
-    {
-        $this->assertSame(3600, $this->helper->getTokenLifetime());
     }
 
     private static function createGenerator(): TokenGenerator

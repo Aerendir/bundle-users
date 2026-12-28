@@ -248,18 +248,6 @@
     </PossiblyUnusedMethod>
   </file>
   <file src="src/Repository/PasswordResetTokenRepository.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$this
-            ->createQueryBuilder('t')
-            ->delete()
-            ->where('t.expiresAt <= :time')
-            ->setParameter('time', $time)
-            ->getQuery()
-            ->getResult()]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[int]]></code>
-    </InvalidReturnType>
     <LessSpecificImplementedReturnType>
       <code><![CDATA[PasswordResetTokenInterface[]]]></code>
       <code><![CDATA[PasswordResetTokenInterface[]]]></code>

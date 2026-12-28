@@ -101,7 +101,7 @@ final class PasswordResetTokenRepositoryTest extends KernelTestCase
         ]);
 
         // Remove tokens expired more than 24 hours ago
-        $removedCount = $this->repository->removeExpiredResetPasswordRequests(24, 'hours');
+        $removedCount = $this->repository->removeExpiredResetPasswordRequests(new \DateTimeImmutable('-24 hours'));
 
         self::assertSame(1, $removedCount);
         self::assertCount(2, $this->repository->findAll());
