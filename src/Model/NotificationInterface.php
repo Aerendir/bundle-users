@@ -27,6 +27,9 @@ interface NotificationInterface
     /** The warning that the password of the user is about to expire. */
     public const TYPE_PASSWORD_EXPIRY_WARNING = 'password_expiry_warning';
 
+    /** The link that confirms an email of the user. */
+    public const TYPE_EMAIL_CONFIRMATION = 'email_confirmation';
+
     /** The link to reset the password, asked for by the user. */
     public const TYPE_PASSWORD_RESET = 'password_reset';
 
@@ -60,7 +63,7 @@ interface NotificationInterface
 
     /**
      * What the notification is about, so that the same one is not sent twice: for the warning of an expiry, the date
-     * the password expires.
+     * the password expires; for the confirmation of an email, the email.
      */
     public function getReference(): ?string;
 

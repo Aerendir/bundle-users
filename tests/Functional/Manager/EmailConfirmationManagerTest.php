@@ -16,6 +16,7 @@ namespace SerendipityHQ\Bundle\UsersBundle\Tests\Functional\Manager;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenExpired;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Manager\EmailConfirmationManager;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Factories\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -74,6 +75,29 @@ final class EmailConfirmationManagerTest extends KernelTestCase
 
         $this->expectException(EmailConfirmationTokenExpired::class);
         $manager->confirmWithToken($token);
+    }
+
+    public function testAskingForTheConfirmationRecordsItsEmail(): void
+    {
+        self::bootKernel();
+        $manager = $this->getManager();
+        $user    = UserFactory::createOne(['email' => 'test@example.com']);
+        $now     = new \DateTimeImmutable();
+
+        $confirmation = $manager->requestConfirmation($user, 'other@example.com', $now);
+
+        $this->assertSame('other@example.com', $confirmation->email);
+        $this->assertSame('other@example.com', $manager->readToken($confirmation->token)->getConfirmingEmail());
+        $this->assertSame($user, $manager->confirmWithToken($confirmation->token));
+
+        $notification = $confirmation->notification;
+        $this->assertInstanceOf(NotificationInterface::class, $notification);
+        $this->assertNull($notification->getId(), 'The app saves it.');
+        $this->assertSame($user, $notification->getUser());
+        $this->assertSame(NotificationInterface::TYPE_EMAIL_CONFIRMATION, $notification->getType());
+        $this->assertSame(NotificationInterface::CHANNEL_EMAIL, $notification->getChannel());
+        $this->assertSame('other@example.com', $notification->getReference());
+        $this->assertSame($now, $notification->getQueuedAt());
     }
 
     public function testTheEmailIsConfirmedWithoutAToken(): void

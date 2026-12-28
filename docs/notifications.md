@@ -1,6 +1,6 @@
 # Notifications
 
-The bundle records the notifications it asks the app to send to a user: what, through which channel, about what, when it was queued, and when the mailer sent it or failed to. So it knows whether a notification was already sent, and an app can show or audit them. It records the warning that a password is about to expire (see [Password renewal](password-renewal.md)) and the link of a [password reset](password-reset.md); the other emails of the bundle will follow.
+The bundle records the notifications it asks the app to send to a user: what, through which channel, about what, when it was queued, and when the mailer sent it or failed to. So it knows whether a notification was already sent, and an app can show or audit them. It records the warning that a password is about to expire (see [Password renewal](password-renewal.md)), the link of a [password reset](password-reset.md) and the one that [confirms an email](email-confirmation.md); the other emails of the bundle will follow.
 
 ## The class of the notifications
 
@@ -68,6 +68,7 @@ The types and the channels are constants of `NotificationInterface`: `CHANNEL_EM
 | Type | Recorded by | Reference |
 |---|---|---|
 | `TYPE_PASSWORD_EXPIRY_WARNING` | `shq:user:password:warn` | the date the password expires, so that the same expiry is not warned twice |
+| `TYPE_EMAIL_CONFIRMATION` | `EmailConfirmationManager::requestConfirmation()` | the email to confirm |
 | `TYPE_PASSWORD_RESET` | `PasswordManager::requestReset()` | none |
 
 ## Sent or failed

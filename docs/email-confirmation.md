@@ -23,19 +23,23 @@ The user implements `HasEmailConfirmationInterface` and uses `HasEmailConfirmati
 
 `EmailConfirmationManager` does the work and never flushes:
 
-1. `createToken($user, $email)` signs a token with the user's unique, the email to confirm and its expiry (`shq_users.email_confirmation.lifespan`, `+1 day` by default). The app chooses the email: a user can have more than one.
-2. The app builds the link with the token and sends it, the way it sends its emails. The bundle never sends anything; `EmailConfirmationEmailFactory` can write the email for it (see [The email](#the-email)).
+1. `requestConfirmation($user, $email)` signs a token with the user's unique, the email to confirm and its expiry (`shq_users.email_confirmation.lifespan`, `+1 day` by default), and records the email in the log of the [Notifications](notifications.md), when the app keeps it. The app chooses the email: a user can have more than one.
+2. The app saves, builds the link with the token and sends it, the way it sends its emails. The bundle never sends anything; `EmailConfirmationEmailFactory` can write the email for it (see [The email](#the-email)).
 3. When the link is opened, `confirmWithToken($token)` finds the user, checks the token and confirms the email.
 
 ```php
 // After the registration
-$token = $emailConfirmationManager->createToken($user, $user->getEmail());
-$url   = $urlGenerator->generate('app_confirm_email', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL);
+$confirmation = $emailConfirmationManager->requestConfirmation($user, $user->getEmail());
+$url          = $urlGenerator->generate('app_confirm_email', ['token' => $confirmation->token], UrlGeneratorInterface::ABSOLUTE_URL);
 $entityManager->flush();
 
 // The app sends the link as it likes: here with the bundle's email and Symfony's mailer.
-$mailer->send($emailFactory->create($user->getEmail(), $url, $request->getLocale())->from('noreply@acme.example'));
+$mailer->send($emailFactory->create($confirmation->email, $url, $request->getLocale(), $confirmation->notification)->from('noreply@acme.example'));
 ```
+
+Send the link after the `flush()`: the notification the email names must be saved before the email leaves, to be marked sent or failed. Without the log, `$confirmation->notification` is null and the email is sent all the same.
+
+`createToken($user, $email)` creates the token alone, for an app that tells the user in a way of its own: it records nothing.
 
 ```php
 #[Route('/confirm-email/{token}', name: 'app_confirm_email')]
@@ -104,12 +108,12 @@ services:
 
 The bundle does not send the email: every app sends its emails its own way — Symfony's mailer, Messenger, a provider's API with its own templates. It gives the app what the email needs (the token, the email it confirms) and, optionally, the email itself, written but not sent.
 
-`EmailConfirmationEmailFactory::create($email, $url, $locale)` returns a Symfony `TemplatedEmail` addressed to `$email`, with the subject and the body in the locale asked and no sender: the app adds the sender and sends it, or ignores the factory altogether. The bundle registers it only when `symfony/twig-bridge` and `symfony/mime` (with `egulias/email-validator`) are installed.
+`EmailConfirmationEmailFactory::create($email, $url, $locale, $notification)` returns a Symfony `TemplatedEmail` addressed to `$email`, with the subject and the body in the locale asked and no sender: the app adds the sender and sends it, or ignores the factory altogether. The bundle registers it only when `symfony/twig-bridge` and `symfony/mime` (with `egulias/email-validator`) are installed.
 
 ```php
 use SerendipityHQ\Bundle\UsersBundle\Email\EmailConfirmationEmailFactory;
 
-$email = $emailFactory->create('jane@example.com', $url, 'it')
+$email = $emailFactory->create($confirmation->email, $url, 'it', $confirmation->notification)
     ->from(new Address('noreply@acme.example', 'Acme'));
 
 $bus->dispatch(new SendEmailMessage($email)); // or $mailer->send($email)
