@@ -21,23 +21,11 @@ use Symfony\Component\Security\Core\User\UserInterface;
  * The app writes the class, as it writes the user: with an identifier and the user it belongs to, any other data it
  * wants to keep, a constructor without arguments, and `NotificationTrait` for the rest. The bundle creates it, fills it
  * through these setters and dispatches `NotificationCreatedEvent`, so the app can fill what is its own.
+ *
+ * @psalm-api
  */
 interface NotificationInterface
 {
-    /** The warning that the password of the user is about to expire. */
-    public const TYPE_PASSWORD_EXPIRY_WARNING = 'password_expiry_warning';
-
-    /** The link that confirms an email of the user. */
-    public const TYPE_EMAIL_CONFIRMATION = 'email_confirmation';
-
-    /** The link to reset the password, asked for by the user. */
-    public const TYPE_PASSWORD_RESET = 'password_reset';
-
-    /** The request to renew the password, expired or forced. */
-    public const TYPE_PASSWORD_RENEWAL = 'password_renewal';
-
-    public const CHANNEL_EMAIL = 'email';
-
     /** The header of an email that names the notification it carries, read back once the email is sent or failed. */
     public const EMAIL_HEADER = 'X-SHQ-Users-Notification';
 
@@ -51,18 +39,18 @@ interface NotificationInterface
     public function setUser(UserInterface $user): void;
 
     /**
-     * One of the `TYPE_*` constants.
+     * What it tells the user.
      */
-    public function getType(): string;
+    public function getType(): NotificationTypeEnum;
 
-    public function setType(string $type): void;
+    public function setType(NotificationTypeEnum $type): void;
 
     /**
-     * One of the `CHANNEL_*` constants.
+     * How it reaches the user.
      */
-    public function getChannel(): string;
+    public function getChannel(): NotificationChannelEnum;
 
-    public function setChannel(string $channel): void;
+    public function setChannel(NotificationChannelEnum $channel): void;
 
     /**
      * What the notification is about, so that the same one is not sent twice: for the warning of an expiry and

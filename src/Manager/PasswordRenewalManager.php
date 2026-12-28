@@ -17,7 +17,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use SerendipityHQ\Bundle\UsersBundle\Event\PasswordExpiryWarningEvent;
 use SerendipityHQ\Bundle\UsersBundle\Event\PasswordRenewalRequestedEvent;
 use SerendipityHQ\Bundle\UsersBundle\Exception\CurrentPasswordInvalid;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationChannelEnum;
 use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationTypeEnum;
 use SerendipityHQ\Bundle\UsersBundle\Model\PasswordExpiryWarnings;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
@@ -215,8 +217,8 @@ final class PasswordRenewalManager
     {
         return $this->notificationManager?->recordWhenConfigured(
             $user,
-            NotificationInterface::TYPE_PASSWORD_RENEWAL,
-            NotificationInterface::CHANNEL_EMAIL,
+            NotificationTypeEnum::PasswordRenewal,
+            NotificationChannelEnum::Email,
             $user->getPasswordExpiresAt()?->format(\DateTimeInterface::ATOM),
             $now,
         );
@@ -278,11 +280,11 @@ final class PasswordRenewalManager
         foreach ($users as $user) {
             $reference = $user->getPasswordExpiresAt()?->format(\DateTimeInterface::ATOM);
 
-            if ( ! $user instanceof UserInterface || $notificationManager->wasRecorded($user, NotificationInterface::TYPE_PASSWORD_EXPIRY_WARNING, $reference)) {
+            if ( ! $user instanceof UserInterface || $notificationManager->wasRecorded($user, NotificationTypeEnum::PasswordExpiryWarning, $reference)) {
                 continue;
             }
 
-            $notification = $notificationManager->record($user, NotificationInterface::TYPE_PASSWORD_EXPIRY_WARNING, NotificationInterface::CHANNEL_EMAIL, $reference, $now);
+            $notification = $notificationManager->record($user, NotificationTypeEnum::PasswordExpiryWarning, NotificationChannelEnum::Email, $reference, $now);
             $warnings[]   = ['user' => $user, 'notification' => $notification];
         }
 
