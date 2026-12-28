@@ -107,6 +107,20 @@ final class PasswordRenewalManager
     }
 
     /**
+     * Expires the password only when it is still valid and its expiry has come; whether it did.
+     */
+    public function expireWhenOutdated(HasPasswordRenewalInterface $user, ?\DateTimeImmutable $now = null): bool
+    {
+        if (PasswordRenewal::PLACE_VALID !== $user->getPasswordRenewalState() || false === $this->expiryPolicy->isExpired($user, $now ?? new \DateTimeImmutable())) {
+            return false;
+        }
+
+        $this->expire($user);
+
+        return true;
+    }
+
+    /**
      * Expires every password whose expiry has come.
      *
      * @return list<HasPasswordRenewalInterface> The users whose password expired
@@ -194,17 +208,26 @@ final class PasswordRenewalManager
     }
 
     /**
-     * Dispatches PasswordRenewalRequestedEvent for each user, for the app to tell it.
-     *
-     * @param list<HasPasswordRenewalInterface> $users
+     * Records the notification of the email that asks the user to renew its password: null when the app records none. It
+     * does not flush: the request is dispatched once saved.
      */
-    public function requestRenewal(array $users, string $locale, ?string $renewalUrl): void
+    public function recordRenewalRequest(HasPasswordRenewalInterface&UserInterface $user, ?\DateTimeImmutable $now = null): ?NotificationInterface
     {
-        foreach ($users as $user) {
-            if ($user instanceof UserInterface) {
-                $this->dispatcher->dispatch(new PasswordRenewalRequestedEvent($user, $locale, $renewalUrl));
-            }
-        }
+        return $this->notificationManager?->recordWhenConfigured(
+            $user,
+            NotificationInterface::TYPE_PASSWORD_RENEWAL,
+            NotificationInterface::CHANNEL_EMAIL,
+            $user->getPasswordExpiresAt()?->format(\DateTimeInterface::ATOM),
+            $now,
+        );
+    }
+
+    /**
+     * Dispatches PasswordRenewalRequestedEvent, for the app to tell the user: to call once the renewal is saved.
+     */
+    public function dispatchRenewalRequest(HasPasswordRenewalInterface&UserInterface $user, ?NotificationInterface $notification, string $locale, ?string $renewalUrl): void
+    {
+        $this->dispatcher->dispatch(new PasswordRenewalRequestedEvent($user, $locale, $renewalUrl, $notification));
     }
 
     /**

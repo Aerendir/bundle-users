@@ -33,6 +33,9 @@ interface NotificationInterface
     /** The link to reset the password, asked for by the user. */
     public const TYPE_PASSWORD_RESET = 'password_reset';
 
+    /** The request to renew the password, expired or forced. */
+    public const TYPE_PASSWORD_RENEWAL = 'password_renewal';
+
     public const CHANNEL_EMAIL = 'email';
 
     /** The header of an email that names the notification it carries, read back once the email is sent or failed. */
@@ -62,8 +65,8 @@ interface NotificationInterface
     public function setChannel(string $channel): void;
 
     /**
-     * What the notification is about, so that the same one is not sent twice: for the warning of an expiry, the date
-     * the password expires; for the confirmation of an email, the email.
+     * What the notification is about, so that the same one is not sent twice: for the warning of an expiry and
+     * the request of a renewal, the date the password expires; for the confirmation of an email, the email.
      */
     public function getReference(): ?string;
 

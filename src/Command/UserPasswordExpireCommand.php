@@ -19,6 +19,8 @@ use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\NotifyCommandOption;
 use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\RecomputeCommandOption;
 use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\UrlCommandOption;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordRenewalManager;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
+use SerendipityHQ\Bundle\UsersBundle\Workflow\PasswordRenewal;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -49,11 +51,30 @@ final class UserPasswordExpireCommand extends AbstractUserPasswordRenewalCommand
     }
 
     #[\Override]
-    protected function act(InputInterface $input): array
+    protected function find(InputInterface $input): array
     {
         return true === $this->recomputeCommandOption->getValue($input)
-            ? $this->passwordRenewalManager->recomputeExpiries()
-            : $this->passwordRenewalManager->expireOutdated();
+            ? $this->passwordRenewalManager->findValid()
+            : $this->passwordRenewalManager->findOutdated();
+    }
+
+    #[\Override]
+    protected function createAction(InputInterface $input): \Closure
+    {
+        if (true === $this->recomputeCommandOption->getValue($input)) {
+            return function (HasPasswordRenewalInterface $user): bool {
+                // A renewal forced in the meantime has a date of its own.
+                if (PasswordRenewal::PLACE_VALID !== $user->getPasswordRenewalState()) {
+                    return false;
+                }
+
+                $this->passwordRenewalManager->recomputeExpiry($user);
+
+                return true;
+            };
+        }
+
+        return fn (HasPasswordRenewalInterface $user): bool => $this->passwordRenewalManager->expireWhenOutdated($user);
     }
 
     #[\Override]

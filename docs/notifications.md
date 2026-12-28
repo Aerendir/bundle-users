@@ -1,6 +1,6 @@
 # Notifications
 
-The bundle records the notifications it asks the app to send to a user: what, through which channel, about what, when it was queued, and when the mailer sent it or failed to. So it knows whether a notification was already sent, and an app can show or audit them. It records the warning that a password is about to expire (see [Password renewal](password-renewal.md)), the link of a [password reset](password-reset.md) and the one that [confirms an email](email-confirmation.md); the other emails of the bundle will follow.
+The bundle records the notifications it asks the app to send to a user: what, through which channel, about what, when it was queued, and when the mailer sent it or failed to. So it knows whether a notification was already sent, and an app can show or audit them. It records every email of the bundle: the warning that a password is about to expire and the request to renew it (see [Password renewal](password-renewal.md)), the link of a [password reset](password-reset.md) and the one that [confirms an email](email-confirmation.md).
 
 ## The class of the notifications
 
@@ -68,12 +68,23 @@ The types and the channels are constants of `NotificationInterface`: `CHANNEL_EM
 | Type | Recorded by | Reference |
 |---|---|---|
 | `TYPE_PASSWORD_EXPIRY_WARNING` | `shq:user:password:warn` | the date the password expires, so that the same expiry is not warned twice |
+| `TYPE_PASSWORD_RENEWAL` | `shq:user:password:expire` and `shq:user:password:force-renew`, with `--notify` | the date the password expires |
 | `TYPE_EMAIL_CONFIRMATION` | `EmailConfirmationManager::requestConfirmation()` | the email to confirm |
 | `TYPE_PASSWORD_RESET` | `PasswordManager::requestReset()` | none |
 
 ## Sent or failed
 
 An email that carries a notification names it in the header `X-SHQ-Users-Notification` (`NotificationInterface::EMAIL_HEADER`); the factories of the bundle add it when they receive the notification of the event. The notification must be saved before the email leaves: until then it may have no identifier, and who sends the email may not find it. When `symfony/mailer` is installed and `notification_class` is set, `NotificationDeliveryListener` listens to the mailer's `SentMessageEvent` and `FailedMessageEvent` and marks the notification sent or failed: in the request that sent the email, or in the worker of the queue the app routes its emails through.
+
+## Reading the log
+
+The notifications are entities of the app: it reads them as any other, for example the ones sent to a user, the latest first.
+
+```php
+$notifications = $entityManager->getRepository(Notification::class)->findBy(['user' => $user], ['queuedAt' => 'DESC']);
+```
+
+One with neither `sentAt` nor `failedAt` was recorded and its outcome is not known yet: its email is still in the queue, or never reached the mailer.
 
 ## Your own data
 

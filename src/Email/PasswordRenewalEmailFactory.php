@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Email;
 
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 
@@ -28,10 +29,11 @@ use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 final class PasswordRenewalEmailFactory extends AbstractEmailFactory
 {
     /**
-     * @param string      $email      The address to write to: the app chooses it, as a user can have more than one
-     * @param string|null $renewalUrl The page of the app where the password is renewed, if any
+     * @param string                     $email        The address to write to: the app chooses it, as a user can have more than one
+     * @param string|null                $renewalUrl   The page of the app where the password is renewed, if any
+     * @param NotificationInterface|null $notification The notification of the event, named in the email so that it is marked sent or failed
      */
-    public function create(HasPasswordRenewalInterface $user, string $email, string $locale = 'en', ?string $renewalUrl = null): TemplatedEmail
+    public function create(HasPasswordRenewalInterface $user, string $email, string $locale = 'en', ?string $renewalUrl = null, ?NotificationInterface $notification = null): TemplatedEmail
     {
         $context = [
             'reason'   => $user->getPasswordRenewalState(),
@@ -39,7 +41,7 @@ final class PasswordRenewalEmailFactory extends AbstractEmailFactory
             'url'      => $renewalUrl,
         ];
 
-        return $this->build($email, $context, $locale);
+        return $this->build($email, $context, $locale, $notification);
     }
 
     #[\Override]

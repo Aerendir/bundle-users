@@ -25,6 +25,24 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 #[ResetDatabase]
 final class PasswordRenewalManagerTest extends KernelTestCase
 {
+    public function testExpiresOnlyAPasswordStillValidWhoseExpiryCame(): void
+    {
+        self::bootKernel();
+        $manager = self::getContainer()->get(PasswordRenewalManager::class);
+        $this->assertInstanceOf(PasswordRenewalManager::class, $manager);
+        $now      = new \DateTimeImmutable();
+        $outdated = UserFactory::createOne(['email' => 'outdated@example.com', 'passwordExpiresAt' => $now]);
+        $renewed  = UserFactory::createOne(['email' => 'renewed@example.com', 'passwordExpiresAt' => $now->modify('+1 second')]);
+        $forced   = UserFactory::createOne(['email' => 'forced@example.com', 'passwordRenewalState' => PasswordRenewal::PLACE_RENEWAL_FORCED, 'passwordExpiresAt' => $now]);
+
+        $this->assertTrue($manager->expireWhenOutdated($outdated, $now));
+        $this->assertFalse($manager->expireWhenOutdated($renewed, $now));
+        $this->assertFalse($manager->expireWhenOutdated($forced, $now));
+        $this->assertSame(PasswordRenewal::PLACE_EXPIRED, $outdated->getPasswordRenewalState());
+        $this->assertSame(PasswordRenewal::PLACE_VALID, $renewed->getPasswordRenewalState());
+        $this->assertSame(PasswordRenewal::PLACE_RENEWAL_FORCED, $forced->getPasswordRenewalState());
+    }
+
     public function testChangingThePasswordRecordsWhenAndSetsTheExpiry(): void
     {
         self::bootKernel();

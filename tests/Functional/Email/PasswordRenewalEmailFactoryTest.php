@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Tests\Functional\Email;
 
 use SerendipityHQ\Bundle\UsersBundle\Email\PasswordRenewalEmailFactory;
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Entity\User;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\PasswordRenewal;
 use Symfony\Bridge\Twig\Mime\BodyRenderer;
@@ -46,6 +47,19 @@ final class PasswordRenewalEmailFactoryTest extends KernelTestCase
         $this->assertStringContainsString('Your password must be renewed', $body);
         $this->assertStringContainsString('2026-12-24', $body);
         $this->assertStringContainsString('https://example.com/renew', $body);
+    }
+
+    public function testNamesItsNotificationWhenThereIsOne(): void
+    {
+        $factory      = new PasswordRenewalEmailFactory(null, 'template.txt.twig', null);
+        $notification = $this->createStub(NotificationInterface::class);
+        $notification->method('getId')->willReturn(42);
+
+        $named   = $factory->create(new User(), 'test@example.com', notification: $notification);
+        $unnamed = $factory->create(new User(), 'test@example.com');
+
+        $this->assertSame('42', $named->getHeaders()->get(NotificationInterface::EMAIL_HEADER)?->getBodyAsString());
+        $this->assertNull($unnamed->getHeaders()->get(NotificationInterface::EMAIL_HEADER));
     }
 
     public function testRefusesAnEmailWithoutTemplates(): void

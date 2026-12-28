@@ -10,7 +10,7 @@ The bundle dispatches these events with Symfony's event dispatcher. All are in `
 | `NotificationCreatedEvent` | `NotificationManager` | When a notification is created, before it is saved: fill the data of the app's own. | `getNotification()` |
 | `PasswordExpiryWarningEvent` | `shq:user:password:warn` | For each user whose password is about to expire and was not warned of that expiry: send it the email. | `getUserWithPasswordRenewal()`, `getNotification()`, `getLocale()`, `getRenewalUrl()` |
 | `PasswordRenewalPendingEvent` | `UserPasswordRenewalStatusChecker` | At login, within the warning period before the password expires, or before the date of a forced renewal. | `getUser()`, `getReason()`, `getExpiresAt()` |
-| `PasswordRenewalRequestedEvent` | `shq:user:password:expire` and `shq:user:password:force-renew` with `--notify` | For each user asked to renew its password: send it the email. | `getUserWithPasswordRenewal()`, `getLocale()`, `getRenewalUrl()` |
+| `PasswordRenewalRequestedEvent` | `shq:user:password:expire` and `shq:user:password:force-renew` with `--notify` | For each user asked to renew its password: send it the email. | `getUserWithPasswordRenewal()`, `getLocale()`, `getRenewalUrl()`, `getNotification()` |
 | `PasswordResetTokenCreatedEvent` | `PasswordManager::dispatchRequestedReset()` | A reset token was created: send it to the user. | `getUser()`, `getPublicToken()` (the token to put in the link), `getExpiresAt()`, `getLifetime()`, `getNotification()` |
 | `PasswordResetTokenCreationFailedEvent` | `PasswordManager::requestReset()` | The token could not be created. | `getThrowable()` |
 
