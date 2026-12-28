@@ -61,7 +61,7 @@
 - Confirms the email of a user with a signed link, and can write the email in six languages for the app to send.
 - Changes the password with a ready-made form.
 - Resets a forgotten password with a token, with throttling.
-- Expires old passwords and forces their renewal, with an optional grace period.
+- Expires old passwords and forces their renewal, at once or from a date, and warns the users before it.
 - Dispatches events at every step, so the app can act on them.
 
 The bundle offers tools and takes no decision for the app: it never flushes, never sends an email and puts nothing on a firewall.
