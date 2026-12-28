@@ -19,6 +19,7 @@ use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\LocaleCommandOption;
 use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\NotifyCommandOption;
 use SerendipityHQ\Bundle\UsersBundle\Command\Params\Options\UrlCommandOption;
 use SerendipityHQ\Bundle\UsersBundle\Manager\PasswordRenewalManager;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -49,9 +50,26 @@ final class UserPasswordForceRenewCommand extends AbstractUserPasswordRenewalCom
     }
 
     #[\Override]
-    protected function act(InputInterface $input): array
+    protected function find(InputInterface $input): array
     {
-        return $this->passwordRenewalManager->forceRenewalOfAll($this->atCommandOption->getValueOrNull($input));
+        return $this->passwordRenewalManager->findForceable();
+    }
+
+    #[\Override]
+    protected function createAction(InputInterface $input): \Closure
+    {
+        // Read once: every password expires at the same moment.
+        $at = $this->atCommandOption->getValueOrNull($input) ?? new \DateTimeImmutable();
+
+        return function (HasPasswordRenewalInterface $user) use ($at): bool {
+            if (false === $this->passwordRenewalManager->canForceRenewal($user)) {
+                return false;
+            }
+
+            $this->passwordRenewalManager->forceRenewal($user, $at);
+
+            return true;
+        };
     }
 
     #[\Override]

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Event;
 
+use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -26,6 +27,7 @@ final class PasswordRenewalRequestedEvent extends UserAbstractEvent
         private readonly HasPasswordRenewalInterface&UserInterface $userWithPasswordRenewal,
         private readonly string $locale,
         private readonly ?string $renewalUrl,
+        private readonly ?NotificationInterface $notification = null,
     ) {
         parent::__construct($userWithPasswordRenewal);
     }
@@ -43,5 +45,13 @@ final class PasswordRenewalRequestedEvent extends UserAbstractEvent
     public function getRenewalUrl(): ?string
     {
         return $this->renewalUrl;
+    }
+
+    /**
+     * The notification recorded for this email, to pass to `PasswordRenewalEmailFactory`; null when the app records none.
+     */
+    public function getNotification(): ?NotificationInterface
+    {
+        return $this->notification;
     }
 }

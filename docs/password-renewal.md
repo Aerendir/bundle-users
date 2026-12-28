@@ -71,7 +71,9 @@ Without `--at` the passwords expire now: from now on nobody logs in until the pa
 | `canForceRenewal($user)`, `forceRenewal($user, $at)`, `forceRenewalOfAll($at)` | Forces the renewal, the password expiring at `$at` (a `DateTimeImmutable`), now when null. |
 | `recomputeExpiry($user)`, `recomputeExpiries()` | Sets the expiry of a valid password from the current `max_age`. |
 | `markChanged($user)` | Records that the password changed now and sets its expiry: the hashing listener calls it. |
-| `requestRenewal($users, $locale, $url)` | Dispatches `PasswordRenewalRequestedEvent` for each user. |
+| `expireWhenOutdated($user)` | Records that the password expired only when it is still valid and its expiry came; whether it did. |
+| `recordRenewalRequest($user)` | Records in the log of the [Notifications](notifications.md) the email that asks for the renewal: null without the log. |
+| `dispatchRenewalRequest($user, $notification, $locale, $url)` | Dispatches `PasswordRenewalRequestedEvent`: to call once the app saved. |
 | `canRenew($user)`, `renew($user, $current, $new)` | The dedicated renewal flow, below. |
 | `markRenewed($user)` | Makes the password valid again whatever the flow that set the new one. |
 | `PasswordExpiryPolicy::calculateExpiresAt($changedAt)` | When a password set then expires. |
@@ -140,7 +142,9 @@ A password set through the [password reset](password-reset.md) makes the passwor
 
 The bundle never sends emails: every app sends them its own way. With `--notify` the commands dispatch `PasswordRenewalRequestedEvent` for each user, with the locale and the URL of the options, and the app writes to the address it chooses — a user can have more than one.
 
-`PasswordRenewalEmailFactory::create($user, $email, $locale, $url)` can write the email for it: a Symfony `TemplatedEmail` addressed to `$email`, that says why the password is to renew, when it expires and where to renew it, in the locale asked, with no sender. The app adds the sender and sends it, or ignores the factory. The bundle registers it only when `symfony/twig-bridge` and `symfony/mime` are installed.
+The commands act on one user at a time: they change it, record the email in the log of the [Notifications](notifications.md) when the app keeps it, save, and dispatch its event before they touch the next, while a progress bar shows how many are done. It is slower than saving everybody at once, and safer: an interruption can cost the email of the user at hand alone, and running the command again reaches all the others.
+
+`PasswordRenewalEmailFactory::create($user, $email, $locale, $url, $notification)` can write the email for it: a Symfony `TemplatedEmail` addressed to `$email`, that says why the password is to renew, when it expires and where to renew it, in the locale asked, with no sender. The app adds the sender and sends it, or ignores the factory. The bundle registers it only when `symfony/twig-bridge` and `symfony/mime` are installed.
 
 ```php
 use SerendipityHQ\Bundle\UsersBundle\Email\PasswordRenewalEmailFactory;
@@ -158,7 +162,7 @@ final class SendPasswordRenewalEmail
     public function __invoke(PasswordRenewalRequestedEvent $event): void
     {
         $user  = $event->getUserWithPasswordRenewal();
-        $email = $this->emailFactory->create($user, $user->getEmail(), $event->getLocale(), $event->getRenewalUrl());
+        $email = $this->emailFactory->create($user, $user->getEmail(), $event->getLocale(), $event->getRenewalUrl(), $event->getNotification());
 
         $this->mailer->send($email->from('noreply@acme.example'));
     }
