@@ -8,6 +8,7 @@ A user of the app is a Doctrine entity that implements Symfony's `UserInterface`
 | `HasRolesInterface` | — | Adding and removing roles with the manager and the commands. |
 | `HasEmailConfirmationInterface` | `HasEmailConfirmationTrait` | The [email confirmation](email-confirmation.md), and refusing the login of a user that did not confirm it. |
 | `HasPasswordRenewalInterface` | `HasPasswordRenewalTrait` | The [password renewal](password-renewal.md): expiring passwords, forcing their renewal, and refusing the login from the date the password expires. |
+| `HasLastLoginInterface` | `HasLastLoginTrait` | The [last login](last-login.md): recording when the user logged in for the last time. |
 | `HasActivationInterface` | `HasActivationTrait` | The [activation](activation.md): activating and deactivating a user, and refusing the login of a deactivated one. |
 
 All of them are in the namespace `SerendipityHQ\Bundle\UsersBundle\Model\Property`.
@@ -37,6 +38,10 @@ It asks for `getEmailConfirmationState()` and `setEmailConfirmationState()`, use
 ## `HasPasswordRenewalInterface`
 
 It asks for the state used by the state machine `shq_users_password_renewal` (`getPasswordRenewalState()`, `setPasswordRenewalState()`), when the password changed (`getPasswordChangedAt()`, `setPasswordChangedAt()`), when it expires (`getPasswordExpiresAt()`, `setPasswordExpiresAt()`) and `isPasswordRenewalRequired()`. `HasPasswordRenewalTrait` maps the three columns, with a valid password by default. See [Password renewal](password-renewal.md).
+
+## `HasLastLoginInterface`
+
+It asks for `getLastLoginAt()` and `setLastLoginAt()`. `HasLastLoginTrait` maps the column `lastLoginAt`, null until the first login. See [Last login](last-login.md).
 
 ## A complete example
 

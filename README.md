@@ -58,6 +58,7 @@
 - Hashes the password of a user automatically when it is saved.
 - Adds and removes roles, checking their names.
 - Activates and deactivates users, and refuses the login of a deactivated one.
+- Records when a user logged in for the last time, whatever the way it logged in.
 - Confirms the email of a user with a signed link, and can write the email in six languages for the app to send.
 - Changes the password with a ready-made form.
 - Resets a forgotten password with a token, with throttling.
@@ -88,6 +89,7 @@ The bundle needs an `entity` user provider in `security.yaml`: see [Installation
 - [Passwords](docs/password.md)
 - [Password renewal](docs/password-renewal.md)
 - [Password reset](docs/password-reset.md)
+- [Last login](docs/last-login.md)
 - [Events](docs/events.md)
 - [Exceptions](docs/exceptions.md)
 

@@ -2,7 +2,7 @@
 
 The bundle adds to Symfony's own security the tools to manage the users of an app: create them, give and take their roles, activate and deactivate them, hash their passwords, change and reset them.
 
-It offers tools, and takes no decision for the app: it never flushes the entity manager (but at the end of a login made with a magic link, see [Magic links](magic-links.md)), never sends an email, never puts anything on a firewall. The app decides when and how to use each tool.
+It offers tools, and takes no decision for the app: it never flushes the entity manager (but at the end of a login, where no code of the app can do it: see [Last login](last-login.md) and [Magic links](magic-links.md)), never sends an email, never puts anything on a firewall. The app decides when and how to use each tool.
 
 ## Pages
 
@@ -18,6 +18,7 @@ It offers tools, and takes no decision for the app: it never flushes the entity 
 - [Notifications](notifications.md): the log of the notifications sent to the users, and the class the app writes for it.
 - [Password renewal](password-renewal.md): expiring old passwords, forcing everybody to renew theirs, warning the user before its password expires, and the dedicated renewal flow.
 - [Password reset](password-reset.md): the whole flow to reset a forgotten password.
+- [Last login](last-login.md): recording when a user logged in for the last time.
 - [Magic links](magic-links.md): what the bundle does when a user logs in with Symfony's login link.
 - [Events](events.md): every event the bundle dispatches, and when.
 - [Exceptions](exceptions.md): the exceptions the bundle throws, as a tree.
