@@ -14,7 +14,8 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Model;
 
 /**
- * A confirmation of an email asked for and not told to the user yet: the app saves, then sends the link.
+ * A confirmation of an email asked for and not told to the user yet: the app saves, then passes it to
+ * `EmailConfirmationManager::dispatchRequestedConfirmation()`, which has the link sent.
  */
 final class RequestedEmailConfirmation
 {

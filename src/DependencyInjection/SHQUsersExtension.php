@@ -221,6 +221,7 @@ final class SHQUsersExtension extends Extension implements PrependExtensionInter
                 new Reference(TokenEncoder::class),
                 new Reference($emailConfirmationTokenValidator),
                 $entityManagerReference,
+                $dispatcherReference,
                 $secUserClass,
                 $secUserProperty,
                 $emailConfirmationLifespan,
