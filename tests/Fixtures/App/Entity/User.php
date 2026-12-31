@@ -18,6 +18,8 @@ use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasActivationTrait;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasEmailConfirmationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasEmailConfirmationTrait;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasLastLoginInterface;
+use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasLastLoginTrait;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPasswordRenewalTrait;
 use SerendipityHQ\Bundle\UsersBundle\Model\Property\HasPlainPasswordInterface;
@@ -27,10 +29,11 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'users')]
-class User implements UserInterface, HasPlainPasswordInterface, HasActivationInterface, HasEmailConfirmationInterface, HasPasswordRenewalInterface, HasRolesInterface
+class User implements UserInterface, HasPlainPasswordInterface, HasActivationInterface, HasEmailConfirmationInterface, HasLastLoginInterface, HasPasswordRenewalInterface, HasRolesInterface
 {
     use HasActivationTrait;
     use HasEmailConfirmationTrait;
+    use HasLastLoginTrait;
     use HasPasswordRenewalTrait;
 
     #[ORM\Id]
