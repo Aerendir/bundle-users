@@ -24,20 +24,15 @@ The user implements `HasEmailConfirmationInterface` and uses `HasEmailConfirmati
 `EmailConfirmationManager` does the work and never flushes:
 
 1. `requestConfirmation($user, $email)` signs a token with the user's unique, the email to confirm and its expiry (`shq_users.email_confirmation.lifespan`, `+1 day` by default), and records the email in the log of the [Notifications](notifications.md), when the app keeps it. The app chooses the email: a user can have more than one.
-2. The app saves, builds the link with the token and sends it, the way it sends its emails. The bundle never sends anything; `EmailConfirmationEmailFactory` can write the email for it (see [The email](#the-email)).
+2. The app saves, then calls `dispatchRequestedConfirmation($confirmation)`, which dispatches `EmailConfirmationRequestedEvent`: a listener of the app builds the link with the token and sends it (see [Sending the link](#sending-the-link)).
 3. When the link is opened, `confirmWithToken($token)` finds the user, checks the token and confirms the email.
 
 ```php
 // After the registration
 $confirmation = $emailConfirmationManager->requestConfirmation($user, $user->getEmail());
-$url          = $urlGenerator->generate('app_confirm_email', ['token' => $confirmation->token], UrlGeneratorInterface::ABSOLUTE_URL);
 $entityManager->flush();
-
-// The app sends the link as it likes: here with the bundle's email and Symfony's mailer.
-$mailer->send($emailFactory->create($confirmation->email, $url, $request->getLocale(), $confirmation->notification)->from('noreply@acme.example'));
+$emailConfirmationManager->dispatchRequestedConfirmation($confirmation);
 ```
-
-Send the link after the `flush()`: the notification the email names must be saved before the email leaves, to be marked sent or failed. Without the log, `$confirmation->notification` is null and the email is sent all the same.
 
 `createToken($user, $email)` creates the token alone, for an app that tells the user in a way of its own: it records nothing.
 
@@ -104,6 +99,42 @@ services:
         tags: [{ name: security.user_checker.main }]
 ```
 
+## Sending the link
+
+Asking for a confirmation takes two steps, with the app's `flush()` between them: **without the call to `dispatchRequestedConfirmation()` no email leaves.** An email sent before the `flush()` would name a notification not saved yet, which nobody could mark sent or failed, or write to a user the app failed to save.
+
+The event says the email to write to, the token to put in the link and the notification, which is null when the app keeps no log: the email is sent all the same. It carries the token in clear: do not save it nor log it.
+
+```php
+// src/EventListener/SendEmailConfirmationLink.php
+namespace App\EventListener;
+
+use SerendipityHQ\Bundle\UsersBundle\Email\EmailConfirmationEmailFactory;
+use SerendipityHQ\Bundle\UsersBundle\Event\EmailConfirmationRequestedEvent;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+
+#[AsEventListener]
+final class SendEmailConfirmationLink
+{
+    public function __construct(
+        private readonly EmailConfirmationEmailFactory $emailFactory,
+        private readonly MailerInterface $mailer,
+        private readonly UrlGeneratorInterface $urlGenerator,
+    ) {
+    }
+
+    public function __invoke(EmailConfirmationRequestedEvent $event): void
+    {
+        $url   = $this->urlGenerator->generate('app_confirm_email', ['token' => $event->getToken()], UrlGeneratorInterface::ABSOLUTE_URL);
+        $email = $this->emailFactory->create($event->getEmail(), $url, notification: $event->getNotification());
+
+        $this->mailer->send($email->from('noreply@acme.example'));
+    }
+}
+```
+
 ## The email
 
 The bundle does not send the email: every app sends its emails its own way — Symfony's mailer, Messenger, a provider's API with its own templates. It gives the app what the email needs (the token, the email it confirms) and, optionally, the email itself, written but not sent.
@@ -113,7 +144,7 @@ The bundle does not send the email: every app sends its emails its own way — S
 ```php
 use SerendipityHQ\Bundle\UsersBundle\Email\EmailConfirmationEmailFactory;
 
-$email = $emailFactory->create($confirmation->email, $url, 'it', $confirmation->notification)
+$email = $emailFactory->create($event->getEmail(), $url, 'it', $event->getNotification())
     ->from(new Address('noreply@acme.example', 'Acme'));
 
 $bus->dispatch(new SendEmailMessage($email)); // or $mailer->send($email)

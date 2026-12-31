@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace SerendipityHQ\Bundle\UsersBundle\Manager;
 
 use Doctrine\ORM\EntityManagerInterface;
+use SerendipityHQ\Bundle\UsersBundle\Event\EmailConfirmationRequestedEvent;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenExpired;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Model\EmailConfirmationTokenInterface;
@@ -25,6 +26,7 @@ use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenEncoder;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenGeneratorInterface;
 use SerendipityHQ\Bundle\UsersBundle\Util\EmailConfirmation\TokenValidatorInterface;
 use SerendipityHQ\Bundle\UsersBundle\Workflow\EmailConfirmation;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
 
@@ -47,6 +49,7 @@ final class EmailConfirmationManager
         private readonly TokenEncoder $tokenEncoder,
         private readonly TokenValidatorInterface $tokenValidator,
         private readonly EntityManagerInterface $entityManager,
+        private readonly EventDispatcherInterface $eventDispatcher,
         private readonly string $secUserClass,
         private readonly string $secUserProperty,
         private readonly string $lifespan,
@@ -56,8 +59,8 @@ final class EmailConfirmationManager
     /**
      * Asks the user to confirm an email: creates the token and records the notification of its email.
      *
-     * It sends nothing: the app saves, then sends the link. An email that left before would name a notification that does
-     * not exist yet, or write to a user the app failed to save.
+     * It sends nothing: the app saves, then calls `dispatchRequestedConfirmation()`. An email that left before would name
+     * a notification that does not exist yet, or write to a user the app failed to save.
      *
      * @param string $email The email to confirm: the app chooses it, as a user can have more than one
      */
@@ -67,6 +70,14 @@ final class EmailConfirmationManager
         $notification = $this->notificationManager?->recordWhenConfigured($user, NotificationTypeEnum::EmailConfirmation, NotificationChannelEnum::Email, $email, $now);
 
         return new RequestedEmailConfirmation($token, $email, $notification);
+    }
+
+    /**
+     * Dispatches `EmailConfirmationRequestedEvent`, whose listener sends the link: to call once the app saved.
+     */
+    public function dispatchRequestedConfirmation(RequestedEmailConfirmation $confirmation): void
+    {
+        $this->eventDispatcher->dispatch(new EmailConfirmationRequestedEvent($confirmation->token, $confirmation->email, $confirmation->notification));
     }
 
     /**

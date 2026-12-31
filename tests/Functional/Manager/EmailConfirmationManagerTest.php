@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace SerendipityHQ\Bundle\UsersBundle\Tests\Functional\Manager;
 
+use SerendipityHQ\Bundle\UsersBundle\Event\EmailConfirmationRequestedEvent;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenExpired;
 use SerendipityHQ\Bundle\UsersBundle\Exception\EmailConfirmationTokenInvalid;
 use SerendipityHQ\Bundle\UsersBundle\Manager\EmailConfirmationManager;
@@ -20,6 +21,7 @@ use SerendipityHQ\Bundle\UsersBundle\Model\NotificationInterface;
 use SerendipityHQ\Bundle\UsersBundle\Model\NotificationTypeEnum;
 use SerendipityHQ\Bundle\UsersBundle\Tests\Fixtures\App\Factories\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 #[ResetDatabase]
@@ -98,6 +100,34 @@ final class EmailConfirmationManagerTest extends KernelTestCase
         $this->assertSame(NotificationTypeEnum::EmailConfirmation, $notification->getType());
         $this->assertSame('other@example.com', $notification->getReference());
         $this->assertSame($now, $notification->getQueuedAt());
+    }
+
+    public function testTheAppIsToldToSendTheLinkOnlyWhenItAsks(): void
+    {
+        self::bootKernel();
+        $manager = $this->getManager();
+        $user    = UserFactory::createOne(['email' => 'test@example.com']);
+
+        /** @var \ArrayObject<int, EmailConfirmationRequestedEvent> $events */
+        $events          = new \ArrayObject();
+        $eventDispatcher = self::getContainer()->get('event_dispatcher');
+        $this->assertInstanceOf(EventDispatcherInterface::class, $eventDispatcher);
+        $eventDispatcher->addListener(EmailConfirmationRequestedEvent::class, static function (EmailConfirmationRequestedEvent $event) use ($events): void {
+            $events->append($event);
+        });
+
+        $confirmation = $manager->requestConfirmation($user, 'other@example.com');
+        $this->assertCount(0, $events, 'The app has not saved yet.');
+
+        $manager->dispatchRequestedConfirmation($confirmation);
+
+        $this->assertCount(1, $events);
+        $event = $events[0];
+        $this->assertInstanceOf(EmailConfirmationRequestedEvent::class, $event);
+        $this->assertSame($confirmation->token, $event->getToken());
+        $this->assertSame('other@example.com', $event->getEmail());
+        $this->assertInstanceOf(NotificationInterface::class, $event->getNotification());
+        $this->assertSame($confirmation->notification, $event->getNotification());
     }
 
     public function testTheEmailIsConfirmedWithoutAToken(): void
